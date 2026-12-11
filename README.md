@@ -1,9 +1,9 @@
 # Neon Reader
 
-A holographic cyberpunk reading trainer with 15 original English passages across neuroscience, psychology, economics, literary English, astronomy, ecology, computer science, history, philosophy, sociology, linguistics, urban planning, journalism, visual arts, and earth science.
+A holographic reading trainer with English and Turkish tracks across 15 writing domains each. The Turkish passages are original, distinct readings. English includes 20 passages, with multiple choices in five domains. Turkish includes 15 passages.
 
-Open `index.html` or run `python3 -m http.server 3000` from this directory. No install or build step is required.
+Run `python3 -m http.server 3000` and open the site in your browser. No install or build step is required.
 
-Choose a domain, read the passage, and hit Finish reading. The app measures words per minute using passage word count divided by elapsed minutes. Time spent answering the question is excluded. The dashboard tracks completed runs, distinct domains, and the best speed with a correct comprehension answer. Stats are stored on the current browser only.
+Choose a language, domain and passage, then finish reading before answering two comprehension questions. Words per minute is the passage word count divided by elapsed reading time. Answer time is excluded. A run counts toward the best verified pace when both answers are correct. Each language has separate dashboard statistics, stored in the current browser.
 
 The passages are short practice samples, not standardized assessments. Familiarity and passage difficulty affect WPM. Compare unfamiliar passages and pay attention to comprehension as well as speed.

@@ -1,0 +1,34 @@
+const cacheName = 'neon-reader-v2.0';
+const assets = [
+  'index.html','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
+  'passages.js','extra.js','explanations.js','install.js','manifest.webmanifest','icon-192.png',
+  'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/cards.js','neon-reader-chrome.zip'
+];
+const local = path => new URL(path,self.registration.scope).href;
+const urls = new Set(assets.map(local));
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(path=>new Request(local(path), {cache:'reload'})))));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key=>key.startsWith('neon-reader-v') && key!==cacheName).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch',event=>{
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/')) url.pathname += 'index.html';
+  url.search = '';
+  if (!urls.has(url.href)) return;
+  event.respondWith((async()=>{
+    const cache = await caches.open(cacheName);
+    return await cache.match(url.href) || fetch(event.request);
+  })());
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(local('cards/index.html')));
+});

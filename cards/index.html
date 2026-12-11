@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0a0c18">
 <title>Neon Reader</title>
 <link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="theme.css">
+<script defer src="words.js"></script>
 <script defer src="cards.js"></script>
 </head>
 <body>
@@ -17,6 +19,7 @@
 <p id="notice" role="status"></p>
 <form id="editor" hidden>
 <label><span data-label="word"></span><input id="term" required maxlength="160" dir="auto"></label>
+<div id="dictionary"></div>
 <label><span data-label="meaning"></span><textarea id="answer" required maxlength="1500" rows="3" dir="auto"></textarea></label>
 <div class="bar"><button class="primary" data-label="save"></button><button type="button" id="cancel" data-label="cancel"></button></div>
 </form>

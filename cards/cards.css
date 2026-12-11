@@ -46,3 +46,7 @@ details { border-top: 1px solid var(--line); padding-bottom: .65rem }
 summary { padding: 1rem 0 .5rem; font-weight: 600 }
 #list .bar { margin: 1rem 0 }
 #list strong { flex: 1; min-width: 6rem }
+
+section, form { background:var(--panel) }
+#home span { color:var(--ink) }
+#notice { color:var(--pink) }

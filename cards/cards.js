@@ -44,15 +44,25 @@ const labels = {
 };
 
 const get = id => document.getElementById(id);
-const storageKey = 'neon-reader-cards-v1';
+const storageKey = Words.deckKey;
 const preference = 'neon-reader-language';
 const intervals = [1, 3, 7, 14, 30, 60, 120];
 const extension = location.protocol === 'chrome-extension:';
+if (!extension) {
+  const appSupport = document.createElement('script');
+  appSupport.src = '../install.js';
+  document.head.append(appSupport);
+}
 const language = get('language');
 const editor = get('editor');
 const review = get('review');
 let cards = [];
 let editing = null;
+let clearLookup;
+function dictionary() {
+  clearLookup?.();
+  clearLookup = Words.bind(get('term'), get('answer'), get('dictionary'), language.value);
+}
 let current = null;
 let revealed = false;
 let timer;
@@ -119,6 +129,7 @@ function row() {
 function localize() {
   t = labels[language.value];
   document.documentElement.lang = language.value;
+  if (!editor.hidden) dictionary();
   document.title = 'Neon Reader · ' + t.title;
   document.querySelectorAll('[data-label]').forEach(node => {
     node.textContent = t[node.dataset.label];
@@ -133,6 +144,7 @@ function openEditor(card, term = '') {
   get('term').value = card ? card.term : term;
   get('answer').value = card ? card.answer : '';
   editor.hidden = false;
+  dictionary();
   review.hidden = true;
   get('new').hidden = true;
   get(term ? 'answer' : 'term').focus();
@@ -140,6 +152,7 @@ function openEditor(card, term = '') {
 
 function closeEditor() {
   editing = null;
+  clearLookup?.();
   editor.hidden = true;
   get('new').hidden = false;
   review.hidden = false;
@@ -171,9 +184,9 @@ editor.onsubmit = async event => {
     if (original) {
       const index = findVersion(deck, original);
       if (index < 0) return false;
-      deck[index] = {...original, term, answer, updated: now};
+      deck[index] = {...original, created: original.created || original.updated, term, answer, language: original.language || language.value, updated: now};
     } else {
-      deck.push({id: crypto.randomUUID(), term, answer, updated: now, due: now, level: 0});
+      deck.push({id: crypto.randomUUID(), created: now, term, answer, language: language.value, updated: now, due: now, level: 0});
     }
     return true;
   });
@@ -208,15 +221,20 @@ function renderLibrary() {
   }
 }
 
-async function rate(card, minutes, level) {
+async function rate(card, minutes, level, rating) {
   if (await changeDeck(deck => {
     const index = findVersion(deck, card);
     if (index < 0) return false;
     const now = Date.now();
-    deck[index] = {...card, level, updated: now, due: now + minutes * 60000};
+    deck[index] = {...card, created: card.created || card.updated, level, updated: now, due: now + minutes * 60000, rating};
     return true;
   })) {
-    notify('');
+    const log = Words.list(Words.logKey);
+    log.push({at: Date.now(), id: card.id, rating, language: card.language || language.value});
+    try {
+      localStorage.setItem(Words.logKey, JSON.stringify(log));
+      notify('');
+    } catch { notify(t.storage); }
     render();
   }
 }
@@ -255,12 +273,15 @@ function render() {
   }
   const answer = element('p', card.answer);
   answer.dir = 'auto';
+  if (typeof card.context === 'string' && card.context) {
+    answer.textContent += '\n\n“' + card.context + '”';
+  }
   const choices = row();
   const days = intervals[card.level];
   choices.append(
-    button(t.again + ' · 10 ' + t.min, () => rate(card, 10, 0)),
-    button(t.hard + ' · 1 ' + t.day, () => rate(card, 1440, Math.max(0, card.level - 1))),
-    button(t.good + ' · ' + days + ' ' + t.day, () => rate(card, days * 1440, Math.min(card.level + 1, intervals.length - 1)), true)
+    button(t.again + ' · 10 ' + t.min, () => rate(card, 10, 0, 'again')),
+    button(t.hard + ' · 1 ' + t.day, () => rate(card, 1440, Math.max(0, card.level - 1), 'hard')),
+    button(t.good + ' · ' + days + ' ' + t.day, () => rate(card, days * 1440, Math.min(card.level + 1, intervals.length - 1), 'good'), true)
   );
   review.append(answer, choices);
 }

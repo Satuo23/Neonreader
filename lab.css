@@ -1,0 +1,156 @@
+body { overflow-wrap:anywhere }
+html { scrollbar-gutter:stable }
+.top { padding-block: 16px }
+.tools, .between, nav, .player, .pace {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.75rem;
+}
+.between { justify-content:space-between; margin:.85rem 0 }
+nav { gap:.4rem; padding-top:1rem }
+nav button, .online, button.link {
+  color:var(--muted);
+  border:1px solid transparent;
+  background:transparent;
+  font: 600 .95rem system-ui,sans-serif;
+  padding-inline:.9rem;
+  text-decoration:none;
+}
+nav [aria-current], .modes [aria-pressed=true] {
+  border-color:color-mix(in srgb,var(--cyan) 48%,var(--line));
+  color:var(--cyan);
+  background:color-mix(in srgb,var(--cyan) 9%,var(--panel));
+}
+.online { margin-left:auto; color:var(--pink); padding-block:.75rem }
+.hero { padding: 30px 0 36px; grid-template-columns:minmax(0,1fr) 230px }
+h1 { font-size:clamp(2.6rem,6.25vw,4.6rem); margin: .85rem 0 1.5rem }
+h2 { line-height:1.15; margin:0 0 1rem }
+h3 { margin:1.6rem 0 .75rem; letter-spacing:-.02em }
+p { margin:.8rem 0 }
+.eyebrow, small { letter-spacing:.065em; font:bold .8rem var(--mono); line-height:1.4 }
+.eyebrow { font-size:.9rem }
+.rank-track { max-width:24rem }
+.rank-track small, .between small, .tile small, .trend small { color:var(--muted) }
+progress { width:100%; height:7px; accent-color:var(--cyan); appearance:none; border:0; background:var(--line); border-radius:10px; overflow:hidden }
+progress::-webkit-progress-bar { background:var(--line) }
+progress::-webkit-progress-value { background:linear-gradient(90deg,var(--cyan),var(--pink)) }
+progress::-moz-progress-bar { background:var(--cyan) }
+.ring { box-shadow:0 0 50px var(--glow),inset 0 0 45px var(--glow); color:var(--cyan); border-style:solid }
+.ring:before, .ring:after { border-color:var(--pink) }
+.dashboard>div, .console, dialog { background:var(--panel); border-color:var(--line) }
+.dashboard small { letter-spacing:.025em; text-transform:uppercase }
+.console { box-shadow:0 10px 50px #0001; scroll-margin-top:1rem }
+.baseline, .answer-review, .tile, .node {
+  border:1px solid var(--line);
+  background: var(--surface);
+  border-radius:12px;
+  padding:1rem;
+}
+.baseline { border-inline-start:3px solid var(--cyan); line-height:1.6 }
+.answer-review h3 { margin-top:.5rem }
+label.field { min-width:min(100%,190px); font:600 .85rem system-ui,sans-serif; grid-template-columns:minmax(0,1fr) }
+.field select, input, textarea { font-weight:400; font-size:1rem; width:100% }
+.field select { text-overflow:ellipsis }
+.controls { margin-bottom:.5rem }
+.controls:has(#text) label:last-child { flex:1.6 }
+button.link { padding:0; text-align:start; color:var(--cyan); font-size:.9rem }
+#length { color:var(--muted); font:.85rem var(--mono) }
+.modes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:38rem; margin:1.25rem 0 .7rem }
+.modes button { font-size:1rem; padding-inline:5px }
+.pace { max-width:38rem }
+.pace input { flex:1 }
+output { font:600 .92rem var(--mono); color:var(--cyan) }
+#mode-help { font-size:.95rem; margin-bottom:1.25rem }
+#start { padding: .9rem 1.6rem }
+.goals,.summary { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.summary { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.tile .between { margin:.2rem 0 }
+.tile b, .between b { color:var(--cyan) }
+#missions small { color:var(--cyan) }
+#missions h3 { margin:.7rem 0 }
+details { border-block-start:1px solid var(--line); padding:.6rem 0; margin-top:1rem }
+summary { cursor:pointer; padding:.5rem 0; font-weight:600 }
+#weekly { width:100%; max-width:630px; display:block; border-radius:12px }
+.trend { display:flex; align-items:end; gap:1rem; overflow-x:auto; padding:.5rem 0 }
+.trend div { flex:1; display:grid; gap:7px; justify-items:center }
+.trend i { width:100%; max-width:3rem; border-radius:5px; background:linear-gradient(var(--cyan),var(--glow)); border:1px solid var(--cyan) }
+.network {
+  position:relative; display:grid; gap:42px 28px;
+  grid-template-columns:repeat(3,minmax(0,1fr)); padding:1rem;
+  background: radial-gradient(ellipse,var(--glow),transparent 72%);
+}
+.network canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.node { position:relative; display:grid; gap:.5rem; justify-items:center; align-items:center; font-size:1rem }
+.node-icon { color:var(--muted); font-size:1.6rem }
+.node small { color:var(--muted) }
+.stage-1, .stage-2,.stage-3 { border-color:var(--cyan) }
+.stage-2,.stage-3 { box-shadow:0 0 22px color-mix(in srgb,var(--cyan) 25%,transparent) }
+.stage-3 { border-color:var(--pink); color:var(--pink) }
+.node:not(.stage-0) .node-icon { color:var(--cyan); text-shadow:0 0 18px var(--cyan) }
+#paste, #capture, #recycle { display:grid; gap:.9rem }
+#recycle button { text-align:left }
+#shelf strong { flex:1; min-width:120px }
+dialog { color:var(--ink); width:min(520px,94vw); max-height:90dvh; border:1px solid var(--line); border-radius:16px; padding:clamp(16px,4vw,28px) }
+dialog::backdrop { background:#030614bb }
+dialog h2, #capture p { margin:0 }
+blockquote { color:var(--muted); border-inline-start:3px solid var(--pink); padding-inline-start:1rem; margin:0; max-height:9rem; overflow:auto }
+.option { display:flex; align-items:baseline; gap:6px; line-height:1.45 }
+.option input { width:auto; padding:0; min-height:0; flex-shrink:0 }
+.reading :is(.top,nav,footer), .session :is(#overview,#missions,.tools,nav) { display:none }
+.reading { background:var(--bg); min-height:100dvh }
+.reading .console { overflow:visible; border:none; box-shadow:none; background:transparent; max-width:50rem; margin:0 auto }
+.reading .passage, #vocabulary { white-space:pre-wrap; overflow-wrap:anywhere }
+#vocabulary { max-height:60dvh; overflow:auto; margin-bottom:0 }
+#vocabulary button { display:inline; min-height:0; font:inherit; border:none; border-radius:4px; padding:0; background:transparent; overflow-wrap:anywhere }
+#vocabulary button:hover, #vocabulary button:focus-visible, .active { background:var(--cyan); color:var(--on-accent); border-radius:4px }
+.player { position:sticky; top:0; background:var(--bg); padding-block:8px; z-index:1 }
+.player progress { flex:1 }
+.pulse { text-align:center; min-height:30dvh; display:grid; place-items:center; font-weight:600; font-size:calc(1.4 * var(--reader-size)) !important }
+[data-theme=paper] .passage { font-family:Georgia,serif }
+@media(max-width:740px) {
+  .hero { grid-template-columns:1fr; padding:1rem 0 1.2rem }
+  .orb { display:none }
+  h1 { margin:.6rem 0 .9rem; font-size:clamp(2rem,9vw,3rem) }
+  nav { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; padding-top:.4rem }
+  nav button, nav .online { text-align:center; margin:0; padding:.5rem .1rem; font-size:clamp(.73rem,2.8vw,.9rem); letter-spacing:-.035em; min-height:44px }
+  .tools { gap:5px }
+  .tools button, .tools select { padding-inline:7px; font-size:.88rem }
+  .brand { font-size:.95rem; letter-spacing:0 }
+  .top { padding-block:10px }
+  .dashboard>div { padding:.7rem .45rem }
+  .dashboard small { font-size:.64rem; min-height:2.7em }
+  .dashboard strong { font-size:1.4rem }
+  .dashboard span { display:block; margin:4px 0 0 }
+  .between { gap:.4rem }
+  .goals { grid-template-columns:1fr }
+  .network { padding:0; gap:26px 9px }
+  .node { font-size:.8rem; padding:.6rem .2rem }
+  .node small { font-size:.65rem; letter-spacing:0 }
+  #start { width:100% }
+  .summary { grid-template-columns:1fr }
+  .controls { gap:.8rem }
+  .controls label.field { min-width:100% }
+  #panel { padding:1.1rem }
+  .reading #panel { padding:1.1rem }
+  .hint { font-size:.95rem }
+}
+@media(max-width:490px) {
+  .network { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .tools button, .tools select { font-size:.8rem }
+  .brand { font-size:.86rem }
+  .tools { margin-left:auto }
+  .top { gap:.2rem }
+}
+#vocabulary button { touch-action: manipulation }
+#vocabulary button::selection { color:var(--on-accent); background:var(--cyan) }
+@media(max-width:490px) {
+  html { scrollbar-gutter:auto }
+  nav { display:flex; justify-content:space-between; gap:0 }
+  nav button, nav .online { padding-inline:.25rem; white-space:nowrap; font-size:clamp(.69rem,3.2vw,.86rem) }
+  .controls:has(#text) { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .controls:has(#text) label:last-child { grid-column:1/-1 }
+  .controls select { padding-inline:.5rem }
+  .dashboard small { letter-spacing:0 }
+  .modes { margin-top:.5rem }
+}

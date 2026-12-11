@@ -1,0 +1,14 @@
+{
+  "name":"Neon Reader",
+  "short_name":"Neon Reader",
+  "description":"Practice reading and review flashcards in English and Turkish.",
+  "start_url":"./index.html",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#090b16",
+  "theme_color":"#090b16",
+  "icons":[
+    {"src":"icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"icon-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}

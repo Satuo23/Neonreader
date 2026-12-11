@@ -4,30 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090b16">
-<title>Neon Reader — Speed & Comprehension</title>
+<title>Neon Reader</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cards/theme.css">
+<link rel="stylesheet" href="lab.css">
 <script defer src="passages.js"></script>
 <script defer src="extra.js"></script>
 <script defer src="explanations.js"></script>
+<script defer src="curriculum.js"></script>
+<script defer src="cards/words.js"></script>
+<script defer src="install.js"></script>
+<script defer src="progress.js"></script>
+<script defer src="reader.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="./">◈ NEON<span>READER</span></a><a class="online" href="./cards/index.html">Flashcards</a></header>
+<header class="top">
+  <a class="brand" href="./index.html">◈ NEON<span>READER</span></a>
+  <div class="tools">
+    <select id="language" aria-label="Language / Dil"><option value="en">English</option><option value="tr">Türkçe</option></select>
+    <button id="settings"></button>
+  </div>
+</header>
 <main>
-<section class="hero">
-<div><p class="eyebrow">READING LAB / 01</p><h1>Read faster.<br><em>Keep the meaning.</em></h1><p class="intro">Train across 15 writing domains in English and Turkish. Time your read, check what stuck, and build speed without leaving comprehension behind.</p></div>
-<div class="orb" aria-hidden="true"><div class="ring"><span>NR</span></div><small>COGNITIVE INTERFACE</small></div>
-</section>
-<section class="dashboard" aria-label="Training stats">
-<div><small>BEST VERIFIED PACE</small><strong id="best">—</strong><span>WPM</span></div>
-<div><small>COMPLETED RUNS</small><strong id="runs">0</strong><span>RUNS</span></div>
-<div><small>DOMAINS EXPLORED</small><strong id="domains">0</strong><span>/ 15</span></div>
-</section>
-<section class="console" aria-labelledby="panel-title">
-<div class="console-head"><span>◈ TRAINING TERMINAL</span><span id="status">READY</span></div>
-<div id="panel"></div>
-</section>
-<footer><span>NEON READER // READING TRAINING LAB</span><span>PROGRESS STAYS ON THIS DEVICE</span></footer>
+  <nav id="nav"></nav>
+  <div id="overview"></div>
+  <section class="console" aria-labelledby="panel-title"><div id="panel"></div></section>
+  <div id="missions"></div>
+  <footer></footer>
 </main>
+<dialog id="dialog"></dialog>
 </body>
 </html>

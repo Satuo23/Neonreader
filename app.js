@@ -1,167 +1,276 @@
-const panel=document.querySelector('#panel'), statusLabel=document.querySelector('#status');
-const count=s=>s.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length||0;
-const key='neon-reader-history-v1';
-let history=[];
-try{const data=JSON.parse(localStorage.getItem(key));if(Array.isArray(data))history=data.filter(r=>r&&Number.isFinite(r.wpm));}catch{}
-const english=passages.map((p,i)=>[...p,...secondEnglish[i]]).concat(extraEnglish);
-const banks={en:english,tr:turkish};
-const copy={
-en:{ready:'READY',choose:'Choose your next transmission',intro:'Choose a language, domain, and passage. The timer begins when the passage appears.',language:'LANGUAGE',domain:'WRITING DOMAIN',passage:'PASSAGE',start:'Start timed read →',words:'WORDS',done:'Finish reading →',cancel:'Cancel run',check:'Comprehension check',checkHint:'Your reading timer has stopped. Answer both questions.',reveal:'Reveal results →',complete:'RUN REPORT',passed:'Comprehension check passed',missed:'Keep practicing',seconds:'seconds reading',correct:'correct',verified:'This run counts toward your best verified pace.',unverified:'Both answers must be correct to count toward your best verified pace.',answers:'Correct answers',next:'Next domain →',back:'Choose a passage',tip:'Try reading short groups of words together. Slow down when a sentence introduces a new idea.'},
-tr:{ready:'HAZIR',choose:'Sıradaki metni seç',intro:'Bir dil, alan ve metin seç. Metin göründüğünde süre başlar.',language:'DİL',domain:'YAZI ALANI',passage:'METİN',start:'Süreli okumaya başla →',words:'KELİME',done:'Okumayı bitir →',cancel:'İptal et',check:'Anlama kontrolü',checkHint:'Okuma süresi durdu. İki soruyu da yanıtla.',reveal:'Sonuçları göster →',complete:'OKUMA RAPORU',passed:'Anlama kontrolü başarılı',missed:'Pratiğe devam',seconds:'saniye okuma',correct:'doğru',verified:'Bu sonuç en iyi doğrulanmış hızına sayılır.',unverified:'En iyi doğrulanmış hıza sayılması için iki yanıt da doğru olmalı.',answers:'Doğru yanıtlar',next:'Sonraki alan →',back:'Metin seç',tip:'Kelimeleri küçük gruplar hâlinde okumayı dene. Yeni bir fikirle karşılaştığında yavaşla.'}
-};
-let language='en', selectedDomain=0, selectedText=0;
-try { const saved=localStorage.getItem('neon-reader-language'); if(saved==='en'||saved==='tr') language=saved; } catch {}
-const ui={
- en:{hero:'Read faster.',heroEm:'Keep the meaning.',intro:'Train across 15 writing domains in English and Turkish. Time your read, check what stuck, and build speed without leaving comprehension behind.',eyebrow:'READING LAB / 01',online:'Flashcards',orb:'COGNITIVE INTERFACE',terminal:'◈ TRAINING TERMINAL',footer:'NEON READER // READING TRAINING LAB',privacy:'PROGRESS STAYS ON THIS DEVICE',runs:'RUNS',unit:'WPM',stats:'Training stats',baselineTitle:'Start with a baseline',baselineIntro:'Your first completed reading in this language is your starting point. Read at a comfortable pace, then answer two questions. Your speed and comprehension matter together.',baselineResult:'Your starting point',baselineNote:'Use this as a reference, not a rating. Reading speed varies by passage and familiarity. Aim to understand the text as you practice.',explanation:'Why',yourAnswer:'Your answer',right:'Correct',wrong:'Not quite'},
- tr:{hero:'Daha hızlı oku.',heroEm:'Anlamı kaçırma.',intro:'Türkçe ve İngilizce 15 farklı alanda pratik yap. Okuma hızını ölç, anladıklarını kontrol et ve anlamdan ödün vermeden hızlan.',eyebrow:'OKUMA LABORATUVARI / 01',online:'Kelime kartları',orb:'BİLİŞSEL ARAYÜZ',terminal:'◈ EĞİTİM TERMİNALİ',footer:'NEON READER // OKUMA LABORATUVARI',privacy:'İLERLEMEN BU CİHAZDA SAKLANIR',runs:'OKUMA',unit:'KDK',stats:'Eğitim istatistikleri',baselineTitle:'Başlangıç düzeyini belirle',baselineIntro:'Bu dilde tamamladığın ilk okuma başlangıç noktan olacak. Rahat bir hızda oku ve ardından iki soruyu yanıtla. Hızın ve anlama düzeyin birlikte önemlidir.',baselineResult:'Başlangıç noktan',baselineNote:'Bunu bir değerlendirme değil, karşılaştırma noktası olarak kullan. Okuma hızı metne ve aşinalığa göre değişir. Pratik yaparken metni anlamaya odaklan.',explanation:'Neden',yourAnswer:'Yanıtın',right:'Doğru',wrong:'Tam olarak değil'}
-};
-function localize(){
- const t=ui[language]; document.documentElement.lang=language;
- document.title=language==='tr'?'Neon Reader — Hız ve Anlama':'Neon Reader — Speed & Comprehension';
- document.querySelector('.hero h1').innerHTML=t.hero+'<br><em>'+t.heroEm+'</em>';
- document.querySelector('.hero .intro').textContent=t.intro;
- document.querySelector('.eyebrow').textContent=t.eyebrow;
- document.querySelector('.online').textContent=t.online;
- document.querySelector('.orb small').textContent=t.orb;
- document.querySelector('.console-head span').textContent=t.terminal;
- document.querySelector('footer span:first-child').textContent=t.footer;
- document.querySelector('footer span:last-child').textContent=t.privacy;
- document.querySelector('.dashboard').setAttribute('aria-label',t.stats);
- document.querySelectorAll('.dashboard > div span')[0].textContent=t.unit;
- document.querySelectorAll('.dashboard > div span')[1].textContent=t.runs;
+'use strict';
+
+const $ = id => document.getElementById(id);
+const panel = $('panel');
+const modal = $('dialog');
+const key = 'neon-reader-history-v1';
+const libraryKey = 'neon-reader-library';
+const preference = 'neon-reader-language';
+let language = 'en';
+try { if (localStorage.getItem(preference) === 'tr') language = 'tr'; } catch {}
+let records = readRecords();
+let view = 'train';
+let level = 0;
+let selected = 0;
+let mode = 'classic';
+let pace = 250;
+const text = (en, tr) => language === 'tr' ? tr : en;
+const unit = () => text('WPM', 'kelime/dk');
+const bank = () => banks[language];
+const domains = () => [...new Set(bank().map(p => p[0]))];
+const deck = () => Words.list(Words.deckKey).filter(c => c && typeof c.term === 'string');
+const reviews = () => Words.list(Words.logKey).filter(r => r && Number.isFinite(r.at));
+const due = () => deck().filter(c => c.due <= Date.now()).length;
+const levels = () => text(['All levels','Everyday','Conversational','Intermediate','Advanced','Academic'],
+  ['Tüm seviyeler','Günlük','Akıcı','Orta','İleri','Akademik']);
+const modeNames = () => text({classic:'Classic', flow:'Flow', pulse:'Pulse'}, {classic:'Klasik', flow:'Akış', pulse:'Nabız'});
+const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const count = s => s.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length || 0;
+
+function readRecords() {
+  return Words.list(key).filter(r => r && Number.isFinite(r.wpm));
 }
-function isBaseline(){return !history.some(r=>(r.language||'en')===language)}
-function domains(){return [...new Set(banks[language].map(p=>p[0]))]}
-function choices(){return banks[language].filter(p=>p[0]===domains()[selectedDomain])}
-function update(){
- const records=history.filter(r=>(r.language||'en')===language);
- document.querySelector('#best').textContent=Math.max(0,...records.filter(r=>r.correct).map(r=>r.wpm))||'—';
- document.querySelector('#runs').textContent=records.length;
- document.querySelector('#domains').textContent=new Set(records.map(r=>r.domain)).size;
- document.querySelectorAll('.dashboard small')[0].textContent=language==='tr'?'EN İYİ DOĞRULANMIŞ HIZ':'BEST VERIFIED PACE';
- document.querySelectorAll('.dashboard small')[1].textContent=language==='tr'?'TAMAMLANAN OKUMA':'COMPLETED RUNS';
- document.querySelectorAll('.dashboard small')[2].textContent=language==='tr'?'KEŞFEDİLEN ALAN':'DOMAINS EXPLORED';
-}
-function screen(status,html,focus=true){statusLabel.textContent=status;panel.innerHTML=html;if(focus)document.querySelector('#panel-title').focus()}
-function lobby(focus){
- const t=copy[language];update();localize();
- screen(t.ready,`<p class="meta">01 / ${t.domain}</p><h2 id="panel-title" tabindex="-1">${t.choose}</h2><p class="hint">${t.intro}</p>
- ${isBaseline()?`<div class="baseline"><strong>${ui[language].baselineTitle}</strong><p>${ui[language].baselineIntro}</p></div>`:''}
- ${history.filter(r=>(r.language||'en')===language).find(r=>r.baseline)?(()=>{const b=history.find(r=>r.baseline&&(r.language||'en')===language);return `<div class="baseline"><strong>${ui[language].baselineResult}</strong><p>${b.wpm} ${ui[language].unit} · ${b.score}/2 ${t.correct}</p></div>`})():''}
- <div class="controls"><label class="field">${t.language}<select id="language"><option value="en" ${language==='en'?'selected':''}>English</option><option value="tr" ${language==='tr'?'selected':''}>Türkçe</option></select></label>
- <label class="field">${t.domain}<select id="domain">${domains().map((d,i)=>`<option value="${i}" ${i===selectedDomain?'selected':''}>${d}</option>`).join('')}</select></label>
- <label class="field">${t.passage}<select id="text">${choices().map((p,i)=>`<option value="${i}" ${i===selectedText?'selected':''}>${p[1]}</option>`).join('')}</select></label><button class="primary" id="start">${t.start}</button></div><p class="hint">${t.tip}</p>`,focus);
- panel.querySelector('#language').onchange=e=>{language=e.target.value;selectedDomain=0;selectedText=0;try{localStorage.setItem('neon-reader-language',language)}catch{}lobby(true)};
- panel.querySelector('#domain').onchange=e=>{selectedDomain=Number(e.target.value);selectedText=0;lobby(true)};
- panel.querySelector('#text').onchange=e=>selectedText=Number(e.target.value);
- panel.querySelector('#start').onclick=read;
-}
-const readerCopy = {
-  en: {
-    settings: 'Reading settings', size: 'Text size', spacing: 'Line spacing',
-    sizes: ['Standard', 'Large', 'Extra large'], spaces: ['Compact', 'Standard', 'Wide'],
-    resume: 'Resume reading', paused: 'Reading timer paused',
-    sample: 'Rain softened the outlines of the buildings. Across the street, a light came on.'
-  },
-  tr: {
-    settings: 'Okuma ayarları', size: 'Yazı boyutu', spacing: 'Satır aralığı',
-    sizes: ['Normal', 'Büyük', 'Çok büyük'], spaces: ['Dar', 'Normal', 'Geniş'],
-    resume: 'Okumaya devam et', paused: 'Okuma süresi duraklatıldı',
-    sample: 'Yağmur binaların hatlarını belirsizleştirdi. Sokağın karşısında bir ışık yandı.'
+function save(name, value) {
+  try { localStorage.setItem(name, JSON.stringify(value)); return true; }
+  catch {
+    alert(text('Could not save. Check browser storage.', 'Kaydedilemedi. Tarayıcı depolama alanını kontrol et.'));
+    return false;
   }
+}
+function runs(lang = language) {
+  return records.filter(r => (r.language || 'en') === lang && !r.practice);
+}
+function screen(title, html, focus = true) {
+  panel.innerHTML = `<h2 id="panel-title" tabindex="-1">${esc(title)}</h2>${html}`;
+  if (focus) {
+    $('panel-title').focus({preventScroll:true});
+    panel.closest('section').scrollIntoView({block:'start'});
+  }
+}
+function options(items, active) {
+  return items.map(([value, label]) =>
+    `<option value="${esc(value)}" ${value === active ? 'selected' : ''}>${esc(label)}</option>`).join('');
+}
+function field(id, title, items, active) {
+  return `<label class="field">${title}<select id="${id}">${options(items, active)}</select></label>`;
+}
+
+function navigate(page, focus = true) {
+  records = readRecords();
+  view = page;
+  document.documentElement.lang = language;
+  document.body.className = page;
+  document.title = text('Neon Reader — Speed & Comprehension','Neon Reader — Hız ve Anlama');
+  $('language').value = language;
+  $('settings').textContent = text('Settings','Ayarlar');
+  const links = {
+    train: text('Train','Çalış'), map: text('Skill tree','Beceri ağı'),
+    progress: text('Progress','İlerleme'), library: text('Library','Kitaplık')
+  };
+  $('nav').innerHTML = Object.entries(links).map(([name, title]) =>
+    `<button data-view="${name}" ${name === page ? 'aria-current="page"' : ''}>${title}</button>`).join('') +
+    `<a class="online" href="./cards/index.html">${text('Cards','Kartlar')}${due() ? ' · '+due() : ''}</a>`;
+  $('nav').onclick = e => {
+    if (e.target.dataset.view) navigate(e.target.dataset.view);
+  };
+  $('overview').replaceChildren();
+  $('missions').replaceChildren();
+  document.querySelector('footer').textContent = text('Progress saved in this browser','İlerlemen bu tarayıcıda saklanır');
+  const pages = {train: lobby, map: skillTree, progress: analytics, library};
+  pages[page](focus);
+}
+$('language').onchange = event => {
+  language = event.target.value;
+  try { localStorage.setItem(preference, language); } catch {}
+  level = 0;
+  selected = recommend();
+  navigate(view, false);
 };
-const readerSizes = ['1.125rem', '1.375rem', '1.625rem'];
-const readerSpacing = ['1.45', '1.7', '2'];
-const readerPrefs = {size: 0, spacing: 1};
-const readerKey = 'neon-reader-typography-v1';
-try {
-  const stored = JSON.parse(localStorage.getItem(readerKey));
-  for (const setting of Object.keys(readerPrefs)) {
-    if ([0, 1, 2].includes(stored?.[setting])) readerPrefs[setting] = stored[setting];
+$('settings').onclick = settingsDialog;
+
+function suggestedLevel() {
+  const recent = runs().filter(r => r.level && Number.isInteger(r.score));
+  const last = recent.at(-1);
+  if (!last) return 1;
+  const series = recent.slice(-3);
+  if (series.length === 3 && series.every(r => r.level === last.level && r.score === 2)) {
+    return Math.min(5, last.level + 1);
   }
-} catch {}
-
-function applyTypography() {
-  panel.style.setProperty('--reader-size', readerSizes[readerPrefs.size]);
-  panel.style.setProperty('--reader-spacing', readerSpacing[readerPrefs.spacing]);
-}
-
-function readerSelect(setting, label, options) {
-  return `<label class="field">${label}<select data-setting="${setting}">
-    ${options.map((option, index) =>
-      `<option value="${index}" ${readerPrefs[setting] === index ? 'selected' : ''}>${option}</option>`
-    ).join('')}
-  </select></label>`;
-}
-
-function read() {
-  const t = copy[language];
-  const labels = readerCopy[language];
-  const passage = choices()[selectedText];
-  const [domain, title, body] = passage;
-  const words = count(body);
-  const baseline = isBaseline();
-  document.body.classList.add('reading');
-  applyTypography();
-  screen(t.words, `
-    <div class="reader-heading"><p class="meta">${domain} · ${words} ${t.words}</p>
-    <button id="reader-settings" aria-controls="reader-options" aria-expanded="false">${labels.settings}</button></div>
-    <h2 id="panel-title" tabindex="-1">${title}</h2>
-    <section id="reader-options" hidden aria-labelledby="paused-title">
-      <h3 id="paused-title" tabindex="-1">${labels.paused}</h3>
-      <div class="controls">${readerSelect('size', labels.size, labels.sizes)}
-      ${readerSelect('spacing', labels.spacing, labels.spaces)}</div>
-      <p class="reading-sample">${labels.sample}</p>
-      <button id="resume" class="primary">${labels.resume}</button>
-    </section>
-    <div id="reading-content"><p class="passage">${body}</p>
-    <div class="actions"><button class="primary" id="done">${t.done}</button>
-    <button id="cancel">${t.cancel}</button></div></div>`);
-  const settingsButton = panel.querySelector('#reader-settings');
-  const settings = panel.querySelector('#reader-options');
-  const content = panel.querySelector('#reading-content');
-  let segmentStart = performance.now();
-  let elapsed = 0;
-
-  function toggleSettings() {
-    const opening = settings.hidden;
-    if (opening) elapsed += performance.now() - segmentStart;
-    else segmentStart = performance.now();
-    settings.hidden = !opening;
-    content.hidden = opening;
-    settingsButton.setAttribute('aria-expanded', String(opening));
-    if (opening) panel.querySelector('#paused-title').focus();
-    else settingsButton.focus();
+  if (series.length >= 2 && series.slice(-2).every(r => r.level === last.level && r.score < 2)) {
+    return Math.max(1, last.level - 1);
   }
-  settingsButton.onclick = toggleSettings;
-  panel.querySelector('#resume').onclick = toggleSettings;
-  settings.onchange = event => {
-    const select = event.target;
-    readerPrefs[select.dataset.setting] = Number(select.value);
-    applyTypography();
-    try { localStorage.setItem(readerKey, JSON.stringify(readerPrefs)); } catch {}
-  };
-  panel.querySelector('#done').onclick = () => {
-    const seconds = (elapsed + performance.now() - segmentStart) / 1000;
-    document.body.classList.remove('reading');
-    quiz(seconds, words, passage, baseline);
-  };
-  panel.querySelector('#cancel').onclick = () => {
-    document.body.classList.remove('reading');
-    lobby(true);
-  };
+  return last.level;
 }
-function quiz(seconds,words,p,baseline){
- const t=copy[language], questions=[[p[3],...p.slice(4,7)],[p[7],...p.slice(8,11)]];
- screen('03 / '+t.check,`<p class="meta">03 / ${t.check}</p><h2 id="panel-title" tabindex="-1">${t.check}</h2><p class="hint">${t.checkHint}</p><form>${questions.map((q,n)=>{let order=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}return `<fieldset><legend>${n+1}. ${q[0]}</legend>${order.map(i=>`<label class="option"><input type="radio" name="answer${n}" value="${i}" required>${q[i+1]}</label>`).join('')}</fieldset>`}).join('')}<div class="actions"><button class="primary">${t.reveal}</button><button type="button" id="cancel">${t.cancel}</button></div></form>`);
- panel.querySelector('#cancel').onclick=()=>lobby(true);
- panel.querySelector('form').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target),selected=[0,1].map(i=>Number(data.get('answer'+i))),score=selected.filter(i=>i===0).length,wpm=Math.round(words*60/Math.max(1,seconds)),correct=score===2;
- history.push({domain:p[0],language,wpm,correct,score,baseline});try{localStorage.setItem(key,JSON.stringify(history))}catch{}update();result({wpm,score,seconds,questions,selected,baseline,explanations:explanationBank[language][banks[language].indexOf(p)]})};
+function recommend(target = suggestedLevel()) {
+  const attempted = runs().map(r => r.title).reverse();
+  const available = bank().map((_,i) => i).filter(i => difficulty[language][i] === target);
+  const lastSeen = i => {
+    const index = attempted.indexOf(bank()[i][1]);
+    return index === -1 ? Infinity : index;
+  };
+  return available.reduce((best,i) => lastSeen(i) > lastSeen(best) ? i : best);
 }
-function result({wpm,score,seconds,questions,selected,baseline,explanations}){
- const t=copy[language],u=ui[language];
- screen(t.complete,`<p class="meta">04 / ${t.complete}</p><h2 id="panel-title" tabindex="-1">${baseline?u.baselineResult:(score===2?t.passed:t.missed)}</h2>${baseline?`<p class="hint">${u.baselineNote}</p>`:''}<p class="metric">${wpm} <small>${u.unit}</small></p><p class="hint">${seconds.toFixed(1)} ${t.seconds} · ${score}/2 ${t.correct}. ${score===2?t.verified:t.unverified}</p>${questions.map((q,i)=>`<div class="answer-review"><strong>${i+1}. ${q[0]}</strong><p>${u.yourAnswer} — ${q[selected[i]+1]} · ${selected[i]===0?u.right:u.wrong}</p><p>${t.answers} — ${q[1]}</p><p class="hint">${u.explanation} — ${explanations[i]}</p></div>`).join('')}<p class="hint">${t.tip}</p><div class="actions"><button id="next" class="primary">${t.next}</button><button id="choose">${t.back}</button></div>`);
- panel.querySelector('#next').onclick=()=>{selectedDomain=(selectedDomain+1)%domains().length;selectedText=0;lobby(true)};
- panel.querySelector('#choose').onclick=()=>lobby(true);
+function trainingControls() {
+  return `<div class="modes">${Object.entries(modeNames()).map(([id,label]) =>
+    `<button data-mode="${id}" aria-pressed="${id === mode}">${label}</button>`).join('')}</div>
+    <div class="pace" id="speed"><input aria-label="${unit()}" type="range" id="pace" min="80" max="600" step="10" value="${pace}"><output for="pace"></output></div>
+    <p class="hint" id="mode-help"></p>`;
 }
-lobby(false);
+function bindControls() {
+  const help = {
+    classic: text('Read at your own speed. The timer starts when the text appears.', 'Kendi hızında oku. Metin göründüğünde süre başlar.'),
+    flow: text('Follow the moving highlight. Finish when you reach the end.', 'Hareketli vurguyu izle. Sona ulaştığında okumayı bitir.'),
+    pulse: text('Read three words at a time. Timing stops after the last group.', 'Her seferinde üç kelime oku. Son gruptan sonra süre durur.')
+  };
+  function refresh() {
+    panel.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+    $('mode-help').textContent = help[mode];
+    $('speed').hidden = mode === 'classic';
+    $('speed').querySelector('output').textContent = pace + ' ' + unit();
+  }
+  panel.querySelector('.modes').onclick = e => {
+    if (e.target.dataset.mode) mode = e.target.dataset.mode;
+    refresh();
+  };
+  $('pace').oninput = e => { pace = Number(e.target.value); refresh(); };
+  refresh();
+}
+function lobby(focus) {
+  const past = runs();
+  const best = past.reduce((n,r) => r.correct && (!r.mode || r.mode === 'classic') ? Math.max(n,r.wpm) : n,0);
+  const baseline = past.find(r => r.baseline);
+  const explored = new Set(past.map(r => r.domain)).size;
+  const rec = recommend();
+  const rank = rankInfo();
+  $('overview').innerHTML = `<section class="hero">
+    <div><p class="eyebrow">${rank.name} · ${rank.xp} XP</p>
+    <h1>${text('Read faster.','Daha hızlı oku.')}<br><em>${text('Keep the meaning.','Anlamı kaçırma.')}</em></h1>
+    <div class="rank-track"><progress max="${rank.span}" value="${rank.value}"></progress>
+    <small>${rank.next}</small></div></div>
+    <div class="orb" aria-hidden="true"><div class="ring"><span>NR</span></div></div></section>
+    <div class="dashboard">
+    <div><small>${text('Best classic · 2/2','Klasik rekoru · 2/2')}</small><strong id="best">${best || '—'}</strong><span>${unit()}</span></div>
+    <div><small>${text('Quiz runs','Testli okuma')}</small><strong id="runs">${past.length}</strong></div>
+    <div><small>${text('Domains','Alanlar')}</small><strong id="domains">${explored}</strong><span>/ 15</span></div></div>`;
+  const available = bank().map((_,i)=>i).filter(i=>!level || difficulty[language][i] === level);
+  const names = [...new Set(available.map(i => bank()[i][0]))];
+  const currentDomain = bank()[selected][0];
+  const passagesHere = available.filter(i => bank()[i][0] === currentDomain);
+  const readTitles = new Set(past.map(r=>r.title));
+  screen(text('Reading session','Okuma oturumu'), `
+    ${!past.length ? `<p class="hint">${text('Set your baseline with a comfortable first read and two questions.', 'Başlangıç düzeyini belirlemek için rahatça oku ve iki soruyu yanıtla.')}</p>` : ''}
+    <div class="controls">
+    ${field('level',text('Difficulty','Zorluk'),levels().map((l,i)=>[i,i ? i+' · '+l : l]),level)}
+    ${field('domain',text('Domain','Alan'),names.map(d=>[d,d]),currentDomain)}
+    ${field('text',text('Passage','Metin'),passagesHere.map(i=>[i,(readTitles.has(bank()[i][1])?'✓ ':'')+bank()[i][1]]),selected)}
+    </div>
+    <div class="between"><span id="length"></span>
+    <button id="recommend" class="link">${text('Suggested','Önerilen')} · ${levels()[difficulty[language][rec]]} · ${bank()[rec][1]} →</button></div>
+    ${trainingControls()}
+    <button class="primary" id="start">${text('Start timed read','Süreli okumaya başla')} →</button>
+    ${baseline ? `<p class="hint baseline">${text('Baseline','Başlangıç')} · ${baseline.wpm} ${unit()} · ${baseline.score}/2</p>` : ''}`,focus);
+  function showLength() {
+    $('recommend').hidden = selected === rec;
+    $('length').textContent = (selected === rec ? text('Suggested · ', 'Önerilen · ') : '') + levels()[difficulty[language][selected]] + ' · ' + count(bank()[selected][2]) + text(' words',' kelime');
+  }
+  showLength();
+  $('level').onchange = e => {
+    level = Number(e.target.value);
+    if (level) selected = recommend(level);
+    lobby(false);
+    $('level').focus();
+  };
+  $('domain').onchange = e => {
+    selected = available.find(i => bank()[i][0] === e.target.value);
+    lobby(false);
+    $('domain').focus();
+  };
+  $('text').onchange = e => { selected = Number(e.target.value); showLength(); };
+  $('recommend').onclick = () => choose(rec);
+  bindControls();
+  $('start').onclick = () => read(bank()[selected], selected);
+  dailyMissions();
+}
+function choose(index) {
+  selected = index;
+  level = 0;
+  navigate('train');
+}
+
+function savedTexts() {
+  return Words.list(libraryKey).filter(p => p && typeof p.body === 'string' && typeof p.title === 'string');
+}
+function library(focus) {
+  const texts = savedTexts().filter(p => p.language === language);
+  const weak = deck().filter(c => (!c.language || c.language === language) && ['again','hard'].includes(c.rating));
+  screen(text('Personal library','Kişisel kitaplık'), `
+    <p class="hint">${text('Practice with your own texts. These runs measure speed without a quiz.', 'Kendi metinlerinle çalış. Bu okumalar hızını testsiz ölçer.')}</p>
+    <form id="paste">
+    <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120"></label>
+    <label class="field">${text('Paste a passage','Metni yapıştır')}<textarea id="body" required rows="5" maxlength="80000"></textarea></label>
+    <button class="primary">${text('Save to library','Kitaplığa kaydet')}</button></form>
+    ${trainingControls()}
+    <div id="shelf"></div>
+    <h3>${text('Words to revisit','Pekiştirilecek kelimeler')}</h3>
+    <p class="hint">${text('Rate a card Again or Hard to find it in another reading.', 'Başka bir metinde çalışmak için bir karta Tekrar veya Zor puanı ver.')}</p>
+    <div id="recycle"></div>`,focus);
+  bindControls();
+  $('paste').onsubmit = e => {
+    e.preventDefault();
+    const title = $('title').value.trim();
+    const body = $('body').value.trim();
+    if (!title || !count(body)) return alert(text('Enter a title and some words.', 'Başlık ve metin gir.'));
+    const saved = {id:crypto.randomUUID(),title,body,language};
+    if (save(libraryKey,[saved,...savedTexts()])) {
+      library(false);
+      $('shelf').scrollIntoView({block:'center'});
+    }
+  };
+  for (const item of texts) {
+    const row = document.createElement('div');
+    row.className = 'between tile';
+    row.innerHTML = `<strong>${esc(item.title)} · ${count(item.body)} ${text('words','kelime')}</strong>
+      <button>${text('Read','Oku')}</button><button>${text('Delete','Sil')}</button>`;
+    row.firstElementChild.nextElementSibling.onclick = () => practice(item.title,item.body);
+    row.lastElementChild.onclick = () => {
+      if (confirm(text('Delete this passage?', 'Bu metin silinsin mi?')) && save(libraryKey,savedTexts().filter(p=>p.id !== item.id))) library(false);
+    };
+    $('shelf').append(row);
+  }
+  for (const card of weak) {
+    const item = recycle(card,texts);
+    const button = document.createElement('button');
+    button.textContent = card.term + ' · ' + item.title + ' →';
+    button.onclick = () => practice(item.title,item.body);
+    $('recycle').append(button);
+  }
+}
+function practice(title,body) {
+  read([text('Practice','Alıştırma'),title,body],null);
+}
+
+function recycle(card, texts) {
+  const term = card.term.toLocaleLowerCase(language);
+  const candidates = bank().map(p=>({title:p[1],body:p[2]})).concat(texts);
+  const matchTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp('(?:^|[^\\p{L}\\p{N}])'+matchTerm+'(?=$|[^\\p{L}\\p{N}])','u');
+  const matches = candidates.filter(p => p.title !== card.source && pattern.test(p.body.toLocaleLowerCase(language)));
+  if (matches.length) return matches[Math.floor(Math.random()*matches.length)];
+  const context = typeof card.context === 'string' ? card.context : '';
+  const clue = context ? '“' + context + '”' : '';
+  const word = '“' + card.term + '”';
+  const stories = text([
+    `The note tucked inside a borrowed book contained a single expression, ${word}. ${clue} Mina stopped at the window and tried to explain it in her own words. She covered the page and invented a sentence she could use at dinner. Only then did she check the note on the back. It read, “${card.answer}”.`,
+    `Our editor had circled ${word} in the first draft. ${clue} The margin held a simple challenge. Could I keep the same meaning if I rewrote the sentence without that expression? I tried twice before opening my notebook. Beside ${word}, I had written “${card.answer}”.`
+  ],[
+    `Kütüphaneden aldığı kitabın arasından bir not düştü. En üstte ${word} yazıyordu. ${clue} Mina sayfayı kapattı. Bu ifadeyi akşam arkadaşına nasıl anlatacağını düşündü. Kendi örneğini bulduktan sonra kâğıdı çevirdi. Arkasında şu açıklama vardı. “${card.answer}”`,
+    `Editörüm ilk taslakta ${word} ifadesinin altını çizmişti. ${clue} Kenara da bir soru yazmıştı. Bu ifadeyi kullanmadan aynı anlamı aktarabilir miydim? İki denemeden sonra defterimi açtım. ${word} için aldığım notu buldum. “${card.answer}”`
+  ]);
+  return {title:text('Word practice','Kelime çalışması'),body:stories[Math.floor(Math.random()*stories.length)]};
+}
+
+selected = recommend();
+navigate('train',false);
+window.addEventListener('pageshow', e => {
+  if (e.persisted && ['train','library','map','progress'].includes(document.body.className)) navigate(view,false);
+});

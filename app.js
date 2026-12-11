@@ -10,6 +10,27 @@ en:{ready:'READY',choose:'Choose your next transmission',intro:'Choose a languag
 tr:{ready:'HAZIR',choose:'Sıradaki metni seç',intro:'Bir dil, alan ve metin seç. Metin göründüğünde süre başlar.',language:'DİL',domain:'YAZI ALANI',passage:'METİN',start:'Süreli okumaya başla →',words:'KELİME',done:'Okumayı bitir →',cancel:'İptal et',check:'Anlama kontrolü',checkHint:'Okuma süresi durdu. İki soruyu da yanıtla.',reveal:'Sonuçları göster →',complete:'OKUMA RAPORU',passed:'Anlama kontrolü başarılı',missed:'Pratiğe devam',seconds:'saniye okuma',correct:'doğru',verified:'Bu sonuç en iyi doğrulanmış hızına sayılır.',unverified:'En iyi doğrulanmış hıza sayılması için iki yanıt da doğru olmalı.',answers:'Doğru yanıtlar',next:'Sonraki alan →',back:'Metin seç',tip:'Kelimeleri küçük gruplar hâlinde okumayı dene. Yeni bir fikirle karşılaştığında yavaşla.'}
 };
 let language='en', selectedDomain=0, selectedText=0;
+try { const saved=localStorage.getItem('neon-reader-language'); if(saved==='en'||saved==='tr') language=saved; } catch {}
+const ui={
+ en:{hero:'Read faster.',heroEm:'Keep the meaning.',intro:'Train across 15 writing domains in English and Turkish. Time your read, check what stuck, and build speed without leaving comprehension behind.',eyebrow:'READING LAB / 01',online:'● SYSTEM ONLINE',orb:'COGNITIVE INTERFACE',terminal:'◈ TRAINING TERMINAL',footer:'NEON READER // READING TRAINING LAB',privacy:'PROGRESS STAYS ON THIS DEVICE',runs:'RUNS',unit:'WPM',stats:'Training stats',baselineTitle:'Start with a baseline',baselineIntro:'Your first completed reading in this language is your starting point. Read at a comfortable pace, then answer two questions. Your speed and comprehension matter together.',baselineResult:'Your starting point',baselineNote:'Use this as a reference, not a rating. Reading speed varies by passage and familiarity. Aim to understand the text as you practice.',explanation:'Why',yourAnswer:'Your answer',right:'Correct',wrong:'Not quite'},
+ tr:{hero:'Daha hızlı oku.',heroEm:'Anlamı kaçırma.',intro:'Türkçe ve İngilizce 15 farklı alanda pratik yap. Okuma hızını ölç, anladıklarını kontrol et ve anlamdan ödün vermeden hızlan.',eyebrow:'OKUMA LABORATUVARI / 01',online:'● SİSTEM AKTİF',orb:'BİLİŞSEL ARAYÜZ',terminal:'◈ EĞİTİM TERMİNALİ',footer:'NEON READER // OKUMA LABORATUVARI',privacy:'İLERLEMEN BU CİHAZDA SAKLANIR',runs:'OKUMA',unit:'KDK',stats:'Eğitim istatistikleri',baselineTitle:'Başlangıç düzeyini belirle',baselineIntro:'Bu dilde tamamladığın ilk okuma başlangıç noktan olacak. Rahat bir hızda oku ve ardından iki soruyu yanıtla. Hızın ve anlama düzeyin birlikte önemlidir.',baselineResult:'Başlangıç noktan',baselineNote:'Bunu bir değerlendirme değil, karşılaştırma noktası olarak kullan. Okuma hızı metne ve aşinalığa göre değişir. Pratik yaparken metni anlamaya odaklan.',explanation:'Neden',yourAnswer:'Yanıtın',right:'Doğru',wrong:'Tam olarak değil'}
+};
+function localize(){
+ const t=ui[language]; document.documentElement.lang=language;
+ document.title=language==='tr'?'Neon Reader — Hız ve Anlama':'Neon Reader — Speed & Comprehension';
+ document.querySelector('.hero h1').innerHTML=t.hero+'<br><em>'+t.heroEm+'</em>';
+ document.querySelector('.hero .intro').textContent=t.intro;
+ document.querySelector('.eyebrow').textContent=t.eyebrow;
+ document.querySelector('.online').textContent=t.online;
+ document.querySelector('.orb small').textContent=t.orb;
+ document.querySelector('.console-head span').textContent=t.terminal;
+ document.querySelector('footer span:first-child').textContent=t.footer;
+ document.querySelector('footer span:last-child').textContent=t.privacy;
+ document.querySelector('.dashboard').setAttribute('aria-label',t.stats);
+ document.querySelectorAll('.dashboard > div span')[0].textContent=t.unit;
+ document.querySelectorAll('.dashboard > div span')[1].textContent=t.runs;
+}
+function isBaseline(){return !history.some(r=>(r.language||'en')===language)}
 function domains(){return [...new Set(banks[language].map(p=>p[0]))]}
 function choices(){return banks[language].filter(p=>p[0]===domains()[selectedDomain])}
 function update(){
@@ -23,33 +44,35 @@ function update(){
 }
 function screen(status,html,focus=true){statusLabel.textContent=status;panel.innerHTML=html;if(focus)document.querySelector('#panel-title').focus()}
 function lobby(focus){
- const t=copy[language];update();document.documentElement.lang=language;
+ const t=copy[language];update();localize();
  screen(t.ready,`<p class="meta">01 / ${t.domain}</p><h2 id="panel-title" tabindex="-1">${t.choose}</h2><p class="hint">${t.intro}</p>
+ ${isBaseline()?`<div class="baseline"><strong>${ui[language].baselineTitle}</strong><p>${ui[language].baselineIntro}</p></div>`:''}
+ ${history.filter(r=>(r.language||'en')===language).find(r=>r.baseline)?(()=>{const b=history.find(r=>r.baseline&&(r.language||'en')===language);return `<div class="baseline"><strong>${ui[language].baselineResult}</strong><p>${b.wpm} ${ui[language].unit} · ${b.score}/2 ${t.correct}</p></div>`})():''}
  <div class="controls"><label class="field">${t.language}<select id="language"><option value="en" ${language==='en'?'selected':''}>English</option><option value="tr" ${language==='tr'?'selected':''}>Türkçe</option></select></label>
  <label class="field">${t.domain}<select id="domain">${domains().map((d,i)=>`<option value="${i}" ${i===selectedDomain?'selected':''}>${d}</option>`).join('')}</select></label>
  <label class="field">${t.passage}<select id="text">${choices().map((p,i)=>`<option value="${i}" ${i===selectedText?'selected':''}>${p[1]}</option>`).join('')}</select></label><button class="primary" id="start">${t.start}</button></div><p class="hint">${t.tip}</p>`,focus);
- panel.querySelector('#language').onchange=e=>{language=e.target.value;selectedDomain=0;selectedText=0;lobby(true)};
+ panel.querySelector('#language').onchange=e=>{language=e.target.value;selectedDomain=0;selectedText=0;try{localStorage.setItem('neon-reader-language',language)}catch{}lobby(true)};
  panel.querySelector('#domain').onchange=e=>{selectedDomain=Number(e.target.value);selectedText=0;lobby(true)};
  panel.querySelector('#text').onchange=e=>selectedText=Number(e.target.value);
  panel.querySelector('#start').onclick=read;
 }
 function read(){
- const t=copy[language],p=choices()[selectedText],words=count(p[2]);
+ const t=copy[language],p=choices()[selectedText],words=count(p[2]),baseline=isBaseline();
  screen('02 / '+t.words,`<p class="meta">02 / ${p[0]} · ${words} ${t.words}</p><h2 id="panel-title" tabindex="-1">${p[1]}</h2><p class="passage">${p[2]}</p><div class="actions"><button class="primary" id="done">${t.done}</button><button id="cancel">${t.cancel}</button></div>`);
  const start=performance.now();
- panel.querySelector('#done').onclick=()=>quiz((performance.now()-start)/1000,words,p);
+ panel.querySelector('#done').onclick=()=>quiz((performance.now()-start)/1000,words,p,baseline);
  panel.querySelector('#cancel').onclick=()=>lobby(true);
 }
-function quiz(seconds,words,p){
+function quiz(seconds,words,p,baseline){
  const t=copy[language], questions=[[p[3],...p.slice(4,7)],[p[7],...p.slice(8,11)]];
  screen('03 / '+t.check,`<p class="meta">03 / ${t.check}</p><h2 id="panel-title" tabindex="-1">${t.check}</h2><p class="hint">${t.checkHint}</p><form>${questions.map((q,n)=>{let order=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}return `<fieldset><legend>${n+1}. ${q[0]}</legend>${order.map(i=>`<label class="option"><input type="radio" name="answer${n}" value="${i}" required>${q[i+1]}</label>`).join('')}</fieldset>`}).join('')}<div class="actions"><button class="primary">${t.reveal}</button><button type="button" id="cancel">${t.cancel}</button></div></form>`);
  panel.querySelector('#cancel').onclick=()=>lobby(true);
- panel.querySelector('form').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target),score=[0,1].filter(i=>data.get('answer'+i)==='0').length,wpm=Math.round(words*60/Math.max(1,seconds)),correct=score===2;
- history.push({domain:p[0],language,wpm,correct});try{localStorage.setItem(key,JSON.stringify(history))}catch{}update();result({wpm,score,seconds,questions})};
+ panel.querySelector('form').onsubmit=e=>{e.preventDefault();const data=new FormData(e.target),selected=[0,1].map(i=>Number(data.get('answer'+i))),score=selected.filter(i=>i===0).length,wpm=Math.round(words*60/Math.max(1,seconds)),correct=score===2;
+ history.push({domain:p[0],language,wpm,correct,score,baseline});try{localStorage.setItem(key,JSON.stringify(history))}catch{}update();result({wpm,score,seconds,questions,selected,baseline,explanations:explanationBank[language][banks[language].indexOf(p)]})};
 }
-function result({wpm,score,seconds,questions}){
- const t=copy[language];
- screen(t.complete,`<p class="meta">04 / ${t.complete}</p><h2 id="panel-title" tabindex="-1">${score===2?t.passed:t.missed}</h2><p class="metric">${wpm} <small>WPM</small></p><p class="hint">${seconds.toFixed(1)} ${t.seconds} · ${score}/2 ${t.correct}. ${score===2?t.verified:t.unverified}</p><p class="review">${t.answers}<br>1. ${questions[0][1]}<br>2. ${questions[1][1]}</p><p class="hint">${t.tip}</p><div class="actions"><button id="next" class="primary">${t.next}</button><button id="choose">${t.back}</button></div>`);
+function result({wpm,score,seconds,questions,selected,baseline,explanations}){
+ const t=copy[language],u=ui[language];
+ screen(t.complete,`<p class="meta">04 / ${t.complete}</p><h2 id="panel-title" tabindex="-1">${baseline?u.baselineResult:(score===2?t.passed:t.missed)}</h2>${baseline?`<p class="hint">${u.baselineNote}</p>`:''}<p class="metric">${wpm} <small>${u.unit}</small></p><p class="hint">${seconds.toFixed(1)} ${t.seconds} · ${score}/2 ${t.correct}. ${score===2?t.verified:t.unverified}</p>${questions.map((q,i)=>`<div class="answer-review"><strong>${i+1}. ${q[0]}</strong><p>${u.yourAnswer} — ${q[selected[i]+1]} · ${selected[i]===0?u.right:u.wrong}</p><p>${t.answers} — ${q[1]}</p><p class="hint">${u.explanation} — ${explanations[i]}</p></div>`).join('')}<p class="hint">${t.tip}</p><div class="actions"><button id="next" class="primary">${t.next}</button><button id="choose">${t.back}</button></div>`);
  panel.querySelector('#next').onclick=()=>{selectedDomain=(selectedDomain+1)%domains().length;selectedText=0;lobby(true)};
  panel.querySelector('#choose').onclick=()=>lobby(true);
 }

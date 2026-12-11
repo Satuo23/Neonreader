@@ -56,12 +56,100 @@ function lobby(focus){
  panel.querySelector('#text').onchange=e=>selectedText=Number(e.target.value);
  panel.querySelector('#start').onclick=read;
 }
-function read(){
- const t=copy[language],p=choices()[selectedText],words=count(p[2]),baseline=isBaseline();
- screen('02 / '+t.words,`<p class="meta">02 / ${p[0]} · ${words} ${t.words}</p><h2 id="panel-title" tabindex="-1">${p[1]}</h2><p class="passage">${p[2]}</p><div class="actions"><button class="primary" id="done">${t.done}</button><button id="cancel">${t.cancel}</button></div>`);
- const start=performance.now();
- panel.querySelector('#done').onclick=()=>quiz((performance.now()-start)/1000,words,p,baseline);
- panel.querySelector('#cancel').onclick=()=>lobby(true);
+const readerCopy = {
+  en: {
+    settings: 'Reading settings', size: 'Text size', spacing: 'Line spacing',
+    sizes: ['Standard', 'Large', 'Extra large'], spaces: ['Compact', 'Standard', 'Wide'],
+    resume: 'Resume reading', paused: 'Reading timer paused',
+    sample: 'Rain softened the outlines of the buildings. Across the street, a light came on.'
+  },
+  tr: {
+    settings: 'Okuma ayarları', size: 'Yazı boyutu', spacing: 'Satır aralığı',
+    sizes: ['Normal', 'Büyük', 'Çok büyük'], spaces: ['Dar', 'Normal', 'Geniş'],
+    resume: 'Okumaya devam et', paused: 'Okuma süresi duraklatıldı',
+    sample: 'Yağmur binaların hatlarını belirsizleştirdi. Sokağın karşısında bir ışık yandı.'
+  }
+};
+const readerSizes = ['1.125rem', '1.375rem', '1.625rem'];
+const readerSpacing = ['1.45', '1.7', '2'];
+const readerPrefs = {size: 0, spacing: 1};
+const readerKey = 'neon-reader-typography-v1';
+try {
+  const stored = JSON.parse(localStorage.getItem(readerKey));
+  for (const setting of Object.keys(readerPrefs)) {
+    if ([0, 1, 2].includes(stored?.[setting])) readerPrefs[setting] = stored[setting];
+  }
+} catch {}
+
+function applyTypography() {
+  panel.style.setProperty('--reader-size', readerSizes[readerPrefs.size]);
+  panel.style.setProperty('--reader-spacing', readerSpacing[readerPrefs.spacing]);
+}
+
+function readerSelect(setting, label, options) {
+  return `<label class="field">${label}<select data-setting="${setting}">
+    ${options.map((option, index) =>
+      `<option value="${index}" ${readerPrefs[setting] === index ? 'selected' : ''}>${option}</option>`
+    ).join('')}
+  </select></label>`;
+}
+
+function read() {
+  const t = copy[language];
+  const labels = readerCopy[language];
+  const passage = choices()[selectedText];
+  const [domain, title, body] = passage;
+  const words = count(body);
+  const baseline = isBaseline();
+  document.body.classList.add('reading');
+  applyTypography();
+  screen(t.words, `
+    <div class="reader-heading"><p class="meta">${domain} · ${words} ${t.words}</p>
+    <button id="reader-settings" aria-controls="reader-options" aria-expanded="false">${labels.settings}</button></div>
+    <h2 id="panel-title" tabindex="-1">${title}</h2>
+    <section id="reader-options" hidden aria-labelledby="paused-title">
+      <h3 id="paused-title" tabindex="-1">${labels.paused}</h3>
+      <div class="controls">${readerSelect('size', labels.size, labels.sizes)}
+      ${readerSelect('spacing', labels.spacing, labels.spaces)}</div>
+      <p class="reading-sample">${labels.sample}</p>
+      <button id="resume" class="primary">${labels.resume}</button>
+    </section>
+    <div id="reading-content"><p class="passage">${body}</p>
+    <div class="actions"><button class="primary" id="done">${t.done}</button>
+    <button id="cancel">${t.cancel}</button></div></div>`);
+  const settingsButton = panel.querySelector('#reader-settings');
+  const settings = panel.querySelector('#reader-options');
+  const content = panel.querySelector('#reading-content');
+  let segmentStart = performance.now();
+  let elapsed = 0;
+
+  function toggleSettings() {
+    const opening = settings.hidden;
+    if (opening) elapsed += performance.now() - segmentStart;
+    else segmentStart = performance.now();
+    settings.hidden = !opening;
+    content.hidden = opening;
+    settingsButton.setAttribute('aria-expanded', String(opening));
+    if (opening) panel.querySelector('#paused-title').focus();
+    else settingsButton.focus();
+  }
+  settingsButton.onclick = toggleSettings;
+  panel.querySelector('#resume').onclick = toggleSettings;
+  settings.onchange = event => {
+    const select = event.target;
+    readerPrefs[select.dataset.setting] = Number(select.value);
+    applyTypography();
+    try { localStorage.setItem(readerKey, JSON.stringify(readerPrefs)); } catch {}
+  };
+  panel.querySelector('#done').onclick = () => {
+    const seconds = (elapsed + performance.now() - segmentStart) / 1000;
+    document.body.classList.remove('reading');
+    quiz(seconds, words, passage, baseline);
+  };
+  panel.querySelector('#cancel').onclick = () => {
+    document.body.classList.remove('reading');
+    lobby(true);
+  };
 }
 function quiz(seconds,words,p,baseline){
  const t=copy[language], questions=[[p[3],...p.slice(4,7)],[p[7],...p.slice(8,11)]];

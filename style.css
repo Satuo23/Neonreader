@@ -39,3 +39,14 @@ fieldset{border:0;padding:0;margin:20px 0}legend{font-weight:700;line-height:1.5
   }
   .reading h2 { margin-top: 1.1rem; }
 }
+.top .online {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 .6rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  text-decoration: none;
+  letter-spacing: .02em;
+}
+.top { flex-wrap: wrap; gap: .5rem; }

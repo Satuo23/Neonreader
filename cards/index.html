@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0c18">
+<title>Neon Reader</title>
+<link rel="stylesheet" href="cards.css">
+<script defer src="cards.js"></script>
+</head>
+<body>
+<header><a href="../index.html" id="home">◈ NEON<span>READER</span></a>
+<select id="language" aria-label="English / Türkçe"><option value="en">English</option><option value="tr">Türkçe</option></select></header>
+<main>
+<h1 data-label="title"></h1>
+<div class="bar"><span id="counts"></span><button id="new" data-label="add"></button></div>
+<p id="notice" role="status"></p>
+<form id="editor" hidden>
+<label><span data-label="word"></span><input id="term" required maxlength="160" dir="auto"></label>
+<label><span data-label="meaning"></span><textarea id="answer" required maxlength="1500" rows="3" dir="auto"></textarea></label>
+<div class="bar"><button class="primary" data-label="save"></button><button type="button" id="cancel" data-label="cancel"></button></div>
+</form>
+<section id="review" aria-live="polite"></section>
+<details id="library"><summary data-label="library"></summary><div id="list"></div></details>
+<details id="transfer"><summary data-label="transfer"></summary>
+<p data-label="guide"></p>
+<div class="bar"><button id="export" data-label="export"></button><button id="import" data-label="import"></button></div>
+<input type="file" hidden id="file" accept=".json,application/json">
+</details>
+<details id="install" hidden><summary data-label="install"></summary>
+<p data-label="steps"></p><a href="../neon-reader-chrome.zip" download data-label="download"></a></details>
+</main>
+</body>
+</html>

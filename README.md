@@ -28,3 +28,16 @@ From **Settings → Export or restore learning data** or **Cards → Transfer be
 ### Tests
 
 Run `node --test tests/backup.test.js` for the backup codec and restore tests. For an end-to-end Chromium check, install Python Playwright and Chromium, then run `python tests/backup_browser.py` (set `CHROMIUM_PATH` if Chromium is not on your PATH).
+
+### Optional Read Later accounts on Render
+
+The Render site stays static. People can save URLs and pasted articles locally without an account. To enable private account sync:
+
+1. Create a new [Supabase project](https://supabase.com/dashboard). Run [supabase/neon-reader.sql](supabase/neon-reader.sql) in its SQL Editor. Row-level security limits listing, adding and removing articles to their authenticated owner. Do not turn it off.
+2. Enable email signups with email confirmation. In **Authentication → Email Templates**, set the Magic Link template to include the code variable `{{ .Token }}` instead of a sign-in URL. If the project uses a separate Confirm Signup template, use the same code variable there too. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) before opening signup to the public. Set the Site URL to `https://neonreader.onrender.com/`.
+3. In `account-config.js`, set `url` to the HTTPS project URL and `key` to its **publishable** key (`sb_publishable_…`). Never paste the database password, a secret key, or a service-role credential into the site. Commit the configured file and deploy the static site normally.
+4. Smoke-test with two email addresses you own. Save a URL and a pasted article on one account and confirm neither appears on the other. Check that sign-out hides the account shelf, local reading works offline, and a card made from pasted article text keeps its source link.
+
+The cloud shelf is separate from local storage. Copy items to the account or keep an offline copy explicitly. Removing a cloud copy does not delete a local copy. Links open at the publisher and are not scraped. Reading progress, reviews and cards remain in local storage and still transfer via the learning backup. Account sessions are scoped to the current browser tab. Limit site content to trusted scripts because JavaScript on the same origin can access that session.
+
+Run `node --test tests/*.test.js` for the offline backup and mocked account tests.

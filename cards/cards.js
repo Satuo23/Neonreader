@@ -282,7 +282,18 @@ function render() {
     button(t.hard + ' · 1 ' + t.day, () => rate(card, 1440, Math.max(0, card.level - 1), 'hard')),
     button(t.good + ' · ' + days + ' ' + t.day, () => rate(card, days * 1440, Math.min(card.level + 1, intervals.length - 1), 'good'), true)
   );
-  review.append(answer, choices);
+  review.append(answer);
+  try {
+    const url = new URL(card.sourceURL);
+    if (['http:','https:'].includes(url.protocol) && !url.username && !url.password) {
+      const link = element('a', card.source || (language.value === 'tr' ? 'Makale' : 'Source article'));
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      review.append(link);
+    }
+  } catch {}
+  review.append(choices);
 }
 
 const backupCopy = {

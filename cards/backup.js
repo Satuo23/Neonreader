@@ -44,7 +44,7 @@ const LearningBackup = (() => {
   }
   const card = v => record(v, checked({id, term:str(160, true), answer:str(1500, true),
     due:time, updated:time, level:int(0, 6)}),
-    checked({language:lang, created:time, context:str(maxBytes), source:str(maxBytes), rating}));
+    checked({language:lang, created:time, context:str(maxBytes), source:str(maxBytes), sourceURL: v => articleURL(v), rating}));
   const skill = v => record(v, checked({skill:oneOf('V','I','M','D'), correct:bool}));
   const reading = v => record(v, checked({wpm:int(0, Number.MAX_SAFE_INTEGER)}), {
     ...checked({id, language:lang, mode:oneOf('classic','flow','pulse'), words:int(1, Number.MAX_SAFE_INTEGER),
@@ -56,7 +56,18 @@ const LearningBackup = (() => {
     }
   });
   const review = v => record(v, checked({at:time, id, rating, language:lang}), checked({eventId:id}));
-  const passage = v => record(v, checked({id, title:str(120,true), body:str(80000,true), language:lang}));
+  const articleURL = v => {
+    if (!str(2048,true)(v)) return false;
+    try {
+      const u = new URL(v);
+      return ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password;
+    } catch { return false; }
+  };
+  const passage = v => {
+    const item = record(v, checked({id, title:str(120,true), body:str(80000), language:lang}), checked({url:articleURL}));
+    if (!item.body.trim() && !item.url) fail();
+    return item;
+  };
   const list = check => v => {
     if (!Array.isArray(v)) fail();
     return v.map(check);

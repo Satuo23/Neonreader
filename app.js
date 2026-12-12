@@ -205,9 +205,11 @@ function library(focus) {
   const weak = deck().filter(c => (!c.language || c.language === language) && ['again','hard'].includes(c.rating));
   screen(text('Personal library','Kişisel kitaplık'), `
     <p class="hint">${text('Practice with your own texts. These runs measure speed without a quiz.', 'Kendi metinlerinle çalış. Bu okumalar hızını testsiz ölçer.')}</p>
+    <div id="account-area"></div>
     <form id="paste">
     <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120"></label>
-    <label class="field">${text('Paste a passage','Metni yapıştır')}<textarea id="body" required rows="5" maxlength="80000"></textarea></label>
+    <label class="field">${text('Article link (optional)','Makale bağlantısı (isteğe bağlı)')}<input id="article-url" type="url" maxlength="2048"></label>
+    <label class="field">${text('Paste text to read inside Neon Reader (optional)','Neon Reader’da okumak için metin yapıştır (isteğe bağlı)')}<textarea id="body" rows="5" maxlength="80000"></textarea></label>
     <button class="primary">${text('Save to library','Kitaplığa kaydet')}</button></form>
     ${trainingControls()}
     <div id="shelf"></div>
@@ -219,39 +221,45 @@ function library(focus) {
     e.preventDefault();
     const title = $('title').value.trim();
     const body = $('body').value.trim();
-    if (!title || !count(body)) return alert(text('Enter a title and some words.', 'Başlık ve metin gir.'));
-    const saved = {id:crypto.randomUUID(),title,body,language};
+    const rawURL = $('article-url').value.trim();
+    const url = NeonAccount.articleURL(rawURL);
+    if (rawURL && !url) return alert(text('Enter a valid HTTP or HTTPS link.', 'Geçerli bir HTTP veya HTTPS bağlantısı gir.'));
+    if (!title || (!count(body) && !url)) return alert(text('Enter a title and either an article link or text.', 'Başlık ve makale bağlantısı ya da metin gir.'));
+    const saved = {id:crypto.randomUUID(),title,body,language,...(url ? {url} : {})};
     if (save(libraryKey,[saved,...savedTexts()])) {
       library(false);
       $('shelf').scrollIntoView({block:'center'});
     }
   };
+  const account = bindReadLater($('account-area'));
   for (const item of texts) {
-    const row = document.createElement('div');
-    row.className = 'between tile';
-    row.innerHTML = `<strong>${esc(item.title)} · ${count(item.body)} ${text('words','kelime')}</strong>
-      <button>${text('Read','Oku')}</button><button>${text('Delete','Sil')}</button>`;
-    row.firstElementChild.nextElementSibling.onclick = () => practice(item.title,item.body);
-    row.lastElementChild.onclick = () => {
-      if (confirm(text('Delete this passage?', 'Bu metin silinsin mi?')) && save(libraryKey,savedTexts().filter(p=>p.id !== item.id))) library(false);
-    };
+    const row = articleRow(item);
+    if (account?.email()) row.append(articleButton(text('Sync to account','Hesaba aktar'), (button) =>
+      accountAction(button, async () => {
+        await account.add({...item,url:item.url || ''});
+        button.textContent = text('Saved to account','Hesaba kaydedildi');
+        $('account-refresh')?.click();
+      })));
+    row.append(articleButton(text('Delete local copy','Yerel kopyayı sil'), () => {
+      if (confirm(text('Delete this local article?', 'Bu yerel makale silinsin mi?')) && save(libraryKey,savedTexts().filter(p=>p.id !== item.id))) library(false);
+    }));
     $('shelf').append(row);
   }
   for (const card of weak) {
     const item = recycle(card,texts);
     const button = document.createElement('button');
     button.textContent = card.term + ' · ' + item.title + ' →';
-    button.onclick = () => practice(item.title,item.body);
+    button.onclick = () => practice(item.title,item.body,item.url);
     $('recycle').append(button);
   }
 }
-function practice(title,body) {
-  read([text('Practice','Alıştırma'),title,body],null);
+function practice(title,body,url) {
+  read([text('Practice','Alıştırma'),title,body],null,NeonAccount.articleURL(url));
 }
 
 function recycle(card, texts) {
   const term = card.term.toLocaleLowerCase(language);
-  const candidates = bank().map(p=>({title:p[1],body:p[2]})).concat(texts);
+  const candidates = bank().map(p=>({title:p[1],body:p[2]})).concat(texts.filter(p=>count(p.body)));
   const matchTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp('(?:^|[^\\p{L}\\p{N}])'+matchTerm+'(?=$|[^\\p{L}\\p{N}])','u');
   const matches = candidates.filter(p => p.title !== card.source && pattern.test(p.body.toLocaleLowerCase(language)));

@@ -1,6 +1,6 @@
-const cacheName = 'neon-reader-v2.1';
+const cacheName = 'neon-reader-v2.2';
 const assets = [
-  'index.html','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
+  'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
   'passages.js','extra.js','explanations.js','install.js','manifest.webmanifest','icon-192.png',
   'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/backup.js','cards/cards.js','neon-reader-chrome.zip'
 ];

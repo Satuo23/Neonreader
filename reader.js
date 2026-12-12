@@ -37,7 +37,7 @@ function readerSelect(setting, label, options) {
   </select></label>`;
 }
 
-function read(passage,index) {
+function read(passage,index,sourceURL) {
   const [domain,title,body] = passage;
   const labels = readerCopy[language];
   const words = count(body);
@@ -165,7 +165,7 @@ function read(passage,index) {
     if (index === null) {
       run.practice = true;
       run.title = title;
-      completeRun(run,passage,[]);
+      completeRun(run,passage,[],sourceURL);
     } else {
       Object.assign(run,{domain,title,level:difficulty[language][index]});
       quiz(run,passage,index);
@@ -206,7 +206,7 @@ function quiz(run,passage,index) {
   };
 }
 
-function completeRun(run,passage,checks) {
+function completeRun(run,passage,checks,sourceURL) {
   records = readRecords();
   run.at = Date.now();
   run.id = crypto.randomUUID();
@@ -238,10 +238,10 @@ function completeRun(run,passage,checks) {
     $('domain-next').onclick = () => choose((domains().indexOf(run.domain)+1)%domains().length);
   }
   $('choose').onclick = () => navigate(view);
-  addWords(passage);
+  addWords(passage,sourceURL);
 }
 
-function addWords([,title,body]) {
+function addWords([,title,body],sourceURL) {
   const root = $('vocabulary');
   const sentences = typeof Intl.Segmenter === 'function'
     ? Array.from(new Intl.Segmenter(language,{granularity:'sentence'}).segment(body), part=>part.segment)
@@ -264,11 +264,11 @@ function addWords([,title,body]) {
   root.append(fragment);
   root.onclick = e => {
     if (e.target.tagName !== 'BUTTON') return;
-    cardDialog(e.target.textContent,sentences[e.target.parentElement.dataset.sentence].trim(),title);
+    cardDialog(e.target.textContent,sentences[e.target.parentElement.dataset.sentence].trim(),title,sourceURL);
   };
 }
 
-function cardDialog(term,context,source) {
+function cardDialog(term,context,source,sourceURL) {
   modal.innerHTML = `<form id="capture">
     <h2>${text('New flashcard','Yeni kart')}</h2>
     <label class="field">${text('Word','Kelime')}<input id="word" maxlength="160" required></label>
@@ -297,7 +297,7 @@ function cardDialog(term,context,source) {
         return;
       }
       const now = Date.now();
-      cards.push({term,answer,context,source,language,created:now,updated:now,due:now,id:crypto.randomUUID(),level:0});
+      cards.push({term,answer,context,source,...(sourceURL ? {sourceURL} : {}),language,created:now,updated:now,due:now,id:crypto.randomUUID(),level:0});
       if (save(Words.deckKey,cards)) {
         modal.close();
         $('saved').textContent = term + text(' saved',' kaydedildi');

@@ -1,8 +1,8 @@
-const cacheName = 'neon-reader-v2.0';
+const cacheName = 'neon-reader-v2.1';
 const assets = [
   'index.html','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
   'passages.js','extra.js','explanations.js','install.js','manifest.webmanifest','icon-192.png',
-  'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/cards.js','neon-reader-chrome.zip'
+  'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/backup.js','cards/cards.js','neon-reader-chrome.zip'
 ];
 const local = path => new URL(path,self.registration.scope).href;
 const urls = new Set(assets.map(local));

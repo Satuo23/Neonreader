@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="theme.css">
 <script defer src="words.js"></script>
+<script defer src="backup.js"></script>
 <script defer src="cards.js"></script>
 </head>
 <body>
@@ -28,10 +29,22 @@
 <details id="transfer"><summary data-label="transfer"></summary>
 <p data-label="guide"></p>
 <div class="bar"><button id="export" data-label="export"></button><button id="import" data-label="import"></button></div>
+<div id="full-backup" hidden>
+<p id="backup-help"></p>
+<div class="bar"><button id="backup-export"></button><button id="backup-import"></button></div>
+</div>
 <input type="file" hidden id="file" accept=".json,application/json">
 </details>
 <details id="install" hidden><summary data-label="install"></summary>
 <p data-label="steps"></p><a href="../neon-reader-chrome.zip" download data-label="download"></a></details>
+<dialog id="backup-preview" aria-labelledby="backup-heading">
+<h2 id="backup-heading"></h2>
+<p id="backup-merge"></p>
+<ul id="backup-summary"></ul>
+<div id="backup-pref-row"><label><input id="backup-prefs" type="checkbox"><span id="backup-pref-label"></span></label></div>
+<p id="backup-status" role="status"></p>
+<div class="bar"><button id="backup-cancel" type="button"></button><button id="backup-apply" type="button" class="primary"></button></div>
+</dialog>
 </main>
 </body>
 </html>

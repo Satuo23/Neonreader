@@ -272,5 +272,14 @@ function recycle(card, texts) {
 selected = recommend();
 navigate('train',false);
 window.addEventListener('pageshow', e => {
-  if (e.persisted && ['train','library','map','progress'].includes(document.body.className)) navigate(view,false);
+  if (!e.persisted || !['train','library','map','progress'].includes(document.body.className)) return;
+  const before = language;
+  try { language = localStorage.getItem(preference) === 'tr' ? 'tr' : 'en'; } catch {}
+  loadTypography();
+  if (language !== before) {
+    records = readRecords();
+    level = 0;
+    selected = recommend();
+  }
+  navigate(view,false);
 });

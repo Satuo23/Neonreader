@@ -14,6 +14,17 @@ A bilingual speed reading game with 22 English and 17 original Turkish passages 
 
 Settings offers themes, installation, browser alerts while the site is open and a recurring calendar reminder. Installation and offline use require a first visit via HTTPS or localhost. Change the cache version in `sw.js` when publishing updates to cached files.
 
-Desktop Chrome users can unzip `neon-reader-chrome.zip` and load the extracted folder through Developer mode at `chrome://extensions`. Right-click selected text to open the card editor. Rebuild the zip after changes with `python3 -m zipfile -c neon-reader-chrome.zip cards/manifest.json cards/index.html cards/worker.js cards/words.js cards/cards.css cards/cards.js cards/theme.css`.
+Desktop Chrome users can unzip `neon-reader-chrome.zip` and load the extracted folder through Developer mode at `chrome://extensions`. Right-click selected text to open the card editor. Rebuild the zip from the repository root with `(cd cards && zip -X ../neon-reader-chrome.zip manifest.json index.html worker.js words.js cards.css cards.js theme.css backup.js)`.
 
-Browser data is stored locally. Use deck export and import to transfer cards and schedules between the extension, website and phones. Reading and review statistics belong to the browser profile where the activity took place.
+### Portable learning backups
+
+From **Settings → Export or restore learning data** or **Cards → Transfer between devices**, export a learning backup. Keep the JSON private if it includes personal texts or flashcard notes. On the destination, select **Preview backup restore**, choose the file, review what will change, and confirm. The transfer itself needs no account, network request, or server.
+
+- A backup includes English and Turkish reading sessions, comprehension scores and skill results, flashcards and schedules, review events, personal texts, and saved language, theme, typography and review-alert preferences. Progress, ranks and reports are recalculated from the restored history. Notification permission and the last-alert date stay on the original device.
+- Restore merges rather than replaces. A newer edit or review wins for a matching card ID. Independently created cards with the same word stay separate. Reading and review events with stable IDs are imported once. Older events without IDs use exact matching and preserve repeated occurrences where possible. Restoring an old file can bring back previously deleted entries.
+- You can keep your current preferences by unchecking the preference option. An unset preference in the backup does not replace the destination setting. The browser may still require notification permission before alerts can run.
+- Legacy deck-only files still transfer between the extension, website and phones, and now show a restore preview. The extension keeps its own storage and accepts deck-only files. Backup files over 32 MiB are rejected, and actual storage capacity depends on the browser.
+
+### Tests
+
+Run `node --test tests/backup.test.js` for the backup codec and restore tests. For an end-to-end Chromium check, install Python Playwright and Chromium, then run `python tests/backup_browser.py` (set `CHROMIUM_PATH` if Chromium is not on your PATH).

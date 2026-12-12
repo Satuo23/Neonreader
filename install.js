@@ -13,6 +13,8 @@ function settingsDialog() {
   modal.innerHTML = `<div class="between"><h2>${text('Settings','Ayarlar')}</h2>
     <button id="close">${text('Done','Bitti')}</button></div>
     ${field('theme',text('Theme','Tema'),Words.themes.map((name,i)=>[name,themeNames[i]]), document.documentElement.dataset.theme)}
+    <h3>${text('Learning backup','Öğrenme yedeği')}</h3>
+    <p><a href="./cards/index.html#transfer">${text('Export or restore learning data','Öğrenme verilerini dışa aktar veya geri yükle')}</a></p>
     <h3>${text('Install Neon Reader','Neon Reader’ı yükle')}</h3>
     <p id="offline" class="hint"></p>
     <div id="install"></div>

@@ -17,12 +17,12 @@ const readerSizes = ['1.125rem', '1.375rem', '1.625rem'];
 const readerSpacing = ['1.45', '1.7', '2'];
 const readerPrefs = {size: 0, spacing: 1};
 const readerKey = 'neon-reader-typography-v1';
-try {
-  const stored = JSON.parse(localStorage.getItem(readerKey));
-  for (const setting of Object.keys(readerPrefs)) {
-    if ([0, 1, 2].includes(stored?.[setting])) readerPrefs[setting] = stored[setting];
-  }
-} catch {}
+function loadTypography() {
+  const stored = Words.load(readerKey);
+  readerPrefs.size = [0, 1, 2].includes(stored?.size) ? stored.size : 0;
+  readerPrefs.spacing = [0, 1, 2].includes(stored?.spacing) ? stored.spacing : 1;
+}
+loadTypography();
 
 function applyTypography() {
   panel.style.setProperty('--reader-size', readerSizes[readerPrefs.size]);
@@ -164,6 +164,7 @@ function read(passage,index) {
     document.body.className = 'session';
     if (index === null) {
       run.practice = true;
+      run.title = title;
       completeRun(run,passage,[]);
     } else {
       Object.assign(run,{domain,title,level:difficulty[language][index]});
@@ -208,6 +209,7 @@ function quiz(run,passage,index) {
 function completeRun(run,passage,checks) {
   records = readRecords();
   run.at = Date.now();
+  run.id = crypto.randomUUID();
   run.baseline = !run.practice && !runs().length;
   run.xp = run.practice ? 0 : 10 + 20*run.score;
   records.push(run);

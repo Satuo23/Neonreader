@@ -50,3 +50,13 @@ summary { padding: 1rem 0 .5rem; font-weight: 600 }
 section, form { background:var(--panel) }
 #home span { color:var(--ink) }
 #notice { color:var(--pink) }
+
+#backup-preview {
+  width: min(36rem, calc(100% - 2rem));
+  color: inherit; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem;
+}
+#backup-preview::backdrop { background: #000a }
+#backup-pref-row label { display: flex; align-items: center; gap: .6rem }
+#backup-pref-row input { min-height: auto; width: 1.1rem; height: 1.1rem }
+#backup-apply:disabled { opacity: .5; cursor: default }

@@ -21,6 +21,7 @@ const LearningBackup = (() => {
   const time = int(0, 8639999999999999);
   const bool = v => typeof v === 'boolean';
   const id = v => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v);
+  const uuid = v => typeof v === 'string' && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(v);
   const lang = oneOf('en', 'tr');
   const rating = oneOf('again', 'hard', 'good');
   const fail = () => { throw new Error('Invalid Neon Reader backup'); };
@@ -42,12 +43,21 @@ const LearningBackup = (() => {
       return value;
     }]));
   }
-  const card = v => record(v, checked({id, term:str(160, true), answer:str(1500, true),
-    due:time, updated:time, level:int(0, 6)}),
-    checked({language:lang, created:time, context:str(maxBytes), source:str(maxBytes), sourceURL: v => articleURL(v), rating}));
+  const card = v => {
+    const item = record(v, checked({id, term:str(160, true), answer:str(1500, true),
+      due:time, updated:time, level:int(0, 6)}),
+      checked({language:lang, created:time, context:str(maxBytes), source:str(maxBytes), sourceURL:articleURL,
+        rating, articleId:uuid, kind:oneOf('concept'), depth:int(1,5),
+        links:ids => Array.isArray(ids) && ids.length <= 12 && ids.every(uuid)
+          && new Set(ids).size === ids.length && !ids.includes(v.id)}));
+    if (item.kind === 'concept') {
+      if (!item.depth || !item.language) fail();
+    } else if (item.depth || item.links) fail();
+    return item;
+  };
   const skill = v => record(v, checked({skill:oneOf('V','I','M','D'), correct:bool}));
   const reading = v => record(v, checked({wpm:int(0, Number.MAX_SAFE_INTEGER)}), {
-    ...checked({id, language:lang, mode:oneOf('classic','flow','pulse'), words:int(1, Number.MAX_SAFE_INTEGER),
+    ...checked({id, articleId:uuid, language:lang, mode:oneOf('classic','flow','pulse'), words:int(1, Number.MAX_SAFE_INTEGER),
       seconds:num, target:int(80,600), practice:bool, domain:str(512), title:str(512),
       level:int(1,5), score:int(0,2), correct:bool, at:time, baseline:bool, xp:oneOf(0,10,30,50)}),
     skills: value => {
@@ -55,7 +65,8 @@ const LearningBackup = (() => {
       return value.map(skill);
     }
   });
-  const review = v => record(v, checked({at:time, id, rating, language:lang}), checked({eventId:id}));
+  const review = v => record(v, checked({at:time, id, rating, language:lang}),
+    checked({eventId:id, kind:oneOf('concept'), elapsedMs:time}));
   const articleURL = v => {
     if (!str(2048,true)(v)) return false;
     try {
@@ -64,8 +75,17 @@ const LearningBackup = (() => {
     } catch { return false; }
   };
   const passage = v => {
-    const item = record(v, checked({id, title:str(120,true), body:str(80000), language:lang}), checked({url:articleURL}));
+    const item = record(v, checked({id, title:str(120,true), body:str(80000), language:lang}), {
+      ...checked({url:articleURL, updated:time, favorite:bool, position:int(0,80000), finished:bool}),
+      highlights:list(h => record(h, checked({id:uuid, start:int(0,79999), end:int(1,80000)}), checked({note:str(500)})))
+    });
     if (!item.body.trim() && !item.url) fail();
+    if (item.position > item.body.length) fail();
+    const seen = new Set();
+    for (const h of item.highlights || []) {
+      if (h.start >= h.end || h.end > item.body.length || seen.has(h.id)) fail();
+      seen.add(h.id);
+    }
     return item;
   };
   const list = check => v => {
@@ -135,7 +155,7 @@ const LearningBackup = (() => {
         }
       } else if (indexes.has(key)) {
         const index = indexes.get(key);
-        if (name === 'cards' && item.updated > result[index].updated) {
+        if ((name === 'cards' || name === 'library') && item.updated > (result[index].updated ?? -1)) {
           result[index] = item;
           counts.updated++;
         } else counts.skipped++;

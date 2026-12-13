@@ -1,6 +1,8 @@
-const cacheName = 'neon-reader-v2.2';
+const cacheName = 'neon-reader-v3.0';
 const assets = [
   'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
+  'library.js','library.css','cloud-sync.js','cloud-sync.css','study.js','study.css','annotations.js',
+  'concepts.js','concepts.css','galaxy.js','galaxy.css','cards/review.js',
   'passages.js','extra.js','explanations.js','install.js','manifest.webmanifest','icon-192.png',
   'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/backup.js','cards/cards.js','neon-reader-chrome.zip'
 ];
@@ -22,6 +24,7 @@ self.addEventListener('fetch',event=>{
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/')) url.pathname += 'index.html';
   url.search = '';
+  url.hash = '';
   if (!urls.has(url.href)) return;
   event.respondWith((async()=>{
     const cache = await caches.open(cacheName);

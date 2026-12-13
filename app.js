@@ -64,8 +64,8 @@ function navigate(page, focus = true) {
   $('language').value = language;
   $('settings').textContent = text('Settings','Ayarlar');
   const links = {
-    train: text('Train','Çalış'), map: text('Skill tree','Beceri ağı'),
-    progress: text('Progress','İlerleme'), library: text('Library','Kitaplık')
+    train: text('Today','Bugün'), library: text('Library','Kitaplık'), galaxy: text('Galaxy','Galaksi'),
+    map: text('Skill tree','Beceri ağı'), progress: text('Progress','İlerleme')
   };
   $('nav').innerHTML = Object.entries(links).map(([name, title]) =>
     `<button data-view="${name}" ${name === page ? 'aria-current="page"' : ''}>${title}</button>`).join('') +
@@ -76,8 +76,12 @@ function navigate(page, focus = true) {
   $('overview').replaceChildren();
   $('missions').replaceChildren();
   document.querySelector('footer').textContent = text('Progress saved in this browser','İlerlemen bu tarayıcıda saklanır');
-  const pages = {train: lobby, map: skillTree, progress: analytics, library};
-  pages[page](focus);
+  const pages = {train: lobby, map: skillTree, progress: analytics, library, galaxy};
+  pages[page](focus && page !== 'train');
+  if (page === 'train' && focus) {
+    if ($('today-title')) $('today-title').focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
 }
 $('language').onchange = event => {
   language = event.target.value;
@@ -137,21 +141,9 @@ function bindControls() {
 }
 function lobby(focus) {
   const past = runs();
-  const best = past.reduce((n,r) => r.correct && (!r.mode || r.mode === 'classic') ? Math.max(n,r.wpm) : n,0);
   const baseline = past.find(r => r.baseline);
-  const explored = new Set(past.map(r => r.domain)).size;
   const rec = recommend();
-  const rank = rankInfo();
-  $('overview').innerHTML = `<section class="hero">
-    <div><p class="eyebrow">${rank.name} · ${rank.xp} XP</p>
-    <h1>${text('Read faster.','Daha hızlı oku.')}<br><em>${text('Keep the meaning.','Anlamı kaçırma.')}</em></h1>
-    <div class="rank-track"><progress max="${rank.span}" value="${rank.value}"></progress>
-    <small>${rank.next}</small></div></div>
-    <div class="orb" aria-hidden="true"><div class="ring"><span>NR</span></div></div></section>
-    <div class="dashboard">
-    <div><small>${text('Best classic · 2/2','Klasik rekoru · 2/2')}</small><strong id="best">${best || '—'}</strong><span>${unit()}</span></div>
-    <div><small>${text('Quiz runs','Testli okuma')}</small><strong id="runs">${past.length}</strong></div>
-    <div><small>${text('Domains','Alanlar')}</small><strong id="domains">${explored}</strong><span>/ 15</span></div></div>`;
+  todayOverview(rec);
   const available = bank().map((_,i)=>i).filter(i=>!level || difficulty[language][i] === level);
   const names = [...new Set(available.map(i => bank()[i][0]))];
   const currentDomain = bank()[selected][0];
@@ -195,66 +187,8 @@ function choose(index) {
   selected = index;
   level = 0;
   navigate('train');
-}
-
-function savedTexts() {
-  return Words.list(libraryKey).filter(p => p && typeof p.body === 'string' && typeof p.title === 'string');
-}
-function library(focus) {
-  const texts = savedTexts().filter(p => p.language === language);
-  const weak = deck().filter(c => (!c.language || c.language === language) && ['again','hard'].includes(c.rating));
-  screen(text('Personal library','Kişisel kitaplık'), `
-    <p class="hint">${text('Practice with your own texts. These runs measure speed without a quiz.', 'Kendi metinlerinle çalış. Bu okumalar hızını testsiz ölçer.')}</p>
-    <div id="account-area"></div>
-    <form id="paste">
-    <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120"></label>
-    <label class="field">${text('Article link (optional)','Makale bağlantısı (isteğe bağlı)')}<input id="article-url" type="url" maxlength="2048"></label>
-    <label class="field">${text('Paste text to read inside Neon Reader (optional)','Neon Reader’da okumak için metin yapıştır (isteğe bağlı)')}<textarea id="body" rows="5" maxlength="80000"></textarea></label>
-    <button class="primary">${text('Save to library','Kitaplığa kaydet')}</button></form>
-    ${trainingControls()}
-    <div id="shelf"></div>
-    <h3>${text('Words to revisit','Pekiştirilecek kelimeler')}</h3>
-    <p class="hint">${text('Rate a card Again or Hard to find it in another reading.', 'Başka bir metinde çalışmak için bir karta Tekrar veya Zor puanı ver.')}</p>
-    <div id="recycle"></div>`,focus);
-  bindControls();
-  $('paste').onsubmit = e => {
-    e.preventDefault();
-    const title = $('title').value.trim();
-    const body = $('body').value.trim();
-    const rawURL = $('article-url').value.trim();
-    const url = NeonAccount.articleURL(rawURL);
-    if (rawURL && !url) return alert(text('Enter a valid HTTP or HTTPS link.', 'Geçerli bir HTTP veya HTTPS bağlantısı gir.'));
-    if (!title || (!count(body) && !url)) return alert(text('Enter a title and either an article link or text.', 'Başlık ve makale bağlantısı ya da metin gir.'));
-    const saved = {id:crypto.randomUUID(),title,body,language,...(url ? {url} : {})};
-    if (save(libraryKey,[saved,...savedTexts()])) {
-      library(false);
-      $('shelf').scrollIntoView({block:'center'});
-    }
-  };
-  const account = bindReadLater($('account-area'));
-  for (const item of texts) {
-    const row = articleRow(item);
-    if (account?.email()) row.append(articleButton(text('Sync to account','Hesaba aktar'), (button) =>
-      accountAction(button, async () => {
-        await account.add({...item,url:item.url || ''});
-        button.textContent = text('Saved to account','Hesaba kaydedildi');
-        $('account-refresh')?.click();
-      })));
-    row.append(articleButton(text('Delete local copy','Yerel kopyayı sil'), () => {
-      if (confirm(text('Delete this local article?', 'Bu yerel makale silinsin mi?')) && save(libraryKey,savedTexts().filter(p=>p.id !== item.id))) library(false);
-    }));
-    $('shelf').append(row);
-  }
-  for (const card of weak) {
-    const item = recycle(card,texts);
-    const button = document.createElement('button');
-    button.textContent = card.term + ' · ' + item.title + ' →';
-    button.onclick = () => practice(item.title,item.body,item.url);
-    $('recycle').append(button);
-  }
-}
-function practice(title,body,url) {
-  read([text('Practice','Alıştırma'),title,body],null,NeonAccount.articleURL(url));
+  $('panel-title').focus({preventScroll:true});
+  panel.closest('section').scrollIntoView({block:'start'});
 }
 
 function recycle(card, texts) {
@@ -280,7 +214,7 @@ function recycle(card, texts) {
 selected = recommend();
 navigate('train',false);
 window.addEventListener('pageshow', e => {
-  if (!e.persisted || !['train','library','map','progress'].includes(document.body.className)) return;
+  if (!e.persisted || !['train','library','map','progress','galaxy'].includes(document.body.className)) return;
   const before = language;
   try { language = localStorage.getItem(preference) === 'tr' ? 'tr' : 'en'; } catch {}
   loadTypography();

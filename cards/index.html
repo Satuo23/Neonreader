@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="theme.css">
 <script defer src="words.js"></script>
 <script defer src="backup.js"></script>
+<script defer src="review.js"></script>
 <script defer src="cards.js"></script>
 </head>
 <body>
@@ -16,12 +17,20 @@
 <select id="language" aria-label="English / Türkçe"><option value="en">English</option><option value="tr">Türkçe</option></select></header>
 <main>
 <h1 data-label="title"></h1>
+<div class="filters">
+<label><span data-label="language"></span>
+<select id="review-language"><option value="all" data-label="mixed"></option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+<label><span data-label="type"></span>
+<select id="review-kind"><option value="all" data-label="both"></option><option value="word" data-label="words"></option><option value="concept" data-label="concepts"></option></select></label>
+</div>
 <div class="bar"><span id="counts"></span><button id="new" data-label="add"></button></div>
 <p id="notice" role="status"></p>
 <form id="editor" hidden>
-<label><span data-label="word"></span><input id="term" required maxlength="160" dir="auto"></label>
+<label><span data-label="language"></span>
+<select id="card-language"><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+<label><span id="term-label"></span><input id="term" required maxlength="160" dir="auto"></label>
 <div id="dictionary"></div>
-<label><span data-label="meaning"></span><textarea id="answer" required maxlength="1500" rows="3" dir="auto"></textarea></label>
+<label><span id="answer-label"></span><textarea id="answer" required maxlength="1500" rows="3" dir="auto"></textarea></label>
 <div class="bar"><button class="primary" data-label="save"></button><button type="button" id="cancel" data-label="cancel"></button></div>
 </form>
 <section id="review" aria-live="polite"></section>

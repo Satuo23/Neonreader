@@ -1,0 +1,92 @@
+/* Today and the reader share the active Neon Reader palette. */
+.today {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) 220px;
+  position:relative; isolation:isolate; gap:1rem;
+  padding:clamp(1.1rem,4vw,2.2rem);
+  margin:1.1rem 0 0;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:radial-gradient(ellipse at top right,var(--glow),transparent 65%),var(--panel);
+  overflow:hidden;
+}
+.today::before {
+  content:''; z-index:-1; position:absolute; inset:0 0 0 60%;
+  background-image:radial-gradient(var(--cyan) .6px,transparent .8px);
+  background-size:16px 16px; opacity:.22;
+  mask-image:linear-gradient(to right,transparent,#000);
+}
+.today-next { align-self:center }
+.today-label { display:flex; align-items:center; gap:.6rem; color:var(--cyan);
+  text-transform:uppercase; letter-spacing:.12em; font:700 .78rem var(--mono) }
+.pin { height:.55rem; width:.55rem; background:var(--cyan); border-radius:50%; box-shadow:0 0 .75rem var(--cyan) }
+.today h1 {
+  font-size:clamp(2rem,4.45vw,3.75rem); margin:.85rem 0; line-height:1.06;
+  text-wrap:balance; letter-spacing:-.045em;
+}
+.today p { color:var(--muted); font-size:1rem; margin:.25rem 0 1.3rem }
+.today-rank { text-align:center; align-self:center; justify-self:center; min-width:0; font:.8rem var(--mono); width:min(100%,178px) }
+.today-rank .ring { width:112px; margin:0 auto 1.1rem }
+.today-rank .ring span { font-size:1.7rem }
+.today-rank progress { display:block; margin:.5rem 0 }
+.today-rank small { font-size:.7rem; color:var(--muted); letter-spacing:0 }
+.today-totals { display:grid; gap:.65rem; grid-template-columns:repeat(4,minmax(0,1fr)); margin:.8rem 0 1.4rem }
+.today-totals button {
+  text-align:left; padding:1rem; background:var(--panel);
+  display:flex; gap:1rem; align-items:center; border-radius:13px;
+}
+.today-totals button:hover { border-color:var(--cyan) }
+.today-totals strong { font:700 clamp(1.25rem,3vw,1.75rem) var(--mono); color:var(--cyan) }
+.today-totals span { color:var(--muted); font-size:.9rem }
+.reading :is(#overview,#missions) { display:none }
+.reading-tools {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; position:sticky;
+  top:0; z-index:2; background:var(--bg); padding:.5rem 0;
+  box-shadow:0 6px 9px -8px var(--glow); border-block-end:1px solid var(--line);
+}
+.reading-tools button { font-size:.9rem; padding:.4rem .65rem; flex:auto }
+.reading-tools small { color:var(--muted); letter-spacing:0; width:100%; min-height:1.1rem; font-size:.78rem }
+.reading-tools:has(+.player) { position:static }
+.reading-tools #mark-text { color:var(--cyan) }
+#passage mark { background:color-mix(in srgb, var(--cyan) 22%, var(--bg)); color:inherit; border-radius:.15rem }
+#passage .picked { text-decoration:underline; text-decoration-color:var(--pink); text-underline-offset:.25em }
+#passage::selection, #passage *::selection { color:var(--on-accent); background:var(--pink) }
+.memory-step {
+  display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;
+  padding:1.2rem; margin-block:1.3rem; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+}
+.memory-step div { flex:1 1 280px }
+.memory-step h3 { margin:.5rem 0 }
+.memory-step .hint { margin:0 }
+.memory-step small { color:var(--cyan) }
+.recall-stats .tile p { margin-bottom:0 }
+.recall-stats .hint { margin-top:.8rem }
+@media(max-width:840px) {
+  .today-totals button { flex-direction:column; gap:.4rem; align-items:start; padding:.75rem }
+  .today { grid-template-columns:minmax(0,1fr) 150px }
+}
+@media(max-width:740px) {
+  nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) }
+  nav button, nav .online { font-size:.8rem; white-space:normal; align-content:center; word-break:normal }
+  .today { grid-template-columns:1fr; margin-top:.7rem; gap:1.2rem; border-radius:14px }
+  .today-rank { width:100% }
+  .today-rank > div:last-child { display:flex; gap:.6rem; align-items:center; text-align:start }
+  .today-rank .ring { display:none }
+  .today-rank progress { flex:1; width:0; height:.28rem }
+  .today-rank b { font-size:.73rem; color:var(--muted) }
+  .today-totals { gap:.4rem; margin-bottom:.8rem }
+  .today-totals button { padding:.75rem .5rem }
+  .today-totals span { font-size:.78rem; line-height:1.3 }
+  .today p { font-size:.95rem; margin-bottom:.7rem }
+  .today .actions { margin-top:.7rem; gap:.4rem }
+  .today button { font-size:.9rem; padding-inline:.6rem; flex:auto }
+}
+@media(max-width:560px) {
+  nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 }
+  .today h1 { font-size:clamp(1.7rem,7.2vw,2.4rem) }
+  .reading-tools { gap:.25rem }
+  .reading-tools button { padding:.2rem .4rem; font-size:.8rem }
+  .today-totals strong { font-size:1.13rem }
+  .today-totals button { padding:.6rem .43rem }
+  .today-totals span { font-size:.72rem }
+}

@@ -57,8 +57,38 @@ const NeonAccount = (() => {
       }
       return refresh;
     }
+    // A first upload inserts a single owner-scoped row. All later writes target
+    // exactly the revision shown in the preview. PostgREST returns [] if another
+    // device got there first. A concurrent initial insert returns HTTP 409.
+    const isRevision = v => typeof v === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+    async function syncRequest(method, query, body) {
+      const current = generation;
+      const token = await access();
+      if (current !== generation) throw Error('Session changed');
+      const rows = await request('/rest/v1/learning_sync?' + query, {
+        method, body, token, prefer: method === 'GET' ? undefined : 'return=representation'
+      });
+      if (current !== generation) throw Error('Session changed');
+      if (!Array.isArray(rows) || rows.length > 1 || (rows.length && !isRevision(rows[0]?.revision))) {
+        throw Error('Unexpected sync response');
+      }
+      if (!rows.length && method !== 'GET') throw Object.assign(Error('Sync conflict'), {status:409});
+      return rows[0] ?? null;
+    }
     return {
       email:()=>session?.email,
+      sessionVersion:()=>generation,
+      readSync:(revisionOnly = false)=>syncRequest('GET',revisionOnly ? 'select=revision' : 'select=revision,payload'),
+      async writeSync(revision, payload) {
+        if (revision === null) return syncRequest('POST','select=revision',{payload});
+        if (!isRevision(revision)) throw Error('Invalid revision');
+        return syncRequest('PATCH','select=revision&revision=eq.' + revision,{payload});
+      },
+      async clearSync(revision) {
+        if (!isRevision(revision)) throw Error('Invalid revision');
+        return syncRequest('DELETE','select=revision&revision=eq.' + revision);
+      },
       sendCode:email=>request('/auth/v1/otp',{method:'POST',body:{email, create_user:true}}),
       async verify(email, token) {
         const current = ++generation;

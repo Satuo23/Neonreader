@@ -35,6 +35,7 @@ function startDay(offset=0) {
 function dailyMissions() {
   const today = startDay();
   const todaysRuns = runs().filter(r=>r.at>=today);
+  const readingsToday = records.filter(r=>(r.language || 'en') === language && r.at>=today);
   const previous = new Set(runs().filter(r=>!r.at || r.at<today).map(r=>r.domain));
   const log = reviews().filter(r=>r.at>=today);
   const reviewCount = new Set(log.map(r=>r.id)).size;
@@ -45,7 +46,7 @@ function dailyMissions() {
     if (card.due < startDay(1)) scheduled.add(card.id);
   }
   const goals = [
-    [text('Complete two readings','İki okuma tamamla'),todaysRuns.length,2],
+    [text('Complete two readings','İki okuma tamamla'),readingsToday.length,2],
     previous.size < 15
       ? [text('Explore a new domain','Yeni bir alan keşfet'), Number(todaysRuns.some(r=>!previous.has(r.domain))),1]
       : [text('Practice in two domains','İki alanda çalış'),new Set(todaysRuns.map(r=>r.domain)).size,2],
@@ -138,7 +139,7 @@ function insight(data, summary) {
     const priorGroup = previous.filter(r=>r.domain === domain);
     if (currentGroup.length < 3 || priorGroup.length < 3 || !speed(priorGroup)) continue;
     const change = Math.round(100*(speed(currentGroup)/speed(priorGroup)-1));
-    note = domain + ' · ' + text('Classic speed, last 30 days vs. previous 30','Klasik hız, son 30 gün ve önceki 30 gün') +
+    note = esc(domain) + ' · ' + text('Classic speed, last 30 days vs. previous 30','Klasik hız, son 30 gün ve önceki 30 gün') +
       ' · '+(change>0?'+':'')+change+'% · '+accuracy(priorGroup)+' → '+accuracy(currentGroup)+'. ';
     break;
   }
@@ -185,6 +186,7 @@ function analytics(focus) {
     <p>${text('10 XP per quiz, 20 per correct answer. Each review earns 5 XP or 10 for Good. XP combines both languages.', 'Test başına 10, doğru yanıt başına 20 XP. Kart tekrarı 5, İyi yanıtı 10 XP kazandırır. İki dilin XP puanı ortaktır.')}</p>
     ${ranks.map(([n,name])=>`<div class="between">${name}<b>${n} XP</b></div>`).join('')}</details>
     <div class="baseline">${insight(data,summary)}</div>
+    ${recallPanel()}
     <h3>${text('Classic speed · last 10','Klasik hız · son 10')} (${unit()})</h3>
     ${trend.length ? `<div class="trend">${trend.map(r=>`<div><small>${r.wpm}</small><i style="height:${Math.max(2,100*r.wpm/max)}px"></i><small>${Number.isInteger(r.score)?r.score+'/2':'—'}</small></div>`).join('')}</div>` : '—'}
     <h3>${text('Comprehension','Anlama')}</h3>

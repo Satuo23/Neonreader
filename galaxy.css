@@ -1,0 +1,134 @@
+.gx-filters label.field:last-child { flex: 2 }
+#gx-status:empty { margin: .9rem 0 }
+#gx-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.gx-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at 32% 68%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 45%),
+    radial-gradient(ellipse at 70% 32%, color-mix(in srgb, var(--pink) 14%, transparent), transparent 46%),
+    radial-gradient(ellipse at center, var(--glow), var(--bg) 75%);
+}
+.gx-sky::before, .gx-sky::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.gx-sky::before {
+  inset: 0;
+  opacity: .4;
+  background:
+    radial-gradient(circle at 18% 34%, var(--ink) .55px, transparent 1px) 0 0 / 39px 73px,
+    radial-gradient(circle at 64% 76%, var(--pink) .65px, transparent 1.1px) 0 0 / 83px 58px,
+    radial-gradient(circle at 75% 10%, var(--cyan) .55px, transparent 1px) 0 0 / 101px 89px;
+}
+.gx-sky::after {
+  inset: 24% 9%;
+  border: 1px solid color-mix(in srgb, var(--muted) 22%, transparent);
+  border-radius: 50%;
+  transform: rotate(-25deg);
+  box-shadow: 0 0 0 18px color-mix(in srgb, var(--muted) 3%, transparent);
+}
+#gx-map { aspect-ratio: 1.26; min-height: 278px }
+#gx-map svg { position: absolute; inset: 0; width: 100%; height: 100% }
+#gx-map path { fill: none; stroke: var(--muted); stroke-width: 1px; vector-effect: non-scaling-stroke }
+#gx-map path.gx-direct { stroke: var(--cyan); stroke-width: 1.6px }
+#gx-map button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: 29%;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  color: var(--cyan);
+  background: transparent;
+  cursor: pointer;
+}
+#gx-map button::before {
+  content: "";
+  width: 14px;
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+#gx-map button.gx-due { color: var(--pink) }
+#gx-map button.gx-due::before {
+  width: 26px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+#gx-map button::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  width: 30px;
+  aspect-ratio: 1;
+  opacity: 0;
+}
+#gx-map button:is([aria-pressed=true],:hover,:focus-visible)::after {
+  opacity: 1;
+  box-shadow: 0 0 18px currentColor;
+}
+#gx-map button span {
+  position: absolute;
+  top: calc(50% + 16px);
+  max-width: 100%;
+  padding: .15rem .3rem;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: .8rem;
+  border-radius: .3rem;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+#gx-map [aria-pressed=true] span { background: var(--cyan); color: var(--on-accent) }
+.gx-key { display: flex; gap: 1.1rem; margin: .75rem 0; font: .88rem var(--mono); color: var(--cyan) }
+.gx-key span:first-child { color: var(--pink) }
+#gx-detail h3 { margin-top: .6rem; line-height: 1.4 }
+#gx-detail h4 { margin-block: 1rem .4rem }
+#gx-detail details p { white-space: pre-wrap }
+#gx-detail details a, #gx-detail #gx-open { display: inline-block; margin-top: .8rem; color: var(--cyan) }
+.gx-review {
+  display: inline-flex;
+  align-items: center;
+  padding: .65rem .9rem;
+  min-height: 44px;
+  background: var(--cyan);
+  color: var(--on-accent);
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 700;
+}
+#gx-related > div, #gx-connect { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .65rem }
+#gx-related .link { overflow-wrap: anywhere }
+#gx-related button:last-child { flex-shrink: 0; color: var(--muted); font-size: .85rem; padding-inline: .7rem }
+#gx-connect { align-items: end; flex-wrap: wrap; margin-top: 1rem }
+#gx-connect .field { min-width: min(100%, 110px) }
+#gx-build { margin-top: .65rem }
+.gx-empty { text-align: center; padding: clamp(1.2rem,5vw,3.3rem) }
+.gx-glyph { font: 4.5rem/1 var(--mono); color: var(--cyan); text-shadow: 0 0 35px var(--cyan) }
+.gx-empty p { max-width: 44ch; margin: auto }
+.gx-empty .actions { justify-content: center }
+@media (max-width: 760px) {
+  #gx-layout { grid-template-columns: minmax(0,1fr); gap: .6rem }
+  .gx-filters label.field { min-width: min(100%, 115px) }
+  #gx-map { max-height: 375px; width: 100%; min-height: 355px }
+  #gx-map button span { font-size: .72rem; padding-inline: .18rem }
+  .gx-filters { margin-top: .6rem }
+}

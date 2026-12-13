@@ -24,6 +24,7 @@ def main():
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or which('chromium'))
         source = browser.new_context()
         a = source.new_page()
+        a.set_default_timeout(5000)
         a.goto(url)
         a.locator('#start').click()
         a.locator('#done').click()
@@ -31,6 +32,7 @@ def main():
             a.locator(f'input[name=answer{i}][value="0"]').check()
         a.locator('#panel button[type=submit], #panel form button.primary').click()
         expect(a.locator('#panel-title')).to_have_text('Your starting point')
+        a.locator('#choose').click()
         a.locator('#language').select_option('tr')
         a.locator('#start').click()
         a.locator('#reader-settings').click()
@@ -40,6 +42,7 @@ def main():
         for i in range(2):
             a.locator(f'input[name=answer{i}][value="0"]').check()
         a.locator('#panel form button.primary').click()
+        a.locator('#choose').click()
         a.locator('#settings').click()
         a.locator('#theme').select_option('paper')
         a.get_by_role('link', name='Öğrenme verilerini dışa aktar veya geri yükle').click()
@@ -68,6 +71,7 @@ def main():
 
         target = browser.new_context()
         b = target.new_page()
+        b.set_default_timeout(5000)
         errors = []
         b.on('pageerror', lambda error: errors.append(str(error)))
         b.goto(url + '/cards/index.html#transfer')

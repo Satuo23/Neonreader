@@ -37,15 +37,18 @@ function readerSelect(setting, label, options) {
   </select></label>`;
 }
 
-function read(passage,index,sourceURL) {
-  const [domain,title,body] = passage;
+function read(passage,index,sourceURL,articleId) {
+  const [domain,title,original] = passage;
+  const article = articleId && savedTexts().find(a=>a.id === articleId && a.body === original);
+  const offset = Annotations.resume(article);
+  const body = original.slice(offset);
   const labels = readerCopy[language];
   const words = count(body);
   document.body.className = 'reading';
   applyTypography();
   const paced = mode !== 'classic';
   const pulse = mode === 'pulse';
-  const cancel = text('Cancel run','İptal et');
+  const cancel = article ? text('Save & exit','Kaydet ve çık') : text('Cancel run','İptal et');
   screen(title, `
     <div class="reader-heading"><p class="meta">${esc(domain)} · ${words} ${text('words','kelime')}</p>
       <button id="reader-settings" aria-controls="reader-options" aria-expanded="false">${labels.settings}</button>
@@ -59,6 +62,16 @@ function read(passage,index,sourceURL) {
       <button id="stop">${cancel}</button>
     </section>
     <div id="reading-content">
+      ${offset ? `<p class="resume-note">${text('Resumed · Only the remaining text is timed.','Kaldığın yerden · Yalnızca kalan metnin süresi ölçülür.')}
+        <button id="restart" class="link">${text('Start over','Baştan başla')}</button></p>` : ''}
+      ${article ? `<div class="reading-tools">
+        ${!paced ? `<button id="mark-text">${text('Highlight','Vurgula')}</button>
+          <button id="idea-from-text">${text('Idea card','Fikir kartı')}</button>` : ''}
+        <button id="bookmark">${text('Bookmark','İşaretle')}</button>
+        <button id="save-exit">${cancel}</button>
+        <small id="reader-status" role="status">${paced ? text('Switch to Classic to highlight.','Vurgulamak için Klasik modunu seç.') :
+          text('Select text or tap a section.','Metin seç veya bir bölüme dokun.')}</small>
+      </div>` : ''}
       ${paced ? `<div class="player"><button id="pause">${text('Pause','Duraklat')}</button>
       <progress id="position" aria-label="${text('Progress','İlerleme')}"></progress>
       <small>${pace} ${unit()}</small></div>` : ''}
@@ -68,7 +81,7 @@ function read(passage,index,sourceURL) {
     </div>`);
   const area = $('passage');
   const chunks = paced ? body.match(/(?:\s*\S+){1,3}/gu) : [];
-  if (!paced) area.textContent = body;
+  if (!paced && !article) area.textContent = body;
   if (pulse) area.classList.add('pulse');
   if (mode === 'flow') {
     const fragment = document.createDocumentFragment();
@@ -116,12 +129,33 @@ function read(passage,index,sourceURL) {
     $('position').value = (active+1)/chunks.length;
     timer = setTimeout(advance, Math.max(0,offsets[active+1]-time()));
   }
+  const tracking = article && trackArticle(area,article,offset,paced ?
+    () => chunks.slice(0,Math.max(0,active)).join('').length : null);
+  if (article) {
+    $('save-exit').onclick = () => $('cancel').click();
+    if (offset) $('restart').onclick = () => {
+      if (!tracking.restart()) return;
+      finish(false,true);
+      read(passage,index,sourceURL,articleId);
+    };
+    area.addEventListener('idea-request', event=>{
+      elapsed = time();
+      paused = true;
+      newConcept({source:title,sourceURL,articleId,context:event.detail});
+      modal.addEventListener('close',()=>{
+        start = performance.now();
+        paused = false;
+        if (document.hidden) toggleSettings();
+      },{once:true});
+    });
+  }
   if (paced) {
     $('pause').onclick = toggleSettings;
     advance();
   }
   function toggleSettings() {
     if (!paused) {
+      tracking?.remember();
       elapsed = time();
       scrollPosition = scrollY;
       clearTimeout(timer);
@@ -148,7 +182,8 @@ function read(passage,index,sourceURL) {
     applyTypography();
     save(readerKey,readerPrefs);
   };
-  function finish() {
+  function finish(completed = false, restarting = false) {
+    if (tracking) tracking.finish(completed,restarting);
     clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);
   }
@@ -158,13 +193,14 @@ function read(passage,index,sourceURL) {
   };
   $('done').onclick = () => {
     const seconds = Math.max(time()/1000,1);
-    finish();
+    finish(true);
     const run = {language,mode,words,seconds,wpm:Math.round(words*60/seconds)};
     if (paced) run.target = pace;
     document.body.className = 'session';
     if (index === null) {
       run.practice = true;
       run.title = title;
+      if (article) run.articleId = article.id;
       completeRun(run,passage,[],sourceURL);
     } else {
       Object.assign(run,{domain,title,level:difficulty[language][index]});
@@ -231,14 +267,25 @@ function completeRun(run,passage,checks,sourceURL) {
       <button id="domain-next">${text('Next domain','Sonraki alan')}</button>`}
       <button id="choose">${run.practice?text('Library','Kitaplık'):text('Choose a passage','Metin seç')}</button>
     </div>
-    <h3>${text('Tap a word to make a flashcard','Kart oluşturmak için kelimeye dokun')}</h3>
-    <p id="vocabulary" class="passage"></p><p id="saved" role="status"></p>`);
+    <section class="memory-step">
+      <div><small>${text('FROM MEMORY','HAFIZADAN')}</small>
+        <h3>${text('What is worth remembering?','Neyi hatırlamak istersin?')}</h3>
+        <p class="hint">${text('Ask a question and write your own answer. Revisit it tomorrow.','Bir soru sor ve kendi yanıtını yaz. Yarın tekrar et.')}</p></div>
+      <button id="idea-after" class="primary">${text('Create an idea card','Fikir kartı oluştur')}</button>
+    </section>
+    <details class="review-words"><summary>${text('Tap a word to make a flashcard','Kart oluşturmak için kelimeye dokun')}</summary>
+    <p id="vocabulary" class="passage"></p><p id="saved" role="status"></p></details>`);
+  $('idea-after').onclick = () => newConcept({source:passage[1], sourceURL,
+    articleId:run.articleId,context:passage[2],depth:2,builtIn:!run.practice});
   if (!run.practice) {
     $('next').onclick = () => choose(recommend());
     $('domain-next').onclick = () => choose((domains().indexOf(run.domain)+1)%domains().length);
   }
-  $('choose').onclick = () => navigate(view);
-  addWords(passage,sourceURL);
+  $('choose').onclick = () => navigate(run.practice ? 'library' : view);
+  const wordsPanel = panel.querySelector('.review-words');
+  wordsPanel.ontoggle = () => {
+    if (wordsPanel.open && !$('vocabulary').hasChildNodes()) addWords(passage,sourceURL);
+  };
 }
 
 function addWords([,title,body],sourceURL) {
@@ -292,7 +339,8 @@ function cardDialog(term,context,source,sourceURL) {
     }
     const commit = () => {
       const cards = deck();
-      if (cards.some(c=>c.term.toLocaleLowerCase(language) === term.toLocaleLowerCase(language))) {
+      if (cards.some(c=>c.kind !== 'concept' && c.language===language &&
+          c.term.trim().normalize().toLocaleLowerCase(language) === term.normalize().toLocaleLowerCase(language))) {
         $('feedback').textContent = text('Already saved. Edit it under Flashcards.', 'Zaten kayıtlı. Kartlar bölümünden düzenleyebilirsin.');
         return;
       }

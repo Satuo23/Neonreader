@@ -61,6 +61,18 @@ function bindReadLater(root) {
     const [email,code] = form.querySelectorAll('input');
     const [send,verify] = form.querySelectorAll('button');
     let address;
+    const startOver = articleButton(text('Start over','Baştan başla'), () => {
+      address = undefined;
+      email.readOnly = false;
+      code.value = '';
+      code.required = false;
+      send.formNoValidate = false;
+      send.textContent = text('Email me a sign-in code','Giriş kodu gönder');
+      verify.parentElement.hidden = startOver.hidden = true;
+      status.textContent = '';
+      email.focus();
+    });
+    startOver.hidden = true;
     code.addEventListener('keydown', e => {
       if (e.key === 'Enter' && address) {
         e.preventDefault();
@@ -73,32 +85,33 @@ function bindReadLater(root) {
       accountAction(button, async () => {
         if (button === verify && address) {
           if (!code.value || !code.checkValidity()) return code.reportValidity();
-          await account.verify(address,code.value);
+          startOver.disabled = send.disabled = true;
+          try { await account.verify(address,code.value); }
+          finally { startOver.disabled = send.disabled = false; }
           if (root.isConnected) library(false);
         } else {
           const sentTo = email.value.trim();
-          await account.sendCode(sentTo);
+          email.readOnly = true;
+          startOver.disabled = true;
+          try { await account.sendCode(sentTo); }
+          catch (error) {
+            if (!address) email.readOnly = false;
+            throw error;
+          } finally { startOver.disabled = false; }
+          startOver.hidden = false;
+          send.textContent = text('Send another code','Yeni kod gönder');
           address = sentTo;
           email.readOnly = true;
           send.formNoValidate = true;
           code.required = true;
           verify.parentElement.hidden = false;
-          status.textContent = text('Check your inbox. Your account is created when you verify the code.',
-            'E-postanı kontrol et. Kodu doğruladığında hesabın oluşturulur.');
+          status.textContent = text('Check your inbox and enter your code to continue.',
+            'E-postanı kontrol et ve devam etmek için kodunu gir.');
           code.focus();
         }
       });
     };
-    form.append(articleButton(text('Start over','Baştan başla'), () => {
-      address = undefined;
-      email.readOnly = false;
-      code.value = '';
-      code.required = false;
-      send.formNoValidate = false;
-      verify.parentElement.hidden = true;
-      status.textContent = '';
-      email.focus();
-    }));
+    form.append(startOver);
     root.append(form);
     return account;
   }
@@ -113,7 +126,9 @@ function bindReadLater(root) {
   next.hidden = true;
   const reload = articleButton(text('Refresh saved articles','Kaydedilen makaleleri yenile'), button => accountAction(button,()=>load(0)));
   reload.id = 'account-refresh';
-  root.append(signedIn,signOut,reload,list,next);
+  const sync = document.createElement('div');
+  root.append(signedIn,signOut,sync,reload,list,next);
+  bindCloudSync(sync,account);
   let revision = 0;
   async function load(from) {
     const turn = ++revision;
@@ -124,8 +139,8 @@ function bindReadLater(root) {
       if (from === 0) list.replaceChildren();
       if (!rows.length && from === 0) {
         const empty = document.createElement('p');
-        empty.textContent = text('No account articles in this language. To sync one, first save it locally below, then choose Sync to account.',
-          'Bu dilde hesap makalesi yok. Önce aşağıda yerel olarak kaydet, ardından Hesaba aktar’ı seç.');
+        empty.textContent = text('No account articles in this language. To sync one, first save it locally below, then choose Manage → Copy article to account.',
+          'Bu dilde hesap makalesi yok. Önce aşağıda yerel olarak kaydet, ardından Yönet → Makaleyi hesaba kopyala’yı seç.');
         list.append(empty);
       }
       for (const item of rows) {

@@ -1,0 +1,12 @@
+.cloud-sync {
+  margin-block:1rem; padding:.7rem 1rem;
+  border:1px solid var(--line); border-radius:12px; background:var(--surface);
+}
+.cloud-sync summary { color:var(--cyan); font-weight:700 }
+.cloud-sync p { max-width:70ch }
+.cloud-sync [role=status]:empty { display:none }
+.cloud-sync select, .cloud-sync button { max-width:100%; overflow-wrap:anywhere }
+.cloud-sync table { width:100%; max-width:36rem; margin-block:1rem; border-collapse:collapse; font-size:.9rem }
+.cloud-sync td, .cloud-sync th { padding:.5rem .3rem; border-bottom:1px solid var(--line); text-align:end }
+.cloud-sync th:first-child { text-align:start }
+.cloud-sync td { color:var(--cyan); font:600 .9rem var(--mono) }

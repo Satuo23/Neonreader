@@ -3,7 +3,7 @@
 // Depth describes the question. SRS level belongs to the review scheduler.
 const ConceptCards = (() => {
   const uuid = value => typeof value === 'string' &&
-    /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/.test(value);
+    /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
 
   function excerpt(value, limit) {
     return value.length > limit ? value.slice(0,limit-1).replace(/[\uD800-\uDBFF]$/, '') + '…' : value;
@@ -66,19 +66,21 @@ const ConceptCards = (() => {
   // Check the latest deck inside the write lock. A selected link may have
   // disappeared in another tab while the reader was composing their answer.
   function prepare(input, cards, now = Date.now()) {
-    const {language, depth, articleId, linkedId, source, sourceURL, context} = input;
+    const {language, depth, articleId, linkedId, source, sourceURL, context, studyType} = input;
+    const scope = uuid(articleId) ? articleId : undefined;
     const term = input.term.trim().replace(/\s+/gu, ' ');
     const answer = input.answer.trim();
     if (!['en', 'tr'].includes(language) || !Number.isInteger(depth) || depth < 1 || depth > 5 ||
         !term || term.length > 160 || !answer || answer.length > 1500) return {error:'invalid'};
     const folded = s => s.trim().normalize().replace(/\s+/gu, ' ').toLocaleLowerCase(language);
-    if (cards.some(card => canLink(card,language) && folded(card.term) === folded(term))) return {error:'duplicate'};
+    if (cards.some(card => canLink(card,language) && card.articleId === scope && folded(card.term) === folded(term))) return {error:'duplicate'};
     if (linkedId && !cards.some(card => card.id === linkedId && canLink(card,language))) return {error:'missing'};
     const card = {
       id:crypto.randomUUID(), language, kind:'concept', term, answer, depth,
       level:0, created:now, updated:now, due:now + 86400000
     };
-    if (uuid(articleId)) card.articleId = articleId;
+    if (scope) card.articleId = scope;
+    if (studyType === 'insight') card.studyType = 'insight';
     if (linkedId) card.links = [linkedId];
     if (source) card.source = source;
     if (context) card.context = excerpt(context,1600);
@@ -96,14 +98,15 @@ function conceptStage(depth) {
   return ConceptCards.stages(language)[depth - 1]?.[0] || '';
 }
 
-function newConcept({source = '', sourceURL, articleId, context = '', depth = 1, linkedId, builtIn = false} = {}) {
+function newConcept({source = '', sourceURL, articleId, context = '', depth = 1, linkedId, builtIn = false, studyType, onSaved} = {}) {
   const lang = language;
+  const insight = studyType === 'insight';
   const fromBank = builtIn || (!articleId && banks[lang].some(p => p[1] === source && p[2] === context));
   const stages = ConceptCards.stages(lang, source, fromBank);
   const candidates = deck().filter(card => ConceptCards.canLink(card,lang));
   modal.onclose = null;
   modal.innerHTML = `<form id="concept-form" aria-labelledby="concept-title">
-    <div class="concept-head"><h2 id="concept-title">${text('Create an idea card','Fikir kartı oluştur')}</h2>
+    <div class="concept-head"><h2 id="concept-title">${insight ? text('Add a key insight','Önemli çıkarım ekle') : text('Create an idea card','Fikir kartı oluştur')}</h2>
       <small>${text('First review in 24 hours','İlk tekrar 24 saat sonra')}</small></div>
     <details id="concept-context" ${context ? '' : 'hidden'}>
       <summary>${text('Check the original passage','Kaynak metne bak')}</summary><blockquote></blockquote>
@@ -111,11 +114,11 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
     <label class="field">${text('Comprehension level','Anlama düzeyi')}
       <select id="concept-depth"></select>
     </label>
-    <label class="field">${text('Question for your future self','Gelecekte kendine soracağın soru')}
+    <label class="field">${insight ? text('Recall cue for this insight','Bu çıkarımı hatırlatacak ipucu') : text('Question for your future self','Gelecekte kendine soracağın soru')}
       <textarea id="concept-question" rows="2" dir="auto" maxlength="160" required></textarea>
     </label>
     <button type="button" class="link" id="concept-suggest" hidden>${text('Use suggested question','Önerilen soruyu kullan')}</button>
-    <label class="field">${text('Answer from memory','Aklında kaldığı kadarıyla yanıtla')}
+    <label class="field">${insight ? text('Key insight in your own words','Kendi sözcüklerinle önemli çıkarım') : text('Answer from memory','Aklında kaldığı kadarıyla yanıtla')}
       <span id="concept-tip" aria-live="polite"></span>
       <textarea id="concept-answer" rows="3" dir="auto" maxlength="1500" required></textarea>
     </label>
@@ -154,7 +157,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
   let proposal = '';
   function updatePrompt() {
     const [, prompt, hint] = stages[level.selectedIndex];
-    if (source && (!question.value.trim() || question.value === proposal)) question.value = prompt;
+    if (source && !insight && (!question.value.trim() || question.value === proposal)) question.value = prompt;
     question.placeholder = examples[level.selectedIndex];
     proposal = prompt;
     $('concept-tip').textContent = hint;
@@ -174,7 +177,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
     if (submit.disabled) return;
     submit.disabled = true;
     feedback.textContent = '';
-    const input = {source, sourceURL, articleId, context, language:lang, linkedId:link.value,
+    const input = {source, sourceURL, articleId, context, studyType, language:lang, linkedId:link.value,
       term:question.value, answer:answer.value, depth:Number(level.value)};
     function commit() {
       if (!modal.open || !form.isConnected) return;
@@ -198,6 +201,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
       message.textContent = text('Idea saved · First review in 24 hours','Fikir kaydedildi · İlk tekrar 24 saat sonra');
       setTimeout(() => message.remove(), 3800);
       window.dispatchEvent(new CustomEvent('concept-saved',{detail:card}));
+      onSaved?.();
     }
     try {
       if (navigator.locks) await navigator.locks.request(Words.deckKey,commit);

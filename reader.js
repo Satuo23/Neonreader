@@ -272,11 +272,14 @@ function completeRun(run,passage,checks,sourceURL) {
         <h3>${text('What is worth remembering?','Neyi hatırlamak istersin?')}</h3>
         <p class="hint">${text('Ask a question and write your own answer. Revisit it tomorrow.','Bir soru sor ve kendi yanıtını yaz. Yarın tekrar et.')}</p></div>
       <button id="idea-after" class="primary">${text('Create an idea card','Fikir kartı oluştur')}</button>
+      ${run.practice ? `<button id="study-after">${text('Study article','Makale çalış')}</button>` : ''}
     </section>
     <details class="review-words"><summary>${text('Tap a word to make a flashcard','Kart oluşturmak için kelimeye dokun')}</summary>
     <p id="vocabulary" class="passage"></p><p id="saved" role="status"></p></details>`);
   $('idea-after').onclick = () => newConcept({source:passage[1], sourceURL,
     articleId:run.articleId,context:passage[2],depth:2,builtIn:!run.practice});
+  if (run.practice) $('study-after').onclick = () => openArticleStudy({source:passage[1], sourceURL,
+    articleId:run.articleId, context:passage[2]});
   if (!run.practice) {
     $('next').onclick = () => choose(recommend());
     $('domain-next').onclick = () => choose((domains().indexOf(run.domain)+1)%domains().length);

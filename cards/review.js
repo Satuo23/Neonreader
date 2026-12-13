@@ -9,6 +9,7 @@ const ReviewQueue = (() => {
   function matchesPrompt(item, candidate) {
     if (candidate.id && item.id === candidate.id) return false;
     if (item.language !== candidate.language || kindOf(item) !== kindOf(candidate)) return false;
+    if (kindOf(item) === 'concept' && item.articleId !== candidate.articleId) return false;
     const normalize = s => s.trim().normalize().replace(/\s+/gu,' ').toLocaleLowerCase(candidate.language || 'en');
     return normalize(item.term) === normalize(candidate.term);
   }
@@ -17,16 +18,18 @@ const ReviewQueue = (() => {
     const params = new URLSearchParams(search);
     const lang = params.get('lang');
     const kind = params.get('kind');
+    const article = params.get('article');
     return {
       lang:['en','tr'].includes(lang) ? lang : 'all',
       kind:['concept','word'].includes(kind) ? kind : 'all',
-      card:params.get('card')
+      card:params.get('card'),
+      article:/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(article || '') ? article : null
     };
   }
 
-  function select(cards, {lang, kind, card}, now) {
+  function select(cards, {lang, kind, card, article}, now) {
     const matching = cards.filter(c => (lang === 'all' || c.language === lang) &&
-      (kind === 'all' || kindOf(c) === kind));
+      (kind === 'all' || kindOf(c) === kind) && (!article || c.articleId === article));
     const sorted = [...matching].sort((a,b) => a.due - b.due);
     const due = sorted.filter(c => c.due <= now);
     // A link from the galaxy can prioritise a card, never bypass the schedule.

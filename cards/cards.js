@@ -74,15 +74,24 @@ get('review-kind').value = filters.kind;
 get('review-language').onchange = get('review-kind').onchange = () => {
   filters.lang = get('review-language').value;
   filters.kind = get('review-kind').value;
-  filters.card = null;
+  filters.card = filters.article = null;
   const url = new URL(location.href);
   url.searchParams.delete('card');
+  url.searchParams.delete('article');
   for (const key of ['lang','kind']) {
     if (filters[key] === 'all') url.searchParams.delete(key);
     else url.searchParams.set(key,filters[key]);
   }
   history.replaceState(null,'',url);
   render();
+};
+get('clear-article').onclick = () => {
+  filters.article = null;
+  const url = new URL(location.href);
+  url.searchParams.delete('article');
+  history.replaceState(null,'',url);
+  render();
+  get('review-kind').focus();
 };
 let cards = [];
 let editing = null;
@@ -221,7 +230,7 @@ editor.onsubmit = async event => {
   const lang = cardLanguage.value;
   if (!term || !answer) return notify(concept ? t.conceptInvalid : t.invalid);
   const saved = await changeDeck(deck => {
-    if (deck.some(item => ReviewQueue.matchesPrompt(item,{id:original?.id, kind:original?.kind, term, language:lang}))) {
+    if (deck.some(item => ReviewQueue.matchesPrompt(item,{id:original?.id, kind:original?.kind, articleId:original?.articleId, term, language:lang}))) {
       notify(concept ? t.duplicateConcept : t.duplicate);
       return false;
     }
@@ -243,7 +252,7 @@ editor.onsubmit = async event => {
 
 function caption(card) {
   const track = card.language === 'tr' ? 'Türkçe' : card.language === 'en' ? 'English' : t.noLanguage;
-  return track + ' · ' + (card.kind === 'concept' ? t.concept + ' · ' + t.stages[card.depth-1] : t.words);
+  return track + ' · ' + (card.kind === 'concept' ? (card.studyType === 'insight' ? (language.value === 'tr' ? 'Önemli çıkarım' : 'Key insight') : t.concept) + ' · ' + t.stages[card.depth-1] : t.words);
 }
 
 function renderLibrary(matching = ReviewQueue.select(cards, filters, Date.now()).matching) {
@@ -295,6 +304,10 @@ function refreshCounts() {
   // Update counts without interrupting a response when another card becomes due.
   if (next) timer = setTimeout(() => current ? refreshCounts() : render(),
     Math.min(next.due - now + 10, 2147483647));
+  const clearArticle = get('clear-article');
+  clearArticle.hidden = !filters.article;
+  clearArticle.textContent = language.value === 'tr' ?
+    'Bu makalenin kartları · Tümünü göster' : 'Article cards only · Show all';
   get('counts').textContent = due + ' ' + t.due + ' · ' + matching.length + ' ' + t.total;
   return queue;
 }

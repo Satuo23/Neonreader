@@ -118,6 +118,76 @@ def check_mobile(browser, url):
     device.close()
 
 
+def check_article_study(browser, url):
+    device = browser.new_context(viewport={'width':390,'height':844})
+    page = device.new_page()
+    page.set_default_timeout(4500)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.evaluate('navigator.serviceWorker.ready')
+    page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'")
+    device.set_offline(True)
+    page.reload()
+    page.click('[data-view=library]')
+    page.click('#save-article')
+    page.fill('#title','Bakery tradeoffs')
+    page.fill('#body','A repair can cost the bakery a busy day.')
+    page.click('#paste .primary')
+    page.get_by_role('button',name='Read here').click()
+    page.click('#done')
+    page.click('#study-after')
+    page.click('.article-prompt summary')
+    assert 'A repair can cost' not in page.input_value('#article-ai-prompt')
+    page.check('#article-ai-source')
+    assert 'A repair can cost' in page.input_value('#article-ai-prompt')
+    for button, cue, answer in [
+        ('article-question','Why wait for Monday?','Monday is quieter.'),
+        ('article-insight','What is the hidden cost?','Lost sales are part of repair costs.')
+    ]:
+        page.click('#'+button)
+        page.fill('#concept-question',cue)
+        page.fill('#concept-answer',answer)
+        page.click('#concept-submit')
+        expect(page.locator('#dialog')).not_to_be_visible()
+    question = page.locator('.article-recall').first
+    expect(question.locator('p')).to_be_hidden()
+    question.locator('summary').click()
+    expect(question.locator('p')).to_be_visible()
+    assert page.evaluate('reviews().length') == 0
+    assert page.evaluate('readRecords()[0].score') is None
+    page.add_init_script('const realNow = Date.now.bind(Date); Date.now = () => realNow()+86500000;')
+    page.reload()
+    expect(page.locator('[data-today=concept] strong')).to_have_text('2')
+    page.click('[data-view=library]')
+    page.get_by_role('button',name='Study article').click()
+    page.get_by_role('link',name='Review due cards').click()
+    expect(page.locator('#clear-article')).to_be_visible()
+    expect(page.locator('#counts')).to_contain_text('2 due')
+    page.get_by_role('button',name='Show answer').click()
+    page.get_by_role('button',name='Good · 1 d').click()
+    expect(page.locator('#counts')).to_contain_text('1 due')
+    page.click('#clear-article')
+    expect(page.locator('#clear-article')).to_be_hidden()
+    page.click('#home')
+    backup = page.evaluate('LearningBackup.parse(LearningBackup.exportData(localStorage)).data')
+    assert backup['cards'][1]['studyType'] == 'insight'
+    assert len(backup['reviews']) == 1
+    page.select_option('#language','tr')
+    page.click('[data-view=library]')
+    page.click('#save-article')
+    page.fill('#title','Fırsat maliyeti')
+    page.fill('#body','Bir seçimin başka bir seçenekten vazgeçme maliyeti vardır.')
+    page.click('#paste .primary')
+    page.get_by_role('button',name='Makale çalış',exact=True).click()
+    expect(page.locator('h3',has_text='Anlama soruları')).to_be_visible()
+    expect(page.locator('.article-recall')).to_have_count(0)
+    page.click('.article-prompt summary')
+    assert 'Türkçe yanıt ver.' in page.input_value('#article-ai-prompt')
+    assert not errors, errors
+    device.close()
+
+
 def check_account(browser, url):
     # Block service workers for the account test so intercepted configuration
     # and a fake Auth endpoint can never escape the test context.
@@ -207,6 +277,8 @@ def main():
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or which('chromium'))
         check_mobile(browser,url)
         print('PASS: mobile offline article to idea, bookmark, related ideas, review and statistics')
+        check_article_study(browser,url)
+        print('PASS: bilingual article questions, insights, offline prompt, queue and backup')
         check_account(browser,url)
         print('PASS: mocked sign-in, consent and two-device sync')
         browser.close()

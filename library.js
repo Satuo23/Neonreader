@@ -276,6 +276,8 @@ function library(focus) {
       actions.append(link);
     }
     if (!item.body) actions.append(articleButton(text('Add text','Metin ekle'), () => editArticle(item)));
+    actions.append(articleButton(text('Study article','Makale çalış'), () =>
+      openArticleStudy({source:item.title, sourceURL:url, articleId:item.id, context:item.body})));
     row.append(actions);
     if (item.highlights?.length) row.append(highlightsPanel(item));
     const more = node('details',null,'shelf-more');

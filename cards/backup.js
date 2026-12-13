@@ -47,12 +47,12 @@ const LearningBackup = (() => {
     const item = record(v, checked({id, term:str(160, true), answer:str(1500, true),
       due:time, updated:time, level:int(0, 6)}),
       checked({language:lang, created:time, context:str(maxBytes), source:str(maxBytes), sourceURL:articleURL,
-        rating, articleId:uuid, kind:oneOf('concept'), depth:int(1,5),
+        rating, articleId:uuid, kind:oneOf('concept'), depth:int(1,5), studyType:oneOf('insight'),
         links:ids => Array.isArray(ids) && ids.length <= 12 && ids.every(uuid)
           && new Set(ids).size === ids.length && !ids.includes(v.id)}));
     if (item.kind === 'concept') {
       if (!item.depth || !item.language) fail();
-    } else if (item.depth || item.links) fail();
+    } else if (item.depth || item.links || item.studyType) fail();
     return item;
   };
   const skill = v => record(v, checked({skill:oneOf('V','I','M','D'), correct:bool}));

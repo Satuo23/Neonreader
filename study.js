@@ -50,7 +50,7 @@ function todayOverview(rec) {
     article ? estimate + ' · ' + words + text(' words left',' kelime kaldı') :
     (fresh ? next[1] : next[0]) + ' · ' + estimate + ' · ' + text('2 questions','2 soru');
   const reviewURL = './cards/index.html?lang='+language;
-  const action = reviewFirst ? text('Review cards','Kartları tekrarla') :
+  const action = reviewFirst ? text('Daily review','Günlük tekrar') :
     article?.position ? text('Resume','Devam et') : text('Start reading','Okumaya başla');
   const items = [
     [stats.ideas, text('Ideas due','Kavram tekrarı'), 'concept'],
@@ -65,6 +65,7 @@ function todayOverview(rec) {
       <p>${esc(description)}</p>
       <div class="actions">
         <button class="primary" id="today-go">${action} →</button>
+        ${!reviewFirst && dueCount ? `<a href="${reviewURL}">${text('Daily review','Günlük tekrar')} · ${dueCount}</a>` : ''}
         <button id="today-alternate">${reviewFirst && article ? text('Read an article','Makale oku') :
           article ? text('Train with a quiz','Testle çalış') : text('Save article','Makale kaydet')}</button>
       </div>

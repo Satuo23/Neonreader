@@ -90,3 +90,13 @@
   .today-totals button { padding:.6rem .43rem }
   .today-totals span { font-size:.72rem }
 }
+
+.article-study { overflow-wrap:anywhere }
+.article-recall, .article-prompt {
+  padding:.75rem 1rem; margin-block:.5rem; background:var(--surface);
+  border:1px solid var(--line); border-radius:12px;
+}
+.article-study summary { cursor:pointer; color:var(--cyan) }
+.article-recall p { white-space:pre-wrap }
+.article-prompt { margin-block-start:1.3rem }
+.article-prompt-text { display:block; width:100%; box-sizing:border-box; margin:.7rem 0 }

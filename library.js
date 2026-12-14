@@ -51,6 +51,47 @@ function openArticle(item) {
   read([text('Practice','Alıştırma'),current.title,current.body],null,NeonAccount.articleURL(current.url),current.id);
 }
 
+// One small, theme-aware illustration for the empty shelf, also available offline.
+function emptyShelfArt() {
+  return `<svg class="shelf-art" viewBox="0 0 300 176" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="book-cover" gradientTransform="rotate(30)">
+        <stop stop-color="var(--pink)" stop-opacity=".85"/>
+        <stop offset="1" stop-color="var(--pink)" stop-opacity=".25"/>
+      </linearGradient>
+      <linearGradient id="book-pages">
+        <stop stop-color="var(--ink)" stop-opacity=".5"/>
+        <stop offset="1" stop-color="var(--ink)" stop-opacity=".9"/>
+      </linearGradient>
+      <g id="closed-book" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M73 67 159 40l65 24v22l-83 29-68-25Q63 81 73 67Z" fill="var(--panel)" stroke="currentColor" stroke-width="1.7"/>
+        <path d="m73 67 68 25v23L73 90Q63 81 73 67Z" fill="currentColor" opacity=".4"/>
+        <path d="m73 67 68 25 83-28-65-24Z" fill="currentColor" stroke="currentColor" stroke-width="1.7"/>
+        <path d="m140 95 82-28q-6 7 0 16l-82 28q-5-7 0-16Z" fill="url(#book-pages)"/>
+        <path d="m143 101 56-19m-41 19 58-20" stroke="var(--panel)" opacity=".4"/>
+        <path d="m72 68 68 25q-6 11 1 21" stroke="currentColor" stroke-width="2"/>
+        <path d="M85 73q-6 11 0 21m4-19q-6 11 0 21m30-10q-6 11 0 21" stroke="currentColor" stroke-width="1.5"/>
+      </g>
+      <path id="shelf-spark" d="M0-10Q.7-1 8 0 .7 1 0 10-1 1-8 0-1-1 0-10Z"/>
+    </defs>
+    <ellipse cx="149" cy="145" rx="104" ry="10" fill="var(--pink)" opacity=".08"/>
+    <ellipse cx="147" cy="87" rx="139" ry="49" transform="rotate(-17 147 87)" stroke="var(--pink)" stroke-opacity=".28" stroke-dasharray="3 6"/>
+    <use href="#closed-book" x="5" y="39" color="var(--pink)"/>
+    <use href="#closed-book" color="var(--cyan)" transform="translate(-6 21) rotate(-7 145 71)"/>
+    <use href="#closed-book" y="-4" color="var(--pink)"/>
+    <path d="m74 63 67 25 82-28-64-24Z" fill="var(--panel)"/>
+    <path d="m74 63 67 25 82-28-64-24Z" fill="url(#book-cover)" stroke="var(--pink)" stroke-linejoin="round"/>
+    <path d="m86 66 84-26m-51 23 35-12 23 8-36 12Z" stroke="var(--ink)" opacity=".65"/>
+    <path d="m172 85 14-5 3 27-8-3-7 9Z" fill="var(--cyan)" stroke="var(--panel)" stroke-linejoin="round"/>
+    <use href="#shelf-spark" x="69" y="36" fill="var(--cyan)"/>
+    <use href="#shelf-spark" x="253" y="96" fill="var(--pink)"/>
+    <use href="#shelf-spark" x="209" y="23" fill="var(--cyan)"/>
+    <circle cx="39" cy="82" r="2" fill="var(--pink)"/>
+    <circle cx="123" cy="25" r="2" fill="var(--cyan)"/>
+    <circle cx="245" cy="55" r="2" fill="var(--cyan)"/>
+  </svg>`;
+}
+
 function library(focus) {
   const accountOpen = $('account-tools')?.open;
   const filters = [
@@ -65,19 +106,21 @@ function library(focus) {
   };
   screen(text('My library','Kitaplığım'), `
     <div class="shelf-top">
-      <button id="save-article" class="primary">+ ${text('Save article','Makale kaydet')}</button>
+      <button id="save-article" class="primary">${glyph('plus',19)} ${text('Save article','Makale kaydet')}</button>
     </div>
     <details id="account-tools" hidden><summary>${text('Account & sync','Hesap ve eşitleme')}</summary>
       <div id="account-area"></div>
     </details>
     <div class="shelf-tools">
-      <input id="shelf-search" type="search" placeholder="${text('Search library','Kitaplıkta ara')}"
-        aria-label="${text('Search articles and notes','Makale ve not ara')}">
+      <div class="shelf-search">${glyph('search',19)}
+        <input id="shelf-search" type="search" placeholder="${text('Search library','Kitaplıkta ara')}"
+          aria-label="${text('Search articles and notes','Makale ve not ara')}">
+      </div>
       <select id="shelf-filter" aria-label="${text('Filter articles','Makaleleri filtrele')}">${options(filters,'all')}</select>
     </div>
     <div class="shelf-info">
       <small id="shelf-count" role="status"></small>
-      <details id="shelf-mode"><summary></summary>${trainingControls()}</details>
+      <details id="shelf-mode"><summary>${glyph('sliders',16)} <span></span></summary>${trainingControls()}</details>
     </div>
     <div id="shelf"></div>
     <details id="revisit" hidden>
@@ -89,7 +132,7 @@ function library(focus) {
   if (focus) $('panel-title').focus({preventScroll:true});
   bindControls();
   const modeName = () => {
-    $('shelf-mode').querySelector('summary').textContent = text('Mode · ','Mod · ') + modeNames()[mode];
+    $('shelf-mode').querySelector('summary span').textContent = text('Mode · ','Mod · ') + modeNames()[mode];
   };
   modeName();
   panel.querySelector('.modes').addEventListener('click',modeName);
@@ -98,6 +141,8 @@ function library(focus) {
   $('account-tools').open = !!accountOpen;
 
   const shelf = $('shelf');
+  const saveButton = $('save-article');
+  const weak = deck().filter(c => c.kind !== 'concept' && (!c.language || c.language === language) && ['again','hard'].includes(c.rating));
   const query = $('shelf-search');
   const filter = $('shelf-filter');
   const node = (tag,value,cls) => {
@@ -106,6 +151,10 @@ function library(focus) {
     if (value) el.textContent = value;
     return el;
   };
+  function withIcon(element, name) {
+    element.insertAdjacentHTML('afterbegin',glyph(name,18));
+    return element;
+  }
 
   function revise(item, changes) {
     const updated = ArticleShelf.update(savedTexts(),item,changes,Date.now());
@@ -125,23 +174,26 @@ function library(focus) {
     // Keep an existing excerpt as its own entry when importing the full page.
     const separate = !!item?.body;
     modal.onclose = null;
-    modal.innerHTML = `<form id="paste">
-      <h2 ${fetchNow ? 'autofocus tabindex="-1"' : ''}>${fetchNow ? text('Import full text','Tam metni al') :
+    modal.innerHTML = `<form id="paste" aria-labelledby="paste-heading">
+      <h2 id="paste-heading" autofocus tabindex="-1">${fetchNow ? text('Import full text','Tam metni al') :
         item ? text('Add article text','Makale metni ekle') : text('Save article','Makale kaydet')}</h2>
       ${separate ? `<p class="hint">${text('Your existing text will stay in your library. This saves a separate copy.',
         'Mevcut metin kitaplığında kalacak. Bu işlem ayrı bir kopya kaydeder.')}</p>` : ''}
-      <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120"></label>
-      <label class="field">${text('Article link (optional)','Makale bağlantısı (isteğe bağlı)')}<input id="article-url" type="url" maxlength="2048"></label>
-      <div class="shelf-actions">
-        <button type="button" id="fetch-text">${text('Import full text','Tam metni al')}</button>
-        <button type="button" id="choose-text">${text('Open file','Dosya aç')}</button>
-        <input type="file" id="text-file" accept=".html,.htm,.txt" hidden>
+      <div class="paste-source">
+        <label class="field">${text('Article link (optional)','Makale bağlantısı (isteğe bağlı)')}
+          <input id="article-url" type="url" maxlength="2048" placeholder="https://" dir="ltr"></label>
+        <div class="shelf-actions">
+          <button type="button" id="fetch-text">${glyph('download',17)} ${text('Import full text','Tam metni al')}</button>
+          <button type="button" id="choose-text">${glyph('file',17)} ${text('Open file','Dosya aç')}</button>
+          <input type="file" id="text-file" accept=".html,.htm,.txt" hidden>
+        </div>
+        <div id="import-status" role="status"></div>
       </div>
-      <div id="import-status" role="status"></div>
       <div id="article-feedback" role="alert"></div>
-      <label class="field">${text('Article text','Makale metni')}<textarea id="body" rows="6" maxlength="80000"
+      <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120" dir="auto"></label>
+      <label class="field">${text('Article text','Makale metni')}<textarea id="body" rows="5" maxlength="80000" dir="auto"
         placeholder="${text('Paste text or review the imported article here','Metni yapıştır veya alınan makaleyi burada incele')}"></textarea></label>
-      <div class="shelf-actions"><button class="primary">${separate ? text('Save a copy','Kopya kaydet') : text('Save to library','Kitaplığa kaydet')}</button>
+      <div class="shelf-actions paste-submit"><button class="primary">${glyph('bookmark',18)} ${separate ? text('Save a copy','Kopya kaydet') : text('Save to library','Kitaplığa kaydet')}</button>
         <button type="button" id="article-cancel">${text('Cancel','Vazgeç')}</button></div>
     </form>`;
     if (item) {
@@ -172,6 +224,7 @@ function library(focus) {
       if (content.value.trim() && !confirm(text('Replace the draft in the text box?', 'Metin kutusundaki taslak değiştirilsin mi?'))) return;
       const controls = [fetchButton,fileButton,form.querySelector('.primary')];
       for (const button of controls) button.disabled = true;
+      form.setAttribute('aria-busy','true');
       for (const input of [titleField,linkField,content]) input.readOnly = true;
       status.textContent = source ? text('Reading file…','Dosya okunuyor…') :
         text('Looking for article text…','Makale metni aranıyor…');
@@ -210,6 +263,7 @@ function library(focus) {
         clearTimeout(timer);
         clearTimeout(waiting);
         pending = null;
+        form.removeAttribute('aria-busy');
         for (const button of controls) button.disabled = false;
         for (const input of [titleField,linkField,content]) input.readOnly = false;
       }
@@ -222,7 +276,7 @@ function library(focus) {
     };
     modal.showModal();
     if (fetchNow) loadText();
-    else $(item ? 'body' : 'title').focus();
+    else if (item) content.focus();
     form.onsubmit = e => {
       e.preventDefault();
       if (fetchButton.disabled) return;
@@ -323,7 +377,7 @@ function library(focus) {
     const title = node('h3',item.title);
     title.dir = 'auto';
     title.tabIndex = -1;
-    const fav = articleButton(item.favorite ? '★' : '☆', () => revise(item,{favorite:!item.favorite}));
+    const fav = withIcon(articleButton('', () => revise(item,{favorite:!item.favorite})),'star');
     fav.className = 'shelf-star';
     fav.setAttribute('aria-label',text('Favourite','Favori')+' · '+item.title);
     fav.setAttribute('aria-pressed',String(!!item.favorite));
@@ -337,8 +391,10 @@ function library(focus) {
       const percent = Math.min(99,Math.max(1,Math.round(100*item.position/item.body.length)));
       meta[0] += ' · '+percent+'%';
     }
-    const details = node('small',null,'shelf-meta');
-    for (const value of meta) details.append(node('span',value));
+    const details = node('div',null,'shelf-meta');
+    const symbols = {reading:'bookmark',unread:'book',link:'bookmark',finished:'check'};
+    details.append(withIcon(node('span',meta[0]),symbols[state]));
+    for (const value of meta.slice(1)) details.append(node('span',value));
     row.append(head,details);
     if (state === 'reading') {
       const bar = node('progress');
@@ -351,40 +407,44 @@ function library(focus) {
     if (item.body) {
       const label = state === 'reading' ? text('Continue','Devam et') :
         item.finished ? text('Read again','Tekrar oku') : text('Read here','Burada oku');
-      const button = articleButton(label, () => openArticle(item));
+      const button = withIcon(articleButton(label, () => openArticle(item)),'book');
       if (state === 'reading') button.className = 'primary';
       actions.append(button);
     }
     const url = NeonAccount.articleURL(item.url);
     let importButton;
     if (url) {
-      if (ArticleImport.publicLink(url)) {
-        const source = new URL(url);
-        const address = node('small',source.hostname + source.pathname,'shelf-source');
-        address.dir = 'ltr';
-        details.after(address);
-        if (ArticleImport.usesService && item.body.length < 240) {
-          address.after(node('small',text('Import sends this public link to Neon Reader.',
-            'Metni almak için bu bağlantı Neon Reader’a gönderilir.'),'import-privacy'));
-        }
-        importButton = articleButton(text('Import full text','Tam metni al'), () => editArticle(item,true));
-        importButton.className = item.body ? 'import-text' : 'import-text primary';
-        if (item.body.length < 240) actions.append(importButton);
-      }
-      const link = node('a',text('Open original ↗','Orijinali aç ↗'));
+      const source = new URL(url);
+      const link = node('a',null,'shelf-source');
       link.href = url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      actions.append(link);
+      link.setAttribute('aria-label',text('Open original ↗','Orijinali aç ↗'));
+      link.title = link.getAttribute('aria-label');
+      const address = node('span',source.hostname + source.pathname);
+      address.dir = 'ltr';
+      link.append(address,node('span',text('Open original','Orijinali aç'),'shelf-open'));
+      details.after(withIcon(link,'link'));
+      if (ArticleImport.publicLink(url)) {
+        if (ArticleImport.usesService && item.body.length < 240) {
+          link.after(node('small',text('Import sends this public link to Neon Reader.',
+            'Metni almak için bu bağlantı Neon Reader’a gönderilir.'),'import-privacy'));
+        }
+        importButton = withIcon(articleButton(text('Import full text','Tam metni al'), () => editArticle(item,true)),'download');
+        importButton.className = item.body ? 'import-text' : 'import-text primary';
+        if (item.body.length < 240) actions.append(importButton);
+      }
     }
     if (!item.body) actions.append(articleButton(text('Add text','Metin ekle'), () => editArticle(item)));
-    actions.append(articleButton(text('Study article','Makale çalış'), () =>
-      openArticleStudy({source:item.title, sourceURL:url, articleId:item.id, context:item.body})));
+    const study = withIcon(articleButton(text('Study article','Makale çalış'), () =>
+      openArticleStudy({source:item.title, sourceURL:url, articleId:item.id, context:item.body})),'cards');
+    if (item.body) actions.append(study);
     row.append(actions);
     if (item.highlights?.length) row.append(highlightsPanel(item));
     const more = node('details',null,'shelf-more');
-    more.append(node('summary',text('Manage','Yönet')));
+    more.append(withIcon(node('summary',text('Manage','Yönet')),'more'));
     const controls = node('div',null,'shelf-actions');
+    if (!item.body) controls.append(study);
     if (importButton && !importButton.parentNode) controls.append(importButton);
     controls.append(idea(item));
     controls.append(articleButton(item.finished ? text('Mark unread','Okunmadı olarak işaretle') :
@@ -420,30 +480,47 @@ function library(focus) {
     const open = new Set([...shelf.querySelectorAll('.shelf-highlights[open]')].map(el => el.parentElement.id));
     const articles = savedTexts().filter(item=>item.language === language);
     const results = ArticleShelf.select(articles,language,filter.value,query.value);
-    $('shelf-count').textContent = text('On this device','Bu cihazda') + ' · ' + results.length + ' / ' + articles.length;
+    const total = articles.length;
+    const top = panel.querySelector('.shelf-top');
+    panel.querySelector('.shelf-tools').hidden = !total;
+    panel.querySelector('.shelf-info').hidden = !total && !weak.length;
+    $('shelf-count').textContent = text('On this device','Bu cihazda') + ' · ' + results.length + ' / ' + total;
+    if (total && saveButton.parentElement !== top) top.append(saveButton);
     shelf.replaceChildren();
     for (const item of results) {
       const row = article(item);
       if (open.has(row.id) && item.highlights?.length) row.querySelector('.shelf-highlights').open = true;
       shelf.append(row);
     }
-    if (!results.length) {
-      const message = articles.length ? text('No matching articles. Try a different filter.', 'Eşleşen makale yok. Başka bir filtre dene.') :
-        text('Save a link, import an article or paste text to read and highlight offline.',
-          'Çevrimdışı okuyup vurgulamak için bağlantı kaydet, makale al veya metin yapıştır.');
-      shelf.append(node('p',message,'hint'));
+    if (!total) {
+      const welcome = node('section',null,'shelf-welcome');
+      welcome.innerHTML = emptyShelfArt();
+      welcome.append(node('h3',text('Start your reading list','Okuma listeni oluştur')),
+        node('p',text('Share a link to Neon Reader or paste an article here. Save the text to read and highlight it offline.',
+          'Neon Reader ile bir bağlantı paylaş veya makaleni buraya yapıştır. Çevrimdışı okumak ve vurgulamak için metni kaydet.')),
+        saveButton);
+      shelf.append(welcome);
+    } else if (!results.length) {
+      const reset = articleButton(text('Clear filters','Filtreleri temizle'), () => {
+        filter.value = 'all';
+        query.value = '';
+        draw();
+        query.focus();
+      });
+      const empty = node('div',null,'shelf-no-match');
+      empty.append(node('p',text('No matching articles.','Eşleşen makale yok.')),reset);
+      shelf.append(empty);
     }
     if (focusedId) {
       const heading = document.getElementById('article-'+focusedId)?.querySelector('h3');
-      (heading || filter).focus({preventScroll:true});
+      (heading || (total ? filter : saveButton)).focus({preventScroll:true});
     }
   }
 
-  $('save-article').onclick = () => editArticle();
+  saveButton.onclick = () => editArticle();
   query.oninput = () => draw();
   filter.onchange = () => draw();
   draw();
-  const weak = deck().filter(c => c.kind !== 'concept' && (!c.language || c.language === language) && ['again','hard'].includes(c.rating));
   const revisit = $('revisit');
   revisit.hidden = !weak.length;
   revisit.ontoggle = () => {

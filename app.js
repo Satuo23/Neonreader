@@ -62,16 +62,13 @@ function navigate(page, focus = true) {
   document.body.className = page;
   document.title = text('Neon Reader — Speed & Comprehension','Neon Reader — Hız ve Anlama');
   $('language').value = language;
-  $('settings').textContent = text('Settings','Ayarlar');
-  const links = {
-    train: text('Today','Bugün'), library: text('Library','Kitaplık'), galaxy: text('Galaxy','Galaksi'),
-    map: text('Skill tree','Beceri ağı'), progress: text('Progress','İlerleme')
-  };
-  $('nav').innerHTML = Object.entries(links).map(([name, title]) =>
-    `<button data-view="${name}" ${name === page ? 'aria-current="page"' : ''}>${title}</button>`).join('') +
-    `<a class="online" href="./cards/index.html">${text('Cards','Kartlar')}${due() ? ' · '+due() : ''}</a>`;
+  readerHeader(language,page,due());
   $('nav').onclick = e => {
-    if (e.target.dataset.view) navigate(e.target.dataset.view);
+    const tab = e.target.closest('[data-view]');
+    if (tab) {
+      navigate(tab.dataset.view);
+      window.scrollTo(0,0);
+    }
   };
   $('overview').replaceChildren();
   $('missions').replaceChildren();
@@ -116,7 +113,7 @@ function recommend(target = suggestedLevel()) {
 }
 function trainingControls() {
   return `<div class="modes">${Object.entries(modeNames()).map(([id,label]) =>
-    `<button data-mode="${id}" aria-pressed="${id === mode}">${label}</button>`).join('')}</div>
+    `<button data-mode="${id}" aria-pressed="${id === mode}">${glyph(id,18)}${label}</button>`).join('')}</div>
     <div class="pace" id="speed"><input aria-label="${unit()}" type="range" id="pace" min="80" max="600" step="10" value="${pace}"><output for="pace"></output></div>
     <p class="hint" id="mode-help"></p>`;
 }
@@ -133,7 +130,8 @@ function bindControls() {
     $('speed').querySelector('output').textContent = pace + ' ' + unit();
   }
   panel.querySelector('.modes').onclick = e => {
-    if (e.target.dataset.mode) mode = e.target.dataset.mode;
+    const choice = e.target.closest('[data-mode]');
+    if (choice) mode = choice.dataset.mode;
     refresh();
   };
   $('pace').oninput = e => { pace = Number(e.target.value); refresh(); };
@@ -150,20 +148,21 @@ function lobby(focus) {
   const passagesHere = available.filter(i => bank()[i][0] === currentDomain);
   const readTitles = new Set(past.map(r=>r.title));
   screen(text('Reading session','Okuma oturumu'), `
-    ${!past.length ? `<p class="hint">${text('Set your baseline with a comfortable first read and two questions.', 'Başlangıç düzeyini belirlemek için rahatça oku ve iki soruyu yanıtla.')}</p>` : ''}
     <div class="controls">
     ${field('level',text('Difficulty','Zorluk'),levels().map((l,i)=>[i,i ? i+' · '+l : l]),level)}
     ${field('domain',text('Domain','Alan'),names.map(d=>[d,d]),currentDomain)}
     ${field('text',text('Passage','Metin'),passagesHere.map(i=>[i,(readTitles.has(bank()[i][1])?'✓ ':'')+bank()[i][1]]),selected)}
     </div>
-    <div class="between"><span id="length"></span>
+    <div class="session-choice"><span id="length"></span>
     <button id="recommend" class="link">${text('Suggested','Önerilen')} · ${levels()[difficulty[language][rec]]} · ${bank()[rec][1]} →</button></div>
+    <div class="session-mode">${text('Reading mode','Okuma modu')}</div>
     ${trainingControls()}
-    <button class="primary" id="start">${text('Start timed read','Süreli okumaya başla')} →</button>
+    <button class="primary" id="start">${glyph('timer',18)}${text('Start timed read','Süreli okumaya başla')}</button>
     ${baseline ? `<p class="hint baseline">${text('Baseline','Başlangıç')} · ${baseline.wpm} ${unit()} · ${baseline.score}/2</p>` : ''}`,focus);
+  $('panel-title').insertAdjacentHTML('afterbegin',glyph('sliders',21));
   function showLength() {
     $('recommend').hidden = selected === rec;
-    $('length').textContent = (selected === rec ? text('Suggested · ', 'Önerilen · ') : '') + levels()[difficulty[language][selected]] + ' · ' + count(bank()[selected][2]) + text(' words',' kelime');
+    $('length').textContent = levels()[difficulty[language][selected]] + ' · ' + count(bank()[selected][2]) + text(' words',' kelime');
   }
   showLength();
   $('level').onchange = e => {
@@ -212,7 +211,11 @@ function recycle(card, texts) {
 }
 
 selected = recommend();
-navigate('train',false);
+const initialView = location.hash.slice(1);
+if (['library','map','progress','galaxy','train'].includes(initialView)) {
+  history.replaceState(null,'',location.pathname + location.search);
+  navigate(initialView,false);
+} else navigate('train',false);
 window.addEventListener('pageshow', e => {
   if (!e.persisted || !['train','library','map','progress','galaxy'].includes(document.body.className)) return;
   const before = language;

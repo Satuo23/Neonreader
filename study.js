@@ -31,24 +31,21 @@ if (typeof module !== 'undefined') module.exports = Study;
 
 function todayOverview(rec) {
   const stats = Study.data();
-  const rank = rankInfo();
   const article = stats.suggestion;
   const dueCount = stats.ideas + stats.words;
-  const fresh = !runs().length && !article && !dueCount && !deck().length;
   const reviewFirst = dueCount > 0 && !article?.position;
   const next = bank()[rec];
-  const title = reviewFirst ? text('Time for a review','Tekrar zamanı') : article ? article.title :
-    fresh ? text('Read. Recall. Connect.','Oku. Hatırla. Bağ kur.') : next[1];
+  const title = reviewFirst ? text('Time for a review','Tekrar zamanı') : article ? article.title : next[1];
   const descriptor = reviewFirst ? text('Due now','Şimdi tekrarla') :
     article?.position ? text('Continue reading','Kaldığın yerden devam et') :
     article ? text('From your library','Kitaplığından') : text('Suggested reading','Önerilen okuma');
   const speed = Math.max(1, speedEstimate());
   const words = count(article ? article.body.slice(article.position || 0) : next[2]);
   const minutes = Math.max(1,Math.ceil(words/speed));
-  const estimate = text('About '+minutes+' min','Yaklaşık '+minutes+' dk');
-  const description = reviewFirst ? text('Try to recall the answer before revealing it.', 'Yanıtı açmadan önce hatırlamaya çalış.') :
-    article ? estimate + ' · ' + words + text(' words left',' kelime kaldı') :
-    (fresh ? next[1] : next[0]) + ' · ' + estimate + ' · ' + text('2 questions','2 soru');
+  const estimate = minutes + text(' min',' dk');
+  const details = reviewFirst ? [['cards', dueCount + text(' due',' kart')],['clock',text('Ready now','Şimdi hazır')]] :
+    article ? [['clock',estimate],['file', words + text(' words left',' kelime kaldı')]] :
+      [['category',next[0]],['clock',estimate],['question',text('2 questions','2 soru')]];
   const reviewURL = './cards/index.html?lang='+language;
   const action = reviewFirst ? text('Daily review','Günlük tekrar') :
     article?.position ? text('Resume','Devam et') : text('Start reading','Okumaya başla');
@@ -56,30 +53,28 @@ function todayOverview(rec) {
     [stats.ideas, text('Ideas due','Kavram tekrarı'), 'concept'],
     [stats.words, text('Words due','Kelime tekrarı'), 'word'],
     [stats.remaining, text('To read','Okunacak'), 'library'],
-    [stats.quizzes ? Math.round(stats.correct*50/stats.quizzes)+'%' : '—', text('Quiz · 7 days','Test · 7 gün'), 'progress']
+    [stats.quizzes ? Math.round(stats.correct*50/stats.quizzes)+'%' : '—', text('Quiz accuracy · 7d','Test başarısı · 7g'), 'progress']
   ];
+  const symbols = {concept:'concept', word:'word', library:'book', progress:'quiz'};
   $('overview').innerHTML = `<section class="today" aria-labelledby="today-title">
     <div class="today-next">
-      <div class="today-label"><span class="pin"></span>${descriptor}</div>
-      <h1 id="today-title" tabindex="-1">${esc(title)}</h1>
-      <p>${esc(description)}</p>
+      <div class="today-label">${glyph('sparkles',17)}${descriptor}</div>
+      <h1 id="today-title" tabindex="-1" class="${title.length>26?'long-title':''}">${esc(title)}</h1>
+      <div class="today-meta">${details.map(([icon,label])=>`<span>${glyph(icon,16)}${esc(label)}</span>`).join('')}</div>
       <div class="actions">
         <button class="primary" id="today-go">${action} →</button>
         ${!reviewFirst && dueCount ? `<a href="${reviewURL}">${text('Daily review','Günlük tekrar')} · ${dueCount}</a>` : ''}
-        <button id="today-alternate">${reviewFirst && article ? text('Read an article','Makale oku') :
+        <button id="today-alternate">${glyph(article?'book':'plus',18)}${reviewFirst && article ? text('Read an article','Makale oku') :
           article ? text('Train with a quiz','Testle çalış') : text('Save article','Makale kaydet')}</button>
-      </div>
-    </div>
-    <div class="today-rank">
-      <div class="ring" aria-hidden="true"><span>NR</span></div>
-      <div><b>${rank.name} · ${rank.xp} XP</b>
-        <progress aria-label="${text('Rank','Rütbe')}" max="${rank.span}" value="${rank.value}"></progress>
-        <small>${rank.next}</small>
       </div>
     </div>
   </section>
   <div class="today-totals">${items.map(([value,label,type]) =>
-    `<button type="button" data-today="${type}"><strong>${value}</strong><span>${label}</span></button>`
+    `<button type="button" data-today="${type}">
+      <i class="metric-icon">${glyph(symbols[type],24)}</i>
+      <span class="metric-copy"><strong>${value}</strong><span>${label}</span></span>
+      ${glyph('next',17)}
+    </button>`
   ).join('')}</div>`;
   $('today-go').onclick = () => {
     if (reviewFirst) location.href = reviewURL;

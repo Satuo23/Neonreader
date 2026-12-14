@@ -352,7 +352,7 @@ function cardDialog(term,context,source,sourceURL) {
       if (save(Words.deckKey,cards)) {
         modal.close();
         $('saved').textContent = term + text(' saved',' kaydedildi');
-        document.querySelector('.online').textContent = text('Cards','Kartlar') + ' · ' + due();
+        readerHeader(language, view, due());
       }
     };
     if (navigator.locks) await navigator.locks.request(Words.deckKey,commit);

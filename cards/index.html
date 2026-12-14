@@ -2,19 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a0c18">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d19">
 <title>Neon Reader</title>
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="interface.css">
+<script defer src="interface.js"></script>
 <script defer src="words.js"></script>
 <script defer src="backup.js"></script>
 <script defer src="review.js"></script>
 <script defer src="cards.js"></script>
 </head>
-<body>
-<header><a href="../index.html" id="home">◈ NEON<span>READER</span></a>
-<select id="language" aria-label="English / Türkçe"><option value="en">English</option><option value="tr">Türkçe</option></select></header>
+<body class="card-page">
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" id="home" href="../index.html">Neon Reader</a>
+    <nav id="nav"></nav>
+    <div class="tools">
+      <label class="language-field">
+        <span id="language-icon"></span>
+        <select id="language" aria-label="Language / Dil"><option value="en" label="EN">English</option><option value="tr" label="TR">Türkçe</option></select>
+        <span id="language-arrow"></span>
+      </label>
+    </div>
+  </div>
+</header>
 <main>
 <h1 data-label="title"></h1>
 <div class="filters">

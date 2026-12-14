@@ -120,6 +120,8 @@ def main():
         assert restored == data
         b.locator('#home').click()
         b.locator('[data-view=progress]').click()
+        b.click('[aria-controls="report-skills"]')
+        expect(b.locator('#report-skills')).to_be_visible()
         expect(b.locator('#panel')).to_contain_text('Test başarısı · 100%')
         expect(b.locator('#panel')).to_contain_text('Kart hatırlama · 100%')
         assert not errors, errors

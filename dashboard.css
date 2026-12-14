@@ -1,0 +1,230 @@
+/* Today */
+.train main { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr); gap:var(--space) }
+.train #overview,.train footer { grid-column:1/-1 }
+.today {
+  display:flex; align-items:center; isolation:isolate; position:relative;
+  background:#101936; color:#fafbff; overflow:hidden; border-radius:22px;
+  min-height:clamp(286px,26vw,318px); padding:clamp(30px,3.8vw,52px);
+  border:1px solid #2f3c66;
+}
+.today::before {
+  content:''; position:absolute; z-index:-2; top:-6px; right:0; width:max(900px,93%); aspect-ratio:3;
+  background:url("starlight.webp") center / cover no-repeat;
+  mask-image:linear-gradient(black 83%,transparent);
+}
+.today::after {
+  content:''; position:absolute; z-index:-1; inset:0;
+  background:linear-gradient(90deg,#101936 9%,#101936ce 25%,#10193666 46%,transparent 62%);
+}
+.today-next { width:55%; min-width:0 }
+.today-label {
+  color:#71efde; display:flex; align-items:center; gap:9px;
+  font:800 .775rem/1.45 var(--ui); text-transform:uppercase; letter-spacing:.135em;
+}
+#today-title {
+  font-size:clamp(2.6rem,4.7vw,4.1rem); line-height:1.09; text-wrap:balance;
+  overflow-wrap:anywhere; margin:15px 0 16px; letter-spacing:-.052em; font-weight:800;
+}
+#today-title.long-title { font-size:clamp(1.64rem,2.75vw,2.2rem); line-height:1.15 }
+.today-meta { display:flex; gap:8px 0; flex-wrap:wrap; color:#c8d2ea; font-size:.92rem; font-weight:550 }
+.today-meta span { display:inline-flex; align-items:center; gap:7px; line-height:1.2 }
+.today-meta span+span::before { content:''; width:3px; height:3px; border-radius:50%; background:#8997b3; margin:0 7px 0 14px }
+.today .actions { gap:12px; align-items:center; margin-top:29px }
+.today .actions :is(button,a) {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:47px; padding:.72rem 1.27rem; font:750 .94rem/1.3 var(--ui); border-radius:11px;
+}
+#today-go { background:#66efdc; color:#051f26; box-shadow:0 4px 23px #40f5ce19 }
+#today-go:hover { background:#93fff0 }
+#today-alternate,.today .actions a { color:#f2f5ff; background:#192644dc; border:1px solid #425272; text-decoration:none }
+#today-alternate:hover,.today .actions a:hover { background:#243252; border-color:#91aace }
+.today-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-top:var(--space) }
+.today-totals button[data-today] {
+  text-align:start; justify-content:start; gap:15px;
+  padding:19px clamp(14px,1.5vw,22px); background:var(--panel); border-radius:var(--round);
+}
+[data-today=concept] { --accent:var(--violet) }
+[data-today=word] { --accent:var(--sky) }
+[data-today=library] { --accent:var(--cyan) }
+[data-today=progress] { --accent:var(--gold) }
+.metric-icon,.goal i,.today-rank i {
+  display:grid; place-items:center; flex:none; color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.metric-icon { width:46px; height:46px; border-radius:14px }
+.metric-copy { display:grid; gap:4px; line-height:1.25 }
+.metric-copy strong { font-size:1.7rem; line-height:1.12; font-weight:800; letter-spacing:-.035em }
+.metric-copy span { color:var(--muted); font-size:.855rem; font-weight:600 }
+[data-today]>.glyph,.today-rank>.glyph { margin-left:auto; color:var(--muted); opacity:.65 }
+.today-totals button[data-today]:hover { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 4%,var(--panel)) }
+.console,#missions:not(:empty) {
+  border:1px solid var(--line); border-radius:var(--round); background:var(--panel);
+  box-shadow:0 8px 24px #00000008; min-width:0
+}
+#panel,#missions:not(:empty) { padding:clamp(20px,2.3vw,29px) }
+#panel-title { font-size:clamp(1.55rem,2.5vw,2rem) }
+.train #panel-title,.mission-heading h2 {
+  display:flex; align-items:center; gap:11px; margin:0;
+  font:800 1.31rem/1.35 var(--ui); letter-spacing:-.035em;
+}
+.train #panel-title .glyph { color:var(--cyan) }
+.train #panel-title { margin-bottom:21px }
+.train .controls { display:grid; grid-template-columns:.77fr 1.08fr 1.19fr; margin:0; gap:14px }
+.train .controls label.field,.session-mode {
+  font:650 .84rem/1.45 var(--ui); min-width:0; color:var(--muted); gap:7px;
+}
+label.field select,.shelf-tools select,.filters select {
+  padding:10px 32px 10px 13px; min-height:45px; appearance:none;
+  font:600 .92rem/1.4 var(--ui); text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23949eba' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position:right 10px center; background-repeat:no-repeat; background-size:17px;
+}
+label.field select:hover { border-color:color-mix(in srgb,var(--cyan) 50%,var(--line)) }
+.session-choice { display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:8px }
+#length,#recommend { color:var(--muted); font:600 .8rem/1.5 var(--ui) }
+#recommend { color:var(--cyan); min-height:32px }
+.session-mode { margin:19px 0 7px }
+.modes,.report-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:none; margin:0; gap:6px; border:1px solid var(--line); border-radius:12px; padding:4px; background:var(--surface) }
+.modes button,.report-switch button {
+  background:transparent; color:var(--muted); font-size:.92rem; border:1px solid transparent;
+  border-radius:9px; min-height:39px; padding:.42rem .5rem
+}
+:is(.modes,.report-switch) button[aria-pressed=true] { color:var(--cyan); background:color-mix(in srgb,var(--cyan) 12%,var(--surface)); border-color:color-mix(in srgb,var(--cyan) 43%,var(--surface)) }
+#mode-help { font-size:.85rem; margin:9px 0 19px; line-height:1.5 }
+#start { padding:11px 21px; font-size:.935rem; min-height:45px }
+#speed { max-width:none }
+#speed input { margin:0; padding:0 }
+#missions:not(:empty) { display:flex; flex-direction:column }
+.mission-heading { display:flex; align-items:center; justify-content:space-between; gap:6px }
+.mission-heading h2 .glyph { color:var(--violet) }
+.mission-heading>span {
+  color:var(--violet); font-size:.785rem; font-weight:750; border-radius:16px;
+  background:color-mix(in srgb,var(--violet) 12%,transparent); padding:4px 11px;
+  white-space:nowrap;
+}
+.goals { grid-template-columns:1fr; gap:20px; margin-block:26px; flex:auto; align-content:space-between }
+.goal { display:flex; gap:13px; align-items:center; --accent:var(--cyan) }
+.goal:nth-child(2) { --accent:var(--sky) }
+.goal:nth-child(3) { --accent:var(--violet) }
+.goal i { border-radius:11px; width:36px; height:36px }
+.goal div { flex:1; display:grid; grid-template-columns:1fr auto; gap:9px; font-size:.885rem; line-height:1.4; font-weight:650 }
+.goal b { color:var(--muted); font-size:.8rem; font-weight:600 }
+.goal progress { grid-column:1/-1; height:5px }
+.goal progress::-webkit-progress-value { background:var(--accent) }
+#missions .today-rank {
+  display:flex; justify-content:flex-start; align-items:center; text-align:left; width:100%; gap:13px;
+  background:transparent; padding:19px 0 0; border:0; border-top:1px solid var(--line); border-radius:0;
+  --accent:var(--gold);
+}
+.today-rank i { width:43px; height:48px; background:color-mix(in srgb,var(--gold) 20%,transparent); clip-path:polygon(50% 0,97% 24%,97% 76%,50% 100%,3% 76%,3% 24%) }
+.today-rank>span { flex:auto }
+.today-rank strong { display:flex; align-items:center; justify-content:space-between; font:750 .94rem/1.4 var(--ui) }
+.today-rank b { color:var(--gold); font-size:.83rem }
+.today-rank progress { display:block; height:5px; margin:.4rem 0 .22rem }
+#missions .today-rank small { color:var(--muted); display:block; font:600 .75rem/1.5 var(--ui) }
+#missions .today-rank:hover { color:var(--cyan) }
+footer { display:block; padding:20px 0; text-align:center; color:var(--muted); font:550 .8rem/1.4 var(--ui); letter-spacing:0 }
+.train footer { padding-top:0 }
+#panel .hint, dialog .hint { color:var(--muted) }
+#panel :is(.meta,small),dialog small { font-family:var(--ui); letter-spacing:0 }
+.node-icon { color:var(--sky); display:flex }
+.node:nth-child(3n) .node-icon { color:var(--pink) }
+.node:nth-child(3n+1) .node-icon { color:var(--cyan) }
+.galaxy .console,.map .console,.progress .console { overflow:visible }
+.progress .console { max-width:930px; margin:auto }
+.report-switch { margin-bottom:24px }
+.progress .console .hint { font-size:.89rem }
+.progress .meta { font-size:.82rem }
+.progress .recall-stats b { font-size:1.3rem }
+.progress #weekly { margin-inline:auto }
+#report-week h3 { text-align:center }
+#report-week .actions { justify-content:center }
+#report-overview>progress { display:block; margin-bottom:1.15rem }
+#report-overview .baseline { margin-block:1rem }
+body.reading { background:var(--bg) }
+#panel label.field,dialog label.field { font-family:var(--ui) }
+.reading .console { background:transparent; border:0 }
+.reading .passage { letter-spacing:.005em; font-weight:450 }
+.reading #panel { padding-top:1.35rem }
+@media(max-width:1000px) {
+  .today-totals { gap:11px }
+  .today-totals button[data-today] { gap:11px; padding:16px 14px }
+  .metric-icon { width:40px; height:40px }
+  .metric-copy span { font-size:.79rem }
+  .metric-copy strong { font-size:1.45rem }
+  .train .controls { gap:10px }
+  .train .controls label.field:last-child { grid-column:1/-1 }
+  .train .controls { grid-template-columns:1fr 1.2fr }
+  [data-today]>.glyph { display:none }
+}
+@media(max-width:840px) {
+  .train main { grid-template-columns:1fr }
+  .today { min-height:255px }
+  .today::before { width:790px; right:-32px; top:0 }
+  .today-meta { font-size:.81rem }
+  .today .actions { gap:8px }
+  .today .actions :is(button,a) { padding:.65rem .9rem; font-size:.87rem }
+  .today-totals button[data-today] { padding:14px 11px }
+  .metric-icon { width:34px; height:34px; border-radius:10px }
+  .metric-icon svg { width:19px }
+  .train .controls { grid-template-columns:.8fr 1fr 1.15fr }
+  .train .controls label.field:last-child { grid-column:auto }
+}
+@media(max-width:740px) {
+  .today-totals { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .today::before { width:730px; right:-40px }
+  .today::after { background:linear-gradient(90deg,#101936 2%,#101936ed 22%,#10193699 49%,transparent 70%) }
+  .today-next { width:64% }
+  .today-label { font-size:.69rem }
+  .today-meta span+span::before { margin:0 3px 0 10px }
+  .today-meta span { gap:5px }
+  .today { padding:24px; border-radius:var(--round); min-height:242px }
+  .train .controls { grid-template-columns:1fr 1.2fr }
+  .train .controls label.field:last-child { grid-column:1/-1 }
+  .train #panel-title,.mission-heading h2 { font-size:1.18rem }
+  .train #panel-title { margin-bottom:16px }
+  .train .controls label.field,.session-mode { font-size:.8rem }
+  #start { width:100% }
+  .modes button,.report-switch button { font-size:.85rem; gap:6px; padding:.3rem }
+  #panel, #missions:not(:empty) { padding:18px }
+}
+@media(max-width:560px) {
+  .report-switch button { flex-direction:column; font-size:.76rem; min-height:55px }
+  .progress .recall-stats .summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .recall-stats .tile { padding:.8rem }
+  .recall-stats .tile small { display:block; min-height:2.9em }
+  .recall-stats .tile p { font-size:.82rem }
+  .recall-stats .tile b { display:block }
+  .today { padding:20px; min-height:0; align-items:end }
+  .today::before {
+    width:clamp(460px,130vw,660px); right:-23px;
+    mask-image:linear-gradient(black 51%,#000a 67%,transparent 95%);
+  }
+  .today::after { background:linear-gradient(90deg,#101936 0%,#10193685 27%,transparent 55%) }
+  .today-next { width:100% }
+  .today-label { max-width:50%; align-items:flex-start; font-size:.64rem; line-height:1.52; gap:6px; letter-spacing:.11em }
+  .today-label svg { width:15px; height:15px }
+  #today-title { font-size:clamp(2rem,8.6vw,2.65rem); margin:clamp(83px,22vw,125px) 0 12px }
+  #today-title.long-title { font-size:1.53rem; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden }
+  .today-meta { font-size:clamp(.7rem,3.15vw,.84rem) }
+  .today-meta svg { width:14px; height:14px }
+  .today .actions { margin-top:21px }
+  .today .actions :is(button,a) { flex:1 0 auto; font-size:clamp(.76rem,3.5vw,.92rem); min-height:44px; padding:.55rem .5rem; gap:6px }
+  .today-totals button[data-today] { padding:13px 11px; gap:9px }
+  .metric-copy span { font-size:.735rem }
+  .metric-copy strong { font-size:1.32rem }
+  .metric-copy { gap:2px }
+  .metric-icon { width:36px; height:36px }
+  .train .controls label.field select { font-size:.86rem }
+  .train .session-mode { margin-top:13px }
+  .train .controls { gap:11px }
+}
+@media(max-width:370px) {
+  .today { padding:16px }
+  .today-totals button[data-today] { padding:11px 8px; gap:7px }
+  .metric-icon { width:31px; height:33px }
+  .metric-copy span { text-wrap:balance }
+  .modes button .glyph { width:15px }
+  .today .actions :is(button,a) { padding-inline:.35rem }
+  .today-meta span+span::before { margin:0 0 0 6px }
+}

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#090b16">
+<meta name="theme-color" content="#090d19">
 <title>Neon Reader</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
@@ -17,6 +17,9 @@
 <link rel="stylesheet" href="concepts.css">
 <link rel="stylesheet" href="galaxy.css">
 <link rel="stylesheet" href="cloud-sync.css">
+<link rel="stylesheet" href="cards/interface.css">
+<link rel="stylesheet" href="dashboard.css">
+<script defer src="cards/interface.js"></script>
 <script defer src="passages.js"></script>
 <script defer src="extra.js"></script>
 <script defer src="explanations.js"></script>
@@ -44,14 +47,20 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./index.html">◈ NEON<span>READER</span></a>
-  <div class="tools">
-    <select id="language" aria-label="Language / Dil"><option value="en">English</option><option value="tr">Türkçe</option></select>
-    <button id="settings"></button>
+  <div class="top-inner">
+    <a class="brand" href="./index.html">Neon Reader</a>
+    <nav id="nav"></nav>
+    <div class="tools">
+      <label class="language-field">
+        <span id="language-icon"></span>
+        <select id="language" aria-label="Language / Dil"><option value="en" label="EN">English</option><option value="tr" label="TR">Türkçe</option></select>
+        <span id="language-arrow"></span>
+      </label>
+      <button id="settings"></button>
+    </div>
   </div>
 </header>
 <main>
-  <nav id="nav"></nav>
   <div id="overview"></div>
   <section class="console" aria-labelledby="panel-title"><div id="panel"></div></section>
   <div id="missions"></div>

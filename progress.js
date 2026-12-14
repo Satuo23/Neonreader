@@ -54,11 +54,25 @@ function dailyMissions() {
       ? [text('Review flashcards','Kartları tekrar et'),reviewCount,Math.min(10,scheduled.size)]
       : [text('Save a word','Bir kelime kaydet'),Number(deck().some(c=>(c.created || c.updated)>=today)),1]
   ];
-  $('missions').innerHTML = `<div class="between"><h3>${text('Daily missions','Günlük görevler')}</h3>
-    <small>${goals.filter(([,n,max])=>n>=max).length} / 3</small></div>
-    <div class="goals">${goals.map(([label,n,max])=>`<div class="tile">
-    <div class="between">${label}<b>${n>=max?'✓':n+'/'+max}</b></div>
-    <progress value="${Math.min(n,max)}" max="${max}"></progress></div>`).join('')}</div>`;
+  const done = goals.filter(([,n,max])=>n>=max).length;
+  const rank = rankInfo();
+  const symbols = ['book','compass',knownCards.size && scheduled.size ? 'cards' : 'bookmark'];
+  $('missions').innerHTML = `<div class="mission-heading">
+    <h2>${glyph('target',22)}${text('Daily missions','Günlük görevler')}</h2>
+    <span>${done} / 3</span></div>
+    <div class="goals">${goals.map(([label,n,max],i)=>`<div class="goal">
+      <i>${glyph(n>=max?'success':symbols[i],18)}</i>
+      <div><span>${label}</span><b>${Math.min(n,max)} / ${max}</b>
+      <progress aria-label="${label}" value="${Math.min(n,max)}" max="${max}"></progress></div>
+    </div>`).join('')}</div>
+    <button type="button" class="today-rank">
+      <i>${glyph('badge',28)}</i>
+      <span><strong>${rank.name} <b>${rank.xp} XP</b></strong>
+        <progress aria-label="${text('Rank','Rütbe')}" max="${rank.span}" value="${rank.value}"></progress>
+        <small>${rank.next}</small></span>
+      ${glyph('next',18)}
+    </button>`;
+  $('missions').querySelector('.today-rank').onclick = () => navigate('progress');
 }
 
 function domainStats(data) {
@@ -71,11 +85,13 @@ function domainStats(data) {
 
 function skillTree(focus) {
   const stats = domainStats(runs());
+  const symbols = ['brain','heart','chart','scale','telescope','leaf','cpu','landmark','feather',
+    'compass','languages','building','pen','palette','earth'];
   screen(text('Skill tree','Beceri ağı'), `
     <p class="hint">${text('Choose a domain to train. Each perfect quiz lights one segment, up to three.', 'Çalışmak için bir alan seç. Her tam puan üç bölümden birini aydınlatır.')}</p>
     <div class="network"><canvas aria-hidden="true"></canvas>
     ${stats.map(s=>`<button class="node stage-${Math.min(3,s.passed)}" data-index="${s.index}">
-      <span class="node-icon">◈</span>${s.name}
+      <span class="node-icon">${glyph(symbols[s.index],24)}</span>${s.name}
       <small>${Math.min(3,s.passed)}/3 · ${accuracy(s.attempts)}</small>
       <progress max="3" value="${Math.min(3,s.passed)}"></progress>
     </button>`).join('')}</div>`,focus);
@@ -179,23 +195,36 @@ function analytics(focus) {
   const trend = classic(data).slice(-10);
   const max = Math.max(...trend.map(r=>r.wpm),1);
   const recent = records.filter(r=>(r.language || 'en')===language).slice(-8).reverse();
+  const sections = [
+    ['overview','progress',text('Overview','Genel')],
+    ['skills','target',text('Skills','Beceriler')],
+    ['week','calendar',text('This week','Bu hafta')]
+  ];
   screen(text('Your progress','İlerlemen'),`
+    <div class="report-switch" role="group" aria-labelledby="panel-title">
+      ${sections.map(([key,icon,label],i)=>`<button type="button" aria-pressed="${i===0}"
+        aria-controls="report-${key}">${glyph(icon,18)}${label}</button>`).join('')}
+    </div>
+    <section id="report-overview">
     <div class="between"><strong class="good">${rank.name} · ${rank.xp} XP</strong><small>${rank.next}</small></div>
-    <progress max="${rank.span}" value="${rank.value}"></progress>
+    <progress aria-label="${text('Rank','Rütbe')}" max="${rank.span}" value="${rank.value}"></progress>
     <details><summary>${text('Ranks and XP','Rütbeler ve XP')}</summary>
     <p>${text('10 XP per quiz, 20 per correct answer. Each review earns 5 XP or 10 for Good. XP combines both languages.', 'Test başına 10, doğru yanıt başına 20 XP. Kart tekrarı 5, İyi yanıtı 10 XP kazandırır. İki dilin XP puanı ortaktır.')}</p>
     ${ranks.map(([n,name])=>`<div class="between">${name}<b>${n} XP</b></div>`).join('')}</details>
     <div class="baseline">${insight(data,summary)}</div>
     ${recallPanel()}
-    <h3>${text('Classic speed · last 10','Klasik hız · son 10')} (${unit()})</h3>
-    ${trend.length ? `<div class="trend">${trend.map(r=>`<div><small>${r.wpm}</small><i style="height:${Math.max(2,100*r.wpm/max)}px"></i><small>${Number.isInteger(r.score)?r.score+'/2':'—'}</small></div>`).join('')}</div>` : '—'}
+    ${trend.length ? `<h3>${text('Classic speed · last 10','Klasik hız · son 10')} (${unit()})</h3>
+    <div class="trend">${trend.map(r=>`<div><small>${r.wpm}</small><i style="height:${Math.max(2,100*r.wpm/max)}px"></i><small>${Number.isInteger(r.score)?r.score+'/2':'—'}</small></div>`).join('')}</div>` : ''}
+    ${recent.length ? `<details><summary>${text('Recent readings','Son okumalar')}</summary>${recent.map(r=>`<p>${esc(r.title || r.domain || text('Practice','Alıştırma'))} · ${modeNames()[r.mode || 'classic']} · ${r.wpm} ${unit()} ${Number.isInteger(r.score)?'· '+r.score+'/2':''}</p>`).join('')}</details>` : ''}
+    </section>
+    <section id="report-skills" hidden>
     <h3>${text('Comprehension','Anlama')}</h3>
     <div class="summary">${summary.map(s=>`<div class="tile"><div class="between">${skillLabels()[s.code]}
       <b>${percent(s.tests.map(q=>q.correct))}</b></div>
-      <progress max="1" value="${s.rate || 0}"></progress>
+      <progress aria-label="${skillLabels()[s.code]}" max="1" value="${s.rate || 0}"></progress>
       <small>${s.tests.length} ${text(s.tests.length===1?'question':'questions','soru')}</small></div>`).join('')}</div>
     <h3>${text('Strongest domains · perfect quizzes','En güçlü alanlar · tam puan')}</h3>
-    ${strongest.map(s=>`<div class="between">${s.name}<b>${s.passed}/${s.attempts.length}</b></div>`).join('') || '—'}
+    ${strongest.map(s=>`<div class="between">${s.name}<b>${s.passed}/${s.attempts.length}</b></div>`).join('') || `<p class="hint">${text('Score 2/2 on a quiz to see its domain here.', 'Bir testte 2/2 yaptığında alanı burada görünür.')}</p>`}
     <h3>${text('Languages','Diller')}</h3>
     <div class="summary">${['en','tr'].map(lang=>{
       const answers = log.filter(r=>r.language===lang);
@@ -205,11 +234,20 @@ function analytics(focus) {
         ${text('Card recall','Kart hatırlama')} · ${percent(answers.map(r=>r.rating==='good'))}</p></div>`;
     }).join('')}</div>
     <p class="hint">${text('Card recall is the share of reviews rated Good. Earlier sessions appear where data is available.', 'Hatırlama oranı İyi olarak işaretlenen tekrarların payıdır. Eski oturumlar mevcut verilerine göre gösterilir.')}</p>
-    <details><summary>${text('Recent readings','Son okumalar')}</summary>${recent.map(r=>`<p>${esc(r.title || r.domain || text('Practice','Alıştırma'))} · ${modeNames()[r.mode || 'classic']} · ${r.wpm} ${unit()} ${Number.isInteger(r.score)?'· '+r.score+'/2':''}</p>`).join('')}</details>
+    </section>
+    <section id="report-week" hidden>
     <h3>${text('Your week · both languages','Haftan · iki dil')}</h3>
     <canvas id="weekly" width="1080" height="760" role="img"></canvas>
-    <div class="actions"><button class="primary" id="download">${text('Download PNG','PNG indir')}</button>
-    <button id="share" hidden>${text('Share','Paylaş')}</button></div>`,focus);
+    <div class="actions"><button class="primary" id="download">${glyph('download',18)}${text('Download PNG','PNG indir')}</button>
+    <button id="share" hidden>${text('Share','Paylaş')}</button></div>
+    </section>`,focus);
+  const controls = panel.querySelectorAll('.report-switch button');
+  for (const choice of controls) choice.onclick = () => {
+    for (const button of controls) {
+      button.setAttribute('aria-pressed',String(button === choice));
+      $(button.getAttribute('aria-controls')).hidden = button !== choice;
+    }
+  };
   drawReport(weeklyRuns,weeklyReviews,rank,thisWeek);
 }
 
@@ -217,8 +255,8 @@ function drawReport(data,log,rank,from) {
   const canvas = $('weekly');
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createLinearGradient(0,0,1080,760);
-  gradient.addColorStop(0,'#121a33');
-  gradient.addColorStop(.7,'#27164a');
+  gradient.addColorStop(0,'#141e39');
+  gradient.addColorStop(.7,'#241e4d');
   gradient.addColorStop(1,'#0d3240');
   ctx.fillStyle = gradient;
   ctx.fillRect(0,0,1080,760);
@@ -233,11 +271,11 @@ function drawReport(data,log,rank,from) {
     ctx.font = 'bold '+size+'px system-ui';
     ctx.fillText(value,x,y,900);
   };
-  const cyan = '#77f5ed';
+  const cyan = '#64e9d5';
   const date = d => new Date(d).toLocaleDateString(language,{month:'short',day:'numeric'});
   draw('◈ NEON READER     /     '+date(from)+' – '+date(Date.now()),60,85,32,cyan);
   draw(rank.name,60,200,76);
-  draw('+'+xpFor(data,log)+' XP   ·   '+rank.xp+' XP '+text('total','toplam'),60,265,32,'#f5a5fb');
+  draw('+'+xpFor(data,log)+' XP   ·   '+rank.xp+' XP '+text('total','toplam'),60,265,32,'#bc9cff');
   const quizzes = data.filter(r=>!r.practice);
   const metrics = [[data.length,text('Readings','Okuma')],[speed(quizzes),text('Classic WPM','Klasik kelime/dk')],
     [accuracy(quizzes),text('Accuracy','Başarı')],[log.length,text('Card reviews','Kart tekrarı')],

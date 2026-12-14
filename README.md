@@ -2,6 +2,12 @@
 
 A bilingual speed reading game with 22 English and 17 original Turkish passages across 15 domains per language. Run `python3 -m http.server 3000` and visit `http://localhost:3000/`. Deploy the repository root as a static site over HTTPS.
 
+## Finding your way around
+
+Use the bottom bar on phones or the top bar on desktop. **Today** puts the next reading or review first. Tap a count to open its section, or choose the difficulty, domain, passage and reading mode below. **Progress** has three views. Overview shows rank, recall and reading history. Skills breaks down comprehension, domains and languages. This week makes a report you can download or share.
+
+The artwork, Manrope fonts and selected Lucide icons load from the site and are cached for offline use. Font and icon licences are in [cards/assets](cards/assets).
+
 ## Learning from articles
 
 - **Today** suggests a reading, resumes the latest unfinished article or brings up due reviews. Estimated minutes use up to five recent perfect Classic runs in the active language, with 200 WPM as the fallback. Quiz accuracy covers the current day and six preceding calendar days.
@@ -40,7 +46,7 @@ The live site sends the public link to the [Neon Reader import service](importer
 
 Settings offers themes, installation, browser alerts while the site is open and a recurring calendar reminder. Installation and offline use require a first visit via HTTPS or localhost. Change the cache version in `sw.js` when publishing updates to cached files.
 
-Desktop Chrome users can unzip `neon-reader-chrome.zip` and load the extracted folder through Developer mode at `chrome://extensions`. Right-click selected text to open the card editor. Rebuild the zip from the repository root with `(cd cards && zip -X ../neon-reader-chrome.zip manifest.json index.html worker.js words.js cards.css cards.js theme.css backup.js review.js)`.
+Desktop Chrome users can unzip `neon-reader-chrome.zip` and load the extracted folder through Developer mode at `chrome://extensions`. Right-click selected text to open the card editor. Rebuild the zip from the repository root with `(cd cards && zip -X ../neon-reader-chrome.zip manifest.json index.html worker.js words.js cards.css cards.js theme.css backup.js review.js interface.js interface.css assets/*)`.
 
 ### Portable learning backups
 
@@ -62,6 +68,7 @@ In **Library → Account & sync**, the single-article command copies only that a
 Run the following from the repository root. The tests use isolated local data. No live sign-in, email delivery or hosted database is needed.
 
 - With Node 24.15 or later in the 24.x series, run `npm ci --prefix importer --ignore-scripts`, then `node --test tests/*.test.js importer/test/*.test.mjs`. This also checks that the offline Readability asset matches the pinned package.
+- Run `python tests/design_browser.py` for offline navigation, reading modes, responsive layouts and the progress views in English and Turkish.
 - Run `python tests/import_browser.py` for simulated mobile shares with mocked publisher and importer responses, offline file import, duplicate detection and backup checks. This does not exercise the Android system share sheet.
 - Run `python tests/backup_browser.py` and `python tests/study_browser.py` with Python Playwright and Chromium available. Set `CHROMIUM_PATH` to the executable if needed. The tests cover offline use, bilingual quizzes, backup transfers, article-specific questions and insights, prompt privacy, delayed recall and a mocked two-device account flow.
 - Run the optional [PostgreSQL policy test](tests/db-isolation.cjs) with PGlite as described at the top of that file. It applies the real migration to an isolated database with test identities.

@@ -181,6 +181,7 @@ function row() {
 
 function localize() {
   t = labels[language.value];
+  readerHeader(language.value,'cards');
   document.documentElement.lang = language.value;
   if (!editor.hidden) dictionary();
   document.title = 'Neon Reader · ' + t.title;

@@ -26,7 +26,7 @@ Some publishers restrict cross-origin browser requests, require scripts or a sub
 
 Use public links only. Android's existing GET share target puts the shared fields in the initial URL. The worker normally handles this locally, but without an active worker the site host can receive the query. The app removes share fields from browser history. Import requests omit cookies, credentials, fragments and common tracking parameters. The original link remains in the library and in exported backups.
 
-The static site can read publishers that allow direct browser access. The [optional Node importer](importer/README.md) supports additional public sites. The browser copy of Mozilla Readability 0.6.0 is vendored unmodified from the locked npm package under [Apache 2.0](vendor/readability/Apache-2.0.txt).
+The live site sends the public link to the [Neon Reader import service](importer/README.md) when you select **Import full text**. The service fetches the public page without your publisher login. The first request after a period of inactivity may take about a minute. The browser copy of Mozilla Readability 0.6.0 is vendored unmodified from the locked npm package under [Apache 2.0](vendor/readability/Apache-2.0.txt).
 
 ## Practice
 

@@ -2,7 +2,11 @@
 
 The optional service handles public HTTPS pages that do not grant browser access to Neon Reader. It has no database, sign-in system or persistent cache. The static site and offline library keep their existing origin. Do not replace the static site with this service.
 
-## Render
+## Current deployment
+
+The existing service is `neonreader-import` on the Free plan in Singapore. It uses manual deploys from main so frontend-only changes do not restart imports. Deploy backend updates to the existing service, including changes to the shared extractor. Verify the health route and an end-to-end import after each deploy. The static frontend still auto-deploys independently.
+
+## Render setup for a new workspace
 
 The root `render.yaml` declares one separate web service on the Free plan. It has no paid dependencies or secrets. Check the workspace's remaining included bandwidth and build allowance before enabling it. Free instances can take about a minute to wake up.
 

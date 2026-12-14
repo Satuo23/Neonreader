@@ -1,4 +1,4 @@
-const cacheName = 'neon-reader-v3.3.1-import';
+const cacheName = 'neon-reader-v3.4-public-import';
 const assets = [
   'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
   'share-content.js','vendor/readability/Readability.js','article-extract.js','article-import.js',

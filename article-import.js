@@ -3,7 +3,7 @@
 const ArticleImport = (() => {
   // Set only after verifying ownership of the separate Render service.
   // Empty means direct, CORS-enabled publisher requests only.
-  const endpoint = '';
+  const endpoint = 'https://neonreader-import.onrender.com/v1/article';
   const shares = typeof module === 'undefined' ? ShareContent : require('./share-content.js');
   const maxBytes = 2 * 1024 * 1024;
 

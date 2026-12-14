@@ -158,6 +158,10 @@ function library(focus) {
     $('article-cancel').onclick = () => modal.close();
     status.textContent = text('Use a public HTTPS link, an HTML or TXT file, or paste the text.',
       'Herkese açık bir HTTPS bağlantısı kullan, HTML veya TXT dosyası aç ya da metni yapıştır.');
+    if (ArticleImport.usesService) {
+      status.textContent = text('Import sends the public link to Neon Reader. Files and pasted text stay on this device.',
+        'Metni almak için herkese açık bağlantı Neon Reader’a gönderilir. Dosyalar ve yapıştırılan metin bu cihazda kalır.');
+    }
     async function loadText(source) {
       feedback.textContent = '';
       if (!source && !ArticleImport.publicLink(linkField.value.trim())) {
@@ -172,7 +176,11 @@ function library(focus) {
       status.textContent = source ? text('Reading file…','Dosya okunuyor…') :
         text('Looking for article text…','Makale metni aranıyor…');
       pending = new AbortController();
-      const timer = setTimeout(() => pending.abort(), ArticleImport.usesService ? 90000 : 15000);
+      const timer = setTimeout(() => pending.abort(), ArticleImport.usesService ? 105000 : 15000);
+      const waiting = !source && ArticleImport.usesService && setTimeout(() => {
+        status.textContent = text('Still loading. The import service can take about a minute to wake up.',
+          'Yükleniyor. Metin alma hizmetinin açılması yaklaşık bir dakika sürebilir.');
+      }, 9000);
       try {
         const result = source ? await ArticleImport.readFile(source) :
           await ArticleImport.load(linkField.value.trim(),pending.signal);
@@ -200,6 +208,7 @@ function library(focus) {
         }
       } finally {
         clearTimeout(timer);
+        clearTimeout(waiting);
         pending = null;
         for (const button of controls) button.disabled = false;
         for (const input of [titleField,linkField,content]) input.readOnly = false;
@@ -354,6 +363,10 @@ function library(focus) {
         const address = node('small',source.hostname + source.pathname,'shelf-source');
         address.dir = 'ltr';
         details.after(address);
+        if (ArticleImport.usesService && item.body.length < 240) {
+          address.after(node('small',text('Import sends this public link to Neon Reader.',
+            'Metni almak için bu bağlantı Neon Reader’a gönderilir.'),'import-privacy'));
+        }
         importButton = articleButton(text('Import full text','Tam metni al'), () => editArticle(item,true));
         importButton.className = item.body ? 'import-text' : 'import-text primary';
         if (item.body.length < 240) actions.append(importButton);

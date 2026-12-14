@@ -120,17 +120,28 @@ function library(focus) {
     return true;
   }
 
-  function editArticle(item) {
+  function editArticle(item, fetchNow = false) {
+    // Reading offsets, notes and study cards belong to the original text.
+    // Keep an existing excerpt as its own entry when importing the full page.
+    const separate = !!item?.body;
     modal.onclose = null;
     modal.innerHTML = `<form id="paste">
-      <h2>${item ? text('Add article text','Makale metni ekle') : text('Save article','Makale kaydet')}</h2>
+      <h2 ${fetchNow ? 'autofocus tabindex="-1"' : ''}>${fetchNow ? text('Import full text','Tam metni al') :
+        item ? text('Add article text','Makale metni ekle') : text('Save article','Makale kaydet')}</h2>
+      ${separate ? `<p class="hint">${text('Your existing text will stay in your library. This saves a separate copy.',
+        'Mevcut metin kitaplığında kalacak. Bu işlem ayrı bir kopya kaydeder.')}</p>` : ''}
       <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120"></label>
       <label class="field">${text('Article link (optional)','Makale bağlantısı (isteğe bağlı)')}<input id="article-url" type="url" maxlength="2048"></label>
-      <label class="field">${text('Article text','Makale metni')}<textarea id="body" rows="6" maxlength="80000"></textarea></label>
-      <small class="hint">${text('A link opens the original site. Paste the text to read offline, resume and highlight.',
-        'Bağlantı orijinal siteyi açar. Çevrimdışı okumak, kaldığın yerden devam etmek ve vurgulamak için metni yapıştır.')}</small>
+      <div class="shelf-actions">
+        <button type="button" id="fetch-text">${text('Import full text','Tam metni al')}</button>
+        <button type="button" id="choose-text">${text('Open file','Dosya aç')}</button>
+        <input type="file" id="text-file" accept=".html,.htm,.txt" hidden>
+      </div>
+      <div id="import-status" role="status"></div>
       <div id="article-feedback" role="alert"></div>
-      <div class="shelf-actions"><button class="primary">${text('Save to library','Kitaplığa kaydet')}</button>
+      <label class="field">${text('Article text','Makale metni')}<textarea id="body" rows="6" maxlength="80000"
+        placeholder="${text('Paste text or review the imported article here','Metni yapıştır veya alınan makaleyi burada incele')}"></textarea></label>
+      <div class="shelf-actions"><button class="primary">${separate ? text('Save a copy','Kopya kaydet') : text('Save to library','Kitaplığa kaydet')}</button>
         <button type="button" id="article-cancel">${text('Cancel','Vazgeç')}</button></div>
     </form>`;
     if (item) {
@@ -138,11 +149,74 @@ function library(focus) {
       $('article-url').value = item.url || '';
       $('body').required = true;
     }
+    const form = $('paste');
+    const titleField = $('title'), linkField = $('article-url'), content = $('body');
+    const status = $('import-status'), feedback = $('article-feedback');
+    const fetchButton = $('fetch-text'), fileButton = $('choose-text'), file = $('text-file');
+    let pending;
+    modal.onclose = () => pending?.abort();
     $('article-cancel').onclick = () => modal.close();
+    status.textContent = text('Use a public HTTPS link, an HTML or TXT file, or paste the text.',
+      'Herkese açık bir HTTPS bağlantısı kullan, HTML veya TXT dosyası aç ya da metni yapıştır.');
+    async function loadText(source) {
+      feedback.textContent = '';
+      if (!source && !ArticleImport.publicLink(linkField.value.trim())) {
+        feedback.textContent = text('Use a public HTTPS link without sign-in details.',
+          'Giriş bilgisi içermeyen, herkese açık bir HTTPS bağlantısı kullan.');
+        return;
+      }
+      if (content.value.trim() && !confirm(text('Replace the draft in the text box?', 'Metin kutusundaki taslak değiştirilsin mi?'))) return;
+      const controls = [fetchButton,fileButton,form.querySelector('.primary')];
+      for (const button of controls) button.disabled = true;
+      for (const input of [titleField,linkField,content]) input.readOnly = true;
+      status.textContent = source ? text('Reading file…','Dosya okunuyor…') :
+        text('Looking for article text…','Makale metni aranıyor…');
+      pending = new AbortController();
+      const timer = setTimeout(() => pending.abort(), ArticleImport.usesService ? 90000 : 15000);
+      try {
+        const result = source ? await ArticleImport.readFile(source) :
+          await ArticleImport.load(linkField.value.trim(),pending.signal);
+        if (!modal.open || !form.isConnected) return;
+        if (result.title && (!titleField.value.trim() || fetchNow)) titleField.value = result.title;
+        if (!titleField.value.trim() && source) titleField.value = source.name.slice(0,120);
+        content.value = result.body;
+        content.scrollTop = 0;
+        status.textContent = count(result.body) + text(' words · Check the beginning and end before saving offline.',
+          ' kelime · Çevrimdışı kaydetmeden önce metnin başını ve sonunu kontrol et.');
+      } catch {
+        status.textContent = '';
+        feedback.textContent = source ? text('Choose a readable HTML or TXT file up to 2 MiB and 80,000 characters.',
+          'En fazla 2 MiB ve 80.000 karakterlik okunabilir bir HTML veya TXT dosyası seç.') :
+          navigator.onLine === false ? text('Offline. Try again when connected, open a file or paste the text.',
+            'Çevrimdışısın. Bağlanınca tekrar dene, bir dosya aç veya metni yapıştır.') :
+          text('Couldn’t retrieve the article. Some sites restrict access. Open the original and paste the text you can read, or choose a saved file.',
+            'Makale alınamadı. Bazı siteler erişimi kısıtlar. Orijinali açıp okuyabildiğin metni yapıştır veya kayıtlı bir dosya seç.');
+        if (!source) {
+          const link = node('a',text('Open original ↗','Orijinali aç ↗'));
+          link.href = ArticleImport.publicLink(linkField.value.trim());
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          feedback.append(' ',link);
+        }
+      } finally {
+        clearTimeout(timer);
+        pending = null;
+        for (const button of controls) button.disabled = false;
+        for (const input of [titleField,linkField,content]) input.readOnly = false;
+      }
+    }
+    fetchButton.onclick = () => loadText();
+    fileButton.onclick = () => file.click();
+    file.onchange = () => {
+      if (file.files.length) loadText(file.files[0]);
+      file.value = '';
+    };
     modal.showModal();
-    $(item ? 'body' : 'title').focus();
-    $('paste').onsubmit = e => {
+    if (fetchNow) loadText();
+    else $(item ? 'body' : 'title').focus();
+    form.onsubmit = e => {
       e.preventDefault();
+      if (fetchButton.disabled) return;
       const title = $('title').value.trim();
       const body = $('body').value.trim();
       const raw = $('article-url').value.trim();
@@ -152,13 +226,18 @@ function library(focus) {
         return;
       }
       const linkOnly = !item && url && !body;
-      if (!title || (!linkOnly && !count(body))) {
+      if (!title || body.length > 80000 || (!linkOnly && !count(body))) {
         $('article-feedback').textContent = item ? text('Add a title and some text.','Başlık ve metin ekle.') :
           text('Enter a title and either a link or some text.', 'Başlık ve bağlantı ya da metin gir.');
         return;
       }
-      const id = item?.id || crypto.randomUUID();
-      if (item) {
+      const id = (separate ? null : item?.id) || crypto.randomUUID();
+      const match = ShareContent.duplicate(savedTexts().filter(a=>a.language === language && a.id !== id),{url,body});
+      if (match) {
+        feedback.textContent = text('Already in your library.','Zaten kitaplığında.');
+        return;
+      }
+      if (item && !separate) {
         if (!revise(item,{title,body,url:url || undefined,position:0,finished:false})) return;
       } else {
         const saved = {id,title,body,language,updated:Date.now(),...(url ? {url} : {})};
@@ -268,7 +347,17 @@ function library(focus) {
       actions.append(button);
     }
     const url = NeonAccount.articleURL(item.url);
+    let importButton;
     if (url) {
+      if (ArticleImport.publicLink(url)) {
+        const source = new URL(url);
+        const address = node('small',source.hostname + source.pathname,'shelf-source');
+        address.dir = 'ltr';
+        details.after(address);
+        importButton = articleButton(text('Import full text','Tam metni al'), () => editArticle(item,true));
+        importButton.className = item.body ? 'import-text' : 'import-text primary';
+        if (item.body.length < 240) actions.append(importButton);
+      }
       const link = node('a',text('Open original ↗','Orijinali aç ↗'));
       link.href = url;
       link.target = '_blank';
@@ -283,6 +372,7 @@ function library(focus) {
     const more = node('details',null,'shelf-more');
     more.append(node('summary',text('Manage','Yönet')));
     const controls = node('div',null,'shelf-actions');
+    if (importButton && !importButton.parentNode) controls.append(importButton);
     controls.append(idea(item));
     controls.append(articleButton(item.finished ? text('Mark unread','Okunmadı olarak işaretle') :
       text('Mark finished','Bitirildi olarak işaretle'), () => revise(item,{finished:!item.finished,position:0})));
@@ -326,8 +416,8 @@ function library(focus) {
     }
     if (!results.length) {
       const message = articles.length ? text('No matching articles. Try a different filter.', 'Eşleşen makale yok. Başka bir filtre dene.') :
-        text('Save a link for later or paste a text to read and highlight offline.',
-          'Sonra okumak için bağlantı kaydet veya çevrimdışı okuyup vurgulamak için metin yapıştır.');
+        text('Save a link, import an article or paste text to read and highlight offline.',
+          'Çevrimdışı okuyup vurgulamak için bağlantı kaydet, makale al veya metin yapıştır.');
       shelf.append(node('p',message,'hint'));
     }
     if (focusedId) {

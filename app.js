@@ -226,31 +226,41 @@ window.addEventListener('pageshow', e => {
   navigate(view,false);
 });
 
-
-function captureSharedArticle(p, lang) {
-  const raw = (p.get('share_text') || '').trim();
-  const url = NeonAccount.articleURL(p.get('share_url') || '') ||
-    (raw.match(/https?:\/\/[^\s<>]+/gi)||[]).map(s=>NeonAccount.articleURL(s)).find(Boolean);
-  const body = (url && NeonAccount.articleURL(raw) === url ? '' : raw).slice(0,80000);
-  if (!url && !count(body)) return null;
-  const title = (p.get('share_title')?.trim() || (url || body)).slice(0,120);
-  return {title,body,language:lang,...(url?{url}:{})};
-}
+// GET shares can also be ordinary links to this page. Keep the initial save
+// local and wait for a deliberate tap before contacting any publisher.
 function receiveSharedArticle() {
-  const p = new URLSearchParams(location.search);
-  if (!['share_title','share_text','share_url'].some(k=>p.has(k))) return;
-  const item = captureSharedArticle(p,language);
-  if (!item) return;
-  const articles = savedTexts();
-  const existing = articles.find(a=>a.language===language && (item.url ? a.url===item.url && (!item.body || a.body===item.body) : a.body===item.body));
-  if (!existing && !save(libraryKey,[{...item,id:crypto.randomUUID(),updated:Date.now()},...articles])) return;
   const clean = new URL(location.href);
-  for (const k of ['share_title','share_text','share_url']) clean.searchParams.delete(k);
+  const fields = ['title','text','url'];
+  if (!fields.some(k=>clean.searchParams.has('share_'+k))) return;
+  const payload = {};
+  for (const field of fields) {
+    payload[field] = clean.searchParams.get('share_'+field);
+    clean.searchParams.delete('share_'+field);
+  }
   history.replaceState(null,'',clean);
-  navigate('library',false);
+  const {title,body,url,warning} = ShareContent.prepare(payload);
   const notice = document.createElement('p');
+  notice.className = 'share-notice';
   notice.setAttribute('role','status');
-  notice.textContent = existing ? text('Already in your library.','Zaten kitaplığında.') : text('Shared article saved to your library.','Paylaşılan makale kitaplığına kaydedildi.');
-  panel.prepend(notice);
+  if (!title || (!url && !count(body)) || body.length > 80000 ||
+      (warning && /https?:\/\/[^\s/]+@/i.test(body))) {
+    navigate('library',false);
+    notice.textContent = text('Could not save this share. Use a public link or paste up to 80,000 characters.',
+      'Paylaşım kaydedilemedi. Herkese açık bir bağlantı kullan veya en fazla 80.000 karakter yapıştır.');
+  } else {
+    const articles = savedTexts();
+    const item = {title,body,language,...(url ? {url} : {})};
+    const existing = ShareContent.duplicate(articles.filter(a=>a.language === language),item);
+    const id = existing?.id || crypto.randomUUID();
+    if (!existing && !save(libraryKey,[{...item,id,updated:Date.now()},...articles])) return;
+    navigate('library',false);
+    const row = $('article-'+id);
+    if (row) $('shelf').prepend(row);
+    notice.textContent = existing ? text('Already in your library.','Zaten kitaplığında.') :
+      body ? text('Shared text saved on this device.','Paylaşılan metin bu cihaza kaydedildi.') :
+      ArticleImport.publicLink(url) ? text('Link saved. Tap “Import full text” to read offline.','Bağlantı kaydedildi. Çevrimdışı okumak için “Tam metni al”a dokun.') :
+        text('Link saved. Use “Add text” to read offline.','Bağlantı kaydedildi. Çevrimdışı okumak için “Metin ekle”yi kullan.');
+  }
+  panel.querySelector('.shelf-top').after(notice);
 }
 receiveSharedArticle();

@@ -1,0 +1,17 @@
+{
+  "name": "neon-reader-importer",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs ../tests/article-extract.test.js"
+  },
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "ipaddr.js": "2.5.0",
+    "jsdom": "31.3.0"
+  }
+}

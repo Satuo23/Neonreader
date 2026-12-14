@@ -5,7 +5,7 @@ A bilingual speed reading game with 22 English and 17 original Turkish passages 
 ## Learning from articles
 
 - **Today** suggests a reading, resumes the latest unfinished article or brings up due reviews. Estimated minutes use up to five recent perfect Classic runs in the active language, with 200 WPM as the fallback. Quiz accuracy covers the current day and six preceding calendar days.
-- **Library** saves links and pasted articles separately per language. Links open at the original publisher. Add text for offline reading. Search article text and notes, star favourites, filter by reading status, and resume unfinished text. Selecting **Finish reading** after resuming measures the remaining words and time only.
+- **Library** saves links, imports and pasted articles separately per language. Search article text and notes, star favourites, filter by reading status, and resume unfinished text. Selecting **Finish reading** after resuming measures the remaining words and time only.
 - In **Classic** mode, select a phrase or tap a section. Choose **Highlight**, **Bookmark** or **Idea card**. Use **Library → Highlights** to attach a note. Flow and Pulse keep a position in the text, and **Start over** returns to the beginning.
 - **Idea cards** are available after any reading and from saved passages or highlights. Choose recognition, comprehension, inference, application or critical thinking, then answer in your own words. All 39 built-in readings have five individual writing prompts. Personal articles use editable templates. These are open questions that you rate yourself. The original two-question quiz keeps its separate score.
 - **Study article** opens from the Library or a personal reading report. Add your own comprehension questions and key insights, then retrieve the answer before revealing it. This ungraded practice does not affect reading XP, quiz scores or scheduled reviews.
@@ -15,6 +15,18 @@ A bilingual speed reading game with 22 English and 17 original Turkish passages 
 - **Cards** lets you select a language and card type independently of the interface. The first idea review is due in 24 hours. Try to answer before revealing the card. The optional recall draft is temporary. Subsequent reviews use the existing Again, Hard and Good schedule. **Progress** counts delayed self-ratings only after a gap of 24 hours or more since creation or the last review.
 
 [Preview the knowledge galaxy with sample data](docs/Neon-Reader-Galaxy.png)
+
+## Importing articles
+
+1. In Android Chrome, install Neon Reader and share a public article to it. The library saves the link or selection immediately, even offline after installation. For a link you already saved, open **Library**. For a new URL, choose **Save article** and paste the address.
+2. Tap **Import full text**. For longer saved excerpts this action is under **Manage**. Only this action requests the page. The preview includes the title, an author line when detected, headings and paragraphs as plain text.
+3. Check both ends of the article and edit the preview. Choose **Save to library**, then **Read here**. This upgrades a link in place, retaining its ID and favourite status. If there was already text, **Save a copy** leaves the original and its notes, bookmarks and study links intact.
+
+Some publishers restrict cross-origin browser requests, require scripts or a subscription, or only serve an excerpt. The importer cannot guarantee a complete article. Use **Open original** and paste text you have permission to save, or use **Open file** for a local UTF-8 HTML or TXT file. Files work offline and stay on the device. The page or file limit is 2 MiB and the saved text limit is 80,000 characters. Automatic extraction skips very short pages and known access notices.
+
+Use public links only. Android's existing GET share target puts the shared fields in the initial URL. The worker normally handles this locally, but without an active worker the site host can receive the query. The app removes share fields from browser history. Import requests omit cookies, credentials, fragments and common tracking parameters. The original link remains in the library and in exported backups.
+
+The static site can read publishers that allow direct browser access. The [optional Node importer](importer/README.md) supports additional public sites. The browser copy of Mozilla Readability 0.6.0 is vendored unmodified from the locked npm package under [Apache 2.0](vendor/readability/Apache-2.0.txt).
 
 ## Practice
 
@@ -49,6 +61,7 @@ In **Library → Account & sync**, the single-article command copies only that a
 
 Run the following from the repository root. The tests use isolated local data. No live sign-in, email delivery or hosted database is needed.
 
-- Run `node --test tests/*.test.js` for the JavaScript tests.
+- With Node 24.15 or later in the 24.x series, run `npm ci --prefix importer --ignore-scripts`, then `node --test tests/*.test.js importer/test/*.test.mjs`. This also checks that the offline Readability asset matches the pinned package.
+- Run `python tests/import_browser.py` for simulated mobile shares with mocked publisher and importer responses, offline file import, duplicate detection and backup checks. This does not exercise the Android system share sheet.
 - Run `python tests/backup_browser.py` and `python tests/study_browser.py` with Python Playwright and Chromium available. Set `CHROMIUM_PATH` to the executable if needed. The tests cover offline use, bilingual quizzes, backup transfers, article-specific questions and insights, prompt privacy, delayed recall and a mocked two-device account flow.
 - Run the optional [PostgreSQL policy test](tests/db-isolation.cjs) with PGlite as described at the top of that file. It applies the real migration to an isolated database with test identities.

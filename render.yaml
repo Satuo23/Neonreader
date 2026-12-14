@@ -1,0 +1,15 @@
+# Optional separate service. Leaves the existing static PWA and its origin intact.
+services:
+  - type: web
+    name: neonreader-import
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --prefix importer --omit=dev --ignore-scripts
+    startCommand: node importer/server.mjs
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - importer/**
+        - article-extract.js
+        - render.yaml

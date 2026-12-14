@@ -79,3 +79,26 @@
   #shelf > :only-child { grid-column:1/-1 }
   .shelf-tools select { flex:0 1 15rem }
 }
+
+.share-notice {
+  color:var(--cyan);
+  padding:.65rem .9rem;
+  margin:.75rem 0;
+  border-inline-start:3px solid var(--cyan);
+  background:color-mix(in srgb,var(--cyan) 6%,var(--surface));
+  font-size:.94rem;
+}
+#paste { grid-template-columns:minmax(0,1fr) }
+#paste #body { font:1rem/1.5 system-ui,sans-serif; min-height:8rem }
+#paste [hidden], #import-status:empty { display:none }
+#import-status, #article-feedback { font-size:.9rem; line-height:1.45 }
+#import-status { color:var(--muted) }
+#article-feedback a { color:var(--cyan) }
+.shelf-source {
+  display:block;
+  margin-top:.4rem;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.shelf-head h3 { overflow-wrap:anywhere }

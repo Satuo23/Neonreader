@@ -41,12 +41,49 @@ can remind us of a whole conversation. The best clue was the question itself.</p
 class ImportHandler(QuietHandler):
     # Supply both configurations to the actual service worker, without changing the checkout.
     def do_GET(self):
-        if urlparse(self.path).path != '/article-import.js':
+        path = urlparse(self.path).path
+        if path == '/sw.js' and self.server.previous:
+            worker = (ROOT / 'sw.js').read_text()
+            script = re.sub(r'const cacheName = [^;]+;', "const cacheName = 'neon-reader-v3.2-share';", worker).encode()
+        elif path == '/article-import.js':
+            script = self.server.config
+        else:
             return super().do_GET()
         self.send_response(200)
         self.send_header('Content-Type', 'text/javascript')
         self.end_headers()
-        self.wfile.write(self.server.config)
+        self.wfile.write(script)
+
+
+def check_update(browser, server, source):
+    """Upgrade a cached shell with another reader window still open."""
+    base = f'http://127.0.0.1:{server.server_port}/'
+    context = browser.new_context()
+    server.previous = True
+    server.config = re.sub(r'const endpoint = [^;]+;', "const endpoint = '';", source).encode()
+    reading = context.new_page()
+    reading.goto(base + 'index.html?share_url=' + PUBLISHER + '/p/example')
+    reading.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'")
+    original = reading.evaluate('savedTexts()')
+    assert original and not reading.evaluate('ArticleImport.usesService')
+    reading.click('[data-view=train]')
+    reading.click('#start')
+    passage = reading.locator('#passage').text_content()
+    server.previous = False
+    server.config = re.sub(r'const endpoint = [^;]+;', f"const endpoint = '{SERVICE}';", source).encode()
+    reading.evaluate("""async () => {
+        const reg = await navigator.serviceWorker.ready;
+        navigator.serviceWorker.addEventListener('controllerchange', () => window.changed = true, {once:true});
+        await reg.update();
+    }""")
+    reading.wait_for_function("window.changed && navigator.serviceWorker.controller?.state === 'activated'", timeout=8000)
+    assert reading.locator('#passage').text_content() == passage
+    assert 'neon-reader-v3.2-share' not in reading.evaluate('caches.keys()')
+    context.set_offline(True)
+    second = context.new_page()
+    second.goto(base)
+    assert second.evaluate('ArticleImport.usesService') and second.evaluate('savedTexts()') == original
+    context.close()
 
 
 def check_shares(browser, base, endpoint):
@@ -172,6 +209,8 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or which('chromium'))
         source = (ROOT / 'article-import.js').read_text()
+        check_update(browser, server, source)
+        print('PASS simulated update with an open reading and offline relaunch')
         for endpoint in ('', SERVICE):
             script, changes = re.subn(r'const endpoint = [^;]+;', f'const endpoint = "{endpoint}";', source)
             assert changes == 1

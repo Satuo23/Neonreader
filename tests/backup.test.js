@@ -138,20 +138,30 @@ test('offline precache includes the cards page and every script it needs for tra
   const {runInNewContext} = require('node:vm');
   const root = resolve(__dirname, '..');
   const handlers = {};
-  let cached;
+  let cached, activated = false, failDownload = false;
   const base = 'https://example.test/neon/';
   runInNewContext(readFileSync(resolve(root, 'sw.js'), 'utf8'), {
-    URL, Request, self:{registration:{scope:base}, addEventListener:(name, fn) => handlers[name] = fn},
-    caches:{open:async () => ({addAll:requests => { cached = requests.map(r => r.url); }})}
+    URL, Request, self:{registration:{scope:base}, addEventListener:(name, fn) => handlers[name] = fn,
+      skipWaiting:()=>{ assert.ok(cached); activated = true; }},
+    caches:{open:async () => ({addAll:async requests => {
+      if (failDownload) throw Error('offline');
+      cached = requests.map(r => r.url);
+    }})}
   });
   let installed;
   handlers.install({waitUntil:promise => installed = promise});
-  return installed.then(() => {
+  return installed.then(async () => {
+    assert.equal(activated,true);
     const cards = readFileSync(resolve(root, 'cards/index.html'), 'utf8');
     assert.ok(cached.includes(base + 'cards/index.html'));
     for (const [, src] of cards.matchAll(/<script defer src="([^"]+)"/g)) {
       assert.ok(cached.includes(base + 'cards/' + src), src + ' must be available offline');
     }
     assert.ok(cached.includes(base + 'install.js'));
+    activated = false;
+    failDownload = true;
+    handlers.install({waitUntil:promise => installed = promise});
+    await assert.rejects(installed,/offline/);
+    assert.equal(activated,false);
   });
 });

@@ -1,4 +1,4 @@
-const cacheName = 'neon-reader-v3.3-import';
+const cacheName = 'neon-reader-v3.3.1-import';
 const assets = [
   'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
   'share-content.js','vendor/readability/Readability.js','article-extract.js','article-import.js',
@@ -10,7 +10,13 @@ const assets = [
 const local = path => new URL(path,self.registration.scope).href;
 const urls = new Set(assets.map(local));
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(path=>new Request(local(path), {cache:'reload'})))));
+  event.waitUntil((async()=>{
+    const cache = await caches.open(cacheName);
+    await cache.addAll(assets.map(path=>new Request(local(path), {cache:'reload'})));
+    // A background reader tab can stay open for days. Only take over after
+    // the entire shell is ready. Never reload a reading session or draft.
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{

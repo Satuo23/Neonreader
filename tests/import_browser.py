@@ -90,7 +90,8 @@ def check_shares(browser, base, endpoint):
     target = json.loads((ROOT / 'manifest.webmanifest').read_text())['share_target']
     assert target['method'] == 'GET'
     device = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
-    requests, errors = [], []
+    requests, errors, stalled = [], [], []
+    failure = None
 
     def intercept(route):
         req = route.request
@@ -105,6 +106,15 @@ def check_shares(browser, base, endpoint):
         assert not {'cookie', 'authorization', 'referer'} & req.all_headers().keys()
         if service:
             assert req.method == 'POST' and set(req.post_data_json) == {'url'}
+            if failure == 'stall':
+                stalled.append(route)
+                return
+            if failure == 'network':
+                return route.abort('connectionfailed')
+            if isinstance(failure, int):
+                return route.fulfill(status=failure, headers=headers, body='')
+            if failure == 'bad-json':
+                return route.fulfill(status=200, headers=headers, content_type='application/json', body='{')
             ok = req.post_data_json['url'] == PUBLISHER + '/p/example'
             return route.fulfill(status=200 if ok else 422, headers=headers, json=article if ok else {})
         if endpoint or not req.url.startswith(PUBLISHER + '/p/'):
@@ -200,6 +210,111 @@ def check_shares(browser, base, endpoint):
     page.click('#paste .primary')
     expect(row.get_by_role('button', name='Burada oku')).to_be_visible()
     assert len(requests) == 3 and not errors, (requests, errors)
+    if endpoint:
+        feedback = page.locator('#article-feedback')
+        status = page.locator('#import-status')
+        retry = page.locator('#retry-import')
+        stop = page.locator('#stop-import')
+        draft = 'Bu taslak yerinde kalmalı.'
+        saved_before = page.evaluate('savedTexts()')
+        page.click('#save-article')
+        page.fill('#article-url', LINK)
+        page.fill('#title', 'Taslak')
+        page.fill('#body', draft)
+        page.on('dialog', lambda dialog: dialog.accept())
+
+        def preserved():
+            expect(page.locator('#body')).to_have_value(draft)
+            expect(page.locator('#title')).to_have_value('Taslak')
+            expect(page.locator('#article-url')).to_have_value(LINK)
+            assert page.evaluate('savedTexts()') == saved_before
+
+        def request_import():
+            (retry if retry.is_visible() else page.locator('#fetch-text')).click()
+
+        for failure, message, can_retry in [
+            (429, 'şu anda yoğun', True),
+            (422, 'okunabilir metin alınamadı', False),
+            (503, 'geçici olarak ulaşılamıyor', True),
+            ('network', 'bağlanılamadı', True),
+            ('bad-json', 'okunamayan bir yanıt', True),
+        ]:
+            request_import()
+            expect(feedback).to_contain_text(message)
+            expect(feedback.get_by_role('link')).to_have_attribute('href', PUBLISHER + '/p/example')
+            if can_retry:
+                expect(retry).to_be_visible()
+            else:
+                expect(retry).to_be_hidden()
+            expect(stop).to_be_hidden()
+            preserved()
+
+        device.set_offline(True)
+        request_count = len(requests)
+        request_import()
+        expect(feedback).to_contain_text('Çevrimdışısın')
+        expect(retry).to_be_visible()
+        assert len(requests) == request_count
+        preserved()
+        device.set_offline(False)
+
+        failure = 'stall'
+        page.clock.install()
+        with page.expect_request(lambda req: req.url == endpoint and req.method == 'POST'):
+            retry.click()
+        expect(status).to_have_text('Makale metni aranıyor…')
+        expect(stop).to_be_visible()
+        expect(page.locator('#paste .primary')).to_be_disabled()
+        page.clock.fast_forward(9100)
+        expect(status).to_contain_text('yaklaşık bir dakika')
+        stop.click()
+        expect(status).to_contain_text('iptal edildi')
+        expect(retry).to_be_focused()
+        preserved()
+
+        with page.expect_request(lambda req: req.url == endpoint and req.method == 'POST'):
+            retry.click()
+        page.clock.fast_forward(105100)
+        expect(feedback).to_contain_text('çok uzun sürdü')
+        expect(retry).to_be_visible()
+        preserved()
+
+        failure = None
+        retry.click()
+        expect(page.locator('#body')).to_have_value(body)
+        # Aborted responses cannot overwrite a later successful preview.
+        for route in stalled:
+            route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'},
+                          json={**article, 'body': 'Late response. ' * 40})
+        stalled.clear()
+        expect(status).to_contain_text('kaydetmeden önce')
+        expect(page.locator('#body')).to_have_value(body)
+        assert page.evaluate('savedTexts()') == saved_before
+        assert not errors, errors
+        page.click('#article-cancel')
+
+        # Exercise the English capacity copy on a separate dialog session.
+        page.select_option('#language', 'en')
+        page.click('#save-article')
+        page.fill('#article-url', LINK)
+        failure = 429
+        page.click('#fetch-text')
+        expect(feedback).to_contain_text('at capacity')
+        expect(retry).to_have_text('Retry import')
+        failure = 'stall'
+        with page.expect_request(lambda req: req.url == endpoint and req.method == 'POST'):
+            retry.click()
+        page.click('#article-cancel')
+        expect(page.locator('#dialog')).not_to_be_visible()
+        page.click('#save-article')
+        expect(feedback).to_have_text('')
+        expect(page.locator('#body')).to_have_value('')
+        assert page.evaluate('savedTexts()') == saved_before
+        assert not errors, errors
+        assert len(stalled) == 1
+        stalled.pop().abort()
+
+    device.unroute_all(behavior='wait')
     device.close()
 
 
@@ -217,7 +332,7 @@ def main():
             server.config = script.encode()
             check_shares(browser, f'http://127.0.0.1:{server.server_port}/', endpoint)
             print('PASS simulated mobile shares, preview, blocked publisher, offline HTML and backup',
-                  '(mock service)' if endpoint else '(mock publisher)')
+                  '(mock service, including failure recovery)' if endpoint else '(mock publisher)')
         browser.close()
         server.shutdown()
 

@@ -184,6 +184,8 @@ function library(focus) {
           <input id="article-url" type="url" maxlength="2048" placeholder="https://" dir="ltr"></label>
         <div class="shelf-actions">
           <button type="button" id="fetch-text">${glyph('download',17)} ${text('Import full text','Tam metni al')}</button>
+          <button type="button" id="stop-import" hidden>${text('Cancel import','Metin almayı iptal et')}</button>
+          <button type="button" id="retry-import" hidden>${text('Retry import','Yeniden dene')}</button>
           <button type="button" id="choose-text">${glyph('file',17)} ${text('Open file','Dosya aç')}</button>
           <input type="file" id="text-file" accept=".html,.htm,.txt" hidden>
         </div>
@@ -205,70 +207,133 @@ function library(focus) {
     const titleField = $('title'), linkField = $('article-url'), content = $('body');
     const status = $('import-status'), feedback = $('article-feedback');
     const fetchButton = $('fetch-text'), fileButton = $('choose-text'), file = $('text-file');
+    const stopButton = $('stop-import'), retryButton = $('retry-import');
+    const privacy = ArticleImport.usesService ?
+      text('Import sends the public link to Neon Reader. Files and pasted text stay on this device.',
+        'Metni almak için herkese açık bağlantı Neon Reader’a gönderilir. Dosyalar ve yapıştırılan metin bu cihazda kalır.') :
+      text('Use a public HTTPS link, an HTML or TXT file, or paste the text.',
+        'Herkese açık bir HTTPS bağlantısı kullan, HTML veya TXT dosyası aç ya da metni yapıştır.');
+    const failures = {
+      busy: ['The import service is at capacity. Wait a minute, then retry.',
+        'Metin alma hizmeti şu anda yoğun. Bir dakika bekleyip yeniden dene.'],
+      publisherBusy: ['The publisher is limiting requests. Wait a minute, then retry.',
+        'Yayıncı istekleri sınırlıyor. Bir dakika bekleyip yeniden dene.'],
+      unavailable: ['No readable public text was available. Open the original, paste text you can access, or choose a saved file.',
+        'Herkese açık, okunabilir metin alınamadı. Orijinali aç, erişebildiğin metni yapıştır veya kayıtlı bir dosya seç.'],
+      temporary: ['The server is temporarily unavailable. Try again shortly.',
+        'Sunucuya geçici olarak ulaşılamıyor. Biraz sonra yeniden dene.'],
+      connection: ['Couldn’t connect to the import source. Check your connection, then try again.',
+        'Metin kaynağına bağlanılamadı. Bağlantını kontrol edip yeniden dene.'],
+      offline: ['You’re offline. Reconnect to retry, open a file, or paste the text.',
+        'Çevrimdışısın. Yeniden denemek için bağlan, bir dosya aç veya metni yapıştır.'],
+      timeout: ['The import took too long. Try again or open the original.',
+        'Metni almak çok uzun sürdü. Yeniden dene veya orijinali aç.'],
+      response: ['The import service returned an unreadable response. Try again or open the original.',
+        'Metin alma hizmeti okunamayan bir yanıt verdi. Yeniden dene veya orijinali aç.'],
+      service: ['The import service couldn’t accept this request. Open the original, paste the text, or choose a file.',
+        'Metin alma hizmeti isteği kabul edemedi. Orijinali aç, metni yapıştır veya bir dosya seç.']
+    };
     let pending;
-    modal.onclose = () => pending?.abort();
-    $('article-cancel').onclick = () => modal.close();
-    status.textContent = text('Use a public HTTPS link, an HTML or TXT file, or paste the text.',
-      'Herkese açık bir HTTPS bağlantısı kullan, HTML veya TXT dosyası aç ya da metni yapıştır.');
-    if (ArticleImport.usesService) {
-      status.textContent = text('Import sends the public link to Neon Reader. Files and pasted text stay on this device.',
-        'Metni almak için herkese açık bağlantı Neon Reader’a gönderilir. Dosyalar ve yapıştırılan metin bu cihazda kalır.');
+    const active = () => modal.open && form.isConnected;
+    function offerRetry(show) {
+      retryButton.hidden = !show;
+      fetchButton.hidden = show;
     }
-    async function loadText(source) {
+    const stop = reason => pending?.abort(reason);
+    modal.onclose = () => stop('closed');
+    form.onkeydown = e => {
+      if (e.key !== 'Escape' || !pending || stopButton.hidden) return;
+      e.preventDefault();
+      stop('cancelled');
+    };
+    $('article-cancel').onclick = () => { stop('closed'); modal.close(); };
+    stopButton.onclick = () => stop('cancelled');
+    status.textContent = privacy;
+    linkField.oninput = () => {
+      offerRetry(false);
       feedback.textContent = '';
-      if (!source && !ArticleImport.publicLink(linkField.value.trim())) {
+      status.textContent = privacy;
+    };
+
+    async function loadText(source) {
+      if (pending) return;
+      feedback.textContent = '';
+      const raw = linkField.value.trim();
+      const url = !source && ArticleImport.publicLink(raw);
+      if (!source && !url) {
+        offerRetry(false);
         feedback.textContent = text('Use a public HTTPS link without sign-in details.',
           'Giriş bilgisi içermeyen, herkese açık bir HTTPS bağlantısı kullan.');
         return;
       }
-      if (content.value.trim() && !confirm(text('Replace the draft in the text box?', 'Metin kutusundaki taslak değiştirilsin mi?'))) return;
+      const offline = !source && navigator.onLine === false;
+      if (!offline && content.value.trim() && !confirm(text('Replace the draft in the text box?', 'Metin kutusundaki taslak değiştirilsin mi?'))) return;
       const controls = [fetchButton,fileButton,form.querySelector('.primary')];
+      const restoreFocus = [fetchButton,retryButton].includes(document.activeElement);
+      offerRetry(false);
+      stopButton.hidden = !!source || offline;
+      if (restoreFocus && !stopButton.hidden) stopButton.focus();
+      form.dataset.importing = '';
       for (const button of controls) button.disabled = true;
-      form.setAttribute('aria-busy','true');
       for (const input of [titleField,linkField,content]) input.readOnly = true;
       status.textContent = source ? text('Reading file…','Dosya okunuyor…') :
         text('Looking for article text…','Makale metni aranıyor…');
-      pending = new AbortController();
-      const timer = setTimeout(() => pending.abort(), ArticleImport.usesService ? 105000 : 15000);
-      const waiting = !source && ArticleImport.usesService && setTimeout(() => {
+      const controller = pending = new AbortController();
+      const timer = !source && !offline && setTimeout(() => controller.abort('timeout'),
+        ArticleImport.usesService ? 105000 : 15000);
+      const waiting = !source && !offline && ArticleImport.usesService && setTimeout(() => {
+        if (!active() || controller.signal.aborted) return;
         status.textContent = text('Still loading. The import service can take about a minute to wake up.',
           'Yükleniyor. Metin alma hizmetinin açılması yaklaşık bir dakika sürebilir.');
       }, 9000);
       try {
-        const result = source ? await ArticleImport.readFile(source) :
-          await ArticleImport.load(linkField.value.trim(),pending.signal);
-        if (!modal.open || !form.isConnected) return;
+        if (offline) throw Error();
+        const result = source ? await ArticleImport.readFile(source) : await ArticleImport.load(raw,controller.signal);
+        if (!active()) return;
+        if (controller.signal.aborted) throw Error();
         if (result.title && (!titleField.value.trim() || fetchNow)) titleField.value = result.title;
         if (!titleField.value.trim() && source) titleField.value = source.name.slice(0,120);
         content.value = result.body;
         content.scrollTop = 0;
         status.textContent = count(result.body) + text(' words · Check the beginning and end before saving offline.',
           ' kelime · Çevrimdışı kaydetmeden önce metnin başını ve sonunu kontrol et.');
-      } catch {
-        status.textContent = '';
-        feedback.textContent = source ? text('Choose a readable HTML or TXT file up to 2 MiB and 80,000 characters.',
-          'En fazla 2 MiB ve 80.000 karakterlik okunabilir bir HTML veya TXT dosyası seç.') :
-          navigator.onLine === false ? text('Offline. Try again when connected, open a file or paste the text.',
-            'Çevrimdışısın. Bağlanınca tekrar dene, bir dosya aç veya metni yapıştır.') :
-          text('Couldn’t retrieve the article. Some sites restrict access. Open the original and paste the text you can read, or choose a saved file.',
-            'Makale alınamadı. Bazı siteler erişimi kısıtlar. Orijinali açıp okuyabildiğin metni yapıştır veya kayıtlı bir dosya seç.');
-        if (!source) {
-          const link = node('a',text('Open original ↗','Orijinali aç ↗'));
-          link.href = ArticleImport.publicLink(linkField.value.trim());
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          feedback.append(' ',link);
+      } catch (error) {
+        if (!active() || controller.signal.reason === 'closed') return;
+        if (controller.signal.reason === 'cancelled') {
+          status.textContent = text('Import cancelled. The form was left unchanged.',
+            'Metin alma iptal edildi. Formda değişiklik yapılmadı.');
+          offerRetry(true);
+          return;
         }
+        status.textContent = '';
+        if (source) {
+          feedback.textContent = text('Choose a readable HTML or TXT file up to 2 MiB and 80,000 characters.',
+            'En fazla 2 MiB ve 80.000 karakterlik okunabilir bir HTML veya TXT dosyası seç.');
+          return;
+        }
+        const code = controller.signal.reason === 'timeout' ? 'timeout' :
+          offline || (error?.code === 'connection' && navigator.onLine === false) ? 'offline' :
+          error?.code || 'response';
+        feedback.textContent = text(...(failures[code] || failures.service));
+        offerRetry(['busy','publisherBusy','temporary','connection','offline','timeout','response'].includes(code));
+        const link = node('a',text('Open original ↗','Orijinali aç ↗'));
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        feedback.append(' ',link);
       } finally {
         clearTimeout(timer);
         clearTimeout(waiting);
         pending = null;
-        form.removeAttribute('aria-busy');
+        const returnFocus = document.activeElement === stopButton;
+        stopButton.hidden = true;
+        delete form.dataset.importing;
         for (const button of controls) button.disabled = false;
         for (const input of [titleField,linkField,content]) input.readOnly = false;
+        if (active() && returnFocus) (retryButton.hidden ? fetchButton : retryButton).focus();
       }
     }
-    fetchButton.onclick = () => loadText();
+    fetchButton.onclick = retryButton.onclick = () => loadText();
     fileButton.onclick = () => file.click();
     file.onchange = () => {
       if (file.files.length) loadText(file.files[0]);

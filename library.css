@@ -147,7 +147,7 @@
 #paste-heading { margin:0 0 .2rem; font-size:1.55rem; outline:0 }
 .paste-source { display:grid; gap:.7rem; padding-bottom:1rem; border-bottom:1px solid var(--line) }
 .paste-source button { flex:auto }
-#fetch-text {
+:is(#fetch-text, #retry-import) {
   color:var(--cyan);
   border-color:color-mix(in srgb,var(--cyan) 32%,var(--line));
   background:color-mix(in srgb,var(--cyan) 7%,var(--surface));
@@ -158,7 +158,7 @@
 #paste [hidden], #import-status:empty, #article-feedback:empty { display:none }
 #import-status, #article-feedback { font-size:.84rem; line-height:1.5 }
 #import-status { color:var(--muted) }
-#paste[aria-busy=true] #import-status, #article-feedback a { color:var(--cyan) }
+#paste[data-importing] #import-status, #article-feedback a { color:var(--cyan) }
 #article-feedback { color:var(--pink) }
 .paste-submit { justify-content:flex-end }
 .paste-submit .primary { flex:1 }

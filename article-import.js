@@ -70,20 +70,47 @@ const ArticleImport = (() => {
     } finally { await reader.cancel(); }
   }
 
+  class ImportError extends Error {
+    constructor(code, status) {
+      super(code);
+      this.code = code;
+      this.status = status;
+    }
+  }
+
   async function load(value, signal) {
     const url = publicLink(value);
-    if (!url) throw Error();
+    if (!url) throw new ImportError('invalid');
     const options = {mode:'cors', credentials:'omit', referrerPolicy:'no-referrer',
       redirect:'error', cache:'no-store', signal};
-    if (endpoint) {
-      const response = await fetch(endpoint, {...options, method:'POST',
-        headers:{'Content-Type':'application/json'}, body:JSON.stringify({url})});
-      const data = await readResponse(response,/^application\/json\s*(;|$)/i);
-      return preview(JSON.parse(data));
+    let response;
+    try {
+      response = endpoint ? await fetch(endpoint, {...options, method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({url})}) :
+        await fetch(url,options);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ImportError('connection');
     }
-    const response = await fetch(url,options);
-    const html = await readResponse(response,/^(text\/html|application\/xhtml\+xml)\s*(;|$)/i);
-    return parseHTML(html);
+    if (response.status !== 200) {
+      // Error responses can have empty bodies. Never surface remote error text.
+      response.body?.cancel().catch(() => {});
+      const status = response.status;
+      const code = status === 429 ? (endpoint ? 'busy' : 'publisherBusy') :
+        status >= 500 ? 'temporary' : endpoint && status !== 422 ? 'service' : 'unavailable';
+      throw new ImportError(code,status);
+    }
+    try {
+      if (endpoint) {
+        const data = await readResponse(response,/^application\/json\s*(;|$)/i);
+        return preview(JSON.parse(data));
+      }
+      const html = await readResponse(response,/^(text\/html|application\/xhtml\+xml)\s*(;|$)/i);
+      return parseHTML(html);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ImportError(endpoint ? 'response' : 'unavailable');
+    }
   }
 
   return {load, publicLink, readFile, usesService:!!endpoint};

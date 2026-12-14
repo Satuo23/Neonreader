@@ -1,4 +1,4 @@
-const cacheName = 'neon-reader-v4.0-starlight';
+const cacheName = 'neon-reader-v4.0.1-import-recovery';
 const assets = [
   'starlight.webp','dashboard.css','cards/interface.js','cards/interface.css','cards/assets/latin.woff2','cards/assets/latin-ext.woff2',
   'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',

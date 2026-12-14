@@ -1,4 +1,4 @@
-const cacheName = 'neon-reader-v3.1';
+const cacheName = 'neon-reader-v3.2-share';
 const assets = [
   'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
   'library.js','library.css','cloud-sync.js','cloud-sync.css','study.js','article-study.js','study.css','annotations.js',

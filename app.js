@@ -225,3 +225,32 @@ window.addEventListener('pageshow', e => {
   }
   navigate(view,false);
 });
+
+
+function captureSharedArticle(p, lang) {
+  const raw = (p.get('share_text') || '').trim();
+  const url = NeonAccount.articleURL(p.get('share_url') || '') ||
+    (raw.match(/https?:\/\/[^\s<>]+/gi)||[]).map(s=>NeonAccount.articleURL(s)).find(Boolean);
+  const body = (url && NeonAccount.articleURL(raw) === url ? '' : raw).slice(0,80000);
+  if (!url && !count(body)) return null;
+  const title = (p.get('share_title')?.trim() || (url || body)).slice(0,120);
+  return {title,body,language:lang,...(url?{url}:{})};
+}
+function receiveSharedArticle() {
+  const p = new URLSearchParams(location.search);
+  if (!['share_title','share_text','share_url'].some(k=>p.has(k))) return;
+  const item = captureSharedArticle(p,language);
+  if (!item) return;
+  const articles = savedTexts();
+  const existing = articles.find(a=>a.language===language && (item.url ? a.url===item.url && (!item.body || a.body===item.body) : a.body===item.body));
+  if (!existing && !save(libraryKey,[{...item,id:crypto.randomUUID(),updated:Date.now()},...articles])) return;
+  const clean = new URL(location.href);
+  for (const k of ['share_title','share_text','share_url']) clean.searchParams.delete(k);
+  history.replaceState(null,'',clean);
+  navigate('library',false);
+  const notice = document.createElement('p');
+  notice.setAttribute('role','status');
+  notice.textContent = existing ? text('Already in your library.','Zaten kitaplığında.') : text('Shared article saved to your library.','Paylaşılan makale kitaplığına kaydedildi.');
+  panel.prepend(notice);
+}
+receiveSharedArticle();

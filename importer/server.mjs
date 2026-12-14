@@ -7,7 +7,11 @@ export function parsePage(page) {
     const worker = new Worker(new URL('./parse.mjs', import.meta.url), {
       workerData: page, resourceLimits: { maxOldGenerationSizeMb: 104, maxYoungGenerationSizeMb: 16 }
     });
-    const deadline = setTimeout(() => worker.terminate(), 8000);
+    // Cold JSDOM startup counts against the free instance's CPU budget.
+    const deadline = setTimeout(() => {
+      console.warn('import: parser deadline');
+      worker.terminate();
+    }, 30000);
     worker.once('message', resolve);
     worker.once('error', reject);
     worker.once('exit', () => {
@@ -68,9 +72,14 @@ export function articleServer({origin = 'https://neonreader.onrender.com', load 
       active++;
       recent.push(now);
       try {
-        const page = await load(url);
+        let page;
+        try { page = await load(url); } catch {
+          console.warn('import: source unavailable');
+          return reply(422);
+        }
         if (res.destroyed) return;
         const article = await parse(page);
+        if (!article) console.warn('import: no readable public text');
         return article ? reply(200, article) : reply(422);
       } finally { active--; }
     } catch { return reply(422); }

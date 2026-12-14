@@ -98,7 +98,12 @@ const ArticleImport = (() => {
       const status = response.status;
       const code = status === 429 ? (endpoint ? 'busy' : 'publisherBusy') :
         status >= 500 ? 'temporary' : endpoint && status !== 422 ? 'service' : 'unavailable';
-      throw new ImportError(code,status);
+      const error = new ImportError(code,status);
+      if (code === 'busy') {
+        const seconds = Number(response.headers.get('Retry-After'));
+        if (Number.isInteger(seconds) && seconds >= 1 && seconds <= 60) error.retryAfter = seconds;
+      }
+      throw error;
     }
     try {
       if (endpoint) {

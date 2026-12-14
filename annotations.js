@@ -103,11 +103,16 @@ function trackArticle(area, item, start, activeOffset) {
     return Number(area.children[low]?.dataset.at ?? start);
   }
 
+  let pendingPosition;
   function remember(explicit=false) {
-    if (area.closest('[hidden]')) return true;
-    const at = Annotations.wordStart(source,currentPosition());
+    if (area.closest('[hidden]') && pendingPosition === undefined) return true;
+    const at = area.closest('[hidden]') ? pendingPosition : Annotations.wordStart(source,currentPosition());
+    pendingPosition = undefined;
     if (!explicit && (item.position || 0) === at) return true;
-    if (!commit({position:at,finished:false})) return false;
+    if (!commit({position:at,finished:false})) {
+      pendingPosition = at;
+      return false;
+    }
     if (explicit) message(text('Bookmark saved','Yer işareti kaydedildi'));
     return true;
   }
@@ -161,10 +166,12 @@ function trackArticle(area, item, start, activeOffset) {
   return {
     remember,
     finish:(completed,restarting)=>{
+      if (!restarting) {
+        const saved = completed ? commit({finished:true,position:0}) : remember();
+        if (!saved && !confirm(text('Leave without saving your position?', 'Konumunu kaydetmeden çıkılsın mı?'))) return false;
+      }
       controller.abort();
-      if (restarting) return;
-      if (completed) return commit({finished:true,position:0});
-      return remember();
+      return true;
     },
     restart:()=>commit({position:0,finished:false})
   };

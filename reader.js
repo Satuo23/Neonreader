@@ -183,17 +183,17 @@ function read(passage,index,sourceURL,articleId) {
     save(readerKey,readerPrefs);
   };
   function finish(completed = false, restarting = false) {
-    if (tracking) tracking.finish(completed,restarting);
+    if (tracking && !tracking.finish(completed,restarting)) return false;
     clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);
+    return true;
   }
   $('cancel').onclick = $('stop').onclick = () => {
-    finish();
-    navigate(view);
+    if (finish()) navigate(view);
   };
   $('done').onclick = () => {
     const seconds = Math.max(time()/1000,1);
-    finish(true);
+    if (!finish(true)) return;
     const run = {language,mode,words,seconds,wpm:Math.round(words*60/seconds)};
     if (paced) run.target = pace;
     document.body.className = 'session';
@@ -221,12 +221,17 @@ function quiz(run,passage,index) {
       ${order.map(j=>`<label class="option"><input type="radio" name="answer${i}" value="${j}" required>${esc(answers[j])}</label>`).join('')}</fieldset>`;
   });
   screen(text('Comprehension check','Anlama kontrolü'), `
-    <p class="hint">${text('The timer has stopped. Answer both questions.', 'Süre durdu. İki soruyu da yanıtla.')}</p>
+    <p class="hint">${LearningMetrics.valid(run)
+      ? text('The timer has stopped. Answer both questions.', 'Süre durdu. İki soruyu da yanıtla.')
+      : text('This reading was too short to measure. Try the quiz for practice or restart the timer.',
+        'Okuma süresi ölçüm için çok kısaydı. Alıştırma için testi çöz veya süreyi yeniden başlat.')}</p>
+    ${LearningMetrics.valid(run) ? '' : `<button id="restart-timer">${text('Restart reading','Okumayı yeniden başlat')}</button>`}
     <form>${fields.join('')}<div class="actions">
       <button class="primary">${text('Reveal results','Sonuçları göster')} →</button>
       <button type="button" id="cancel">${text('Cancel run','İptal et')}</button>
     </div></form>`);
   $('cancel').onclick = () => navigate('train');
+  if ($('restart-timer')) $('restart-timer').onclick = () => read(passage,index);
   panel.querySelector('form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.target);
@@ -242,20 +247,111 @@ function quiz(run,passage,index) {
   };
 }
 
-function completeRun(run,passage,checks,sourceURL) {
-  records = readRecords();
+// Keep one stable ID across retries and preserve concurrent writes from other tabs.
+// A failed or unreadable history must never be replaced by an empty list.
+async function storeSession(run) {
+  function commit() {
+    const raw = localStorage.getItem(key);
+    const history = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(history) || history.some(r=>!Number.isFinite(r?.wpm))) return false;
+    if (!history.some(r=>r.id === run.id)) {
+      const prior = history.filter(r=>(r.language || 'en') === run.language && r.at <= run.at);
+      run.baseline = !run.practice && !LearningMetrics.analyse(prior,run.mode).baseline;
+      history.push(run);
+      history.sort((a,b)=>(a.at || 0)-(b.at || 0));
+      localStorage.setItem(key,JSON.stringify(history));
+    }
+    records = history;
+    return true;
+  }
+  try {
+    // Use the same lock as the restore preview and deck updates.
+    return navigator.locks ? await navigator.locks.request(Words.deckKey,commit) : commit();
+  } catch { return false; }
+}
+
+function exportSession(run) {
+  const data = LearningBackup.exportData({getItem:name => name === key ? JSON.stringify([run]) : null});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  link.download = 'neon-reader-session.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
+
+window.addEventListener('beforeunload', event => {
+  if (!$('retry-session')) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
+async function completeRun(run,passage,checks,sourceURL) {
+  const heading = $('panel-title');
+  if (heading.hasAttribute('aria-busy')) return;
+  heading.setAttribute('aria-busy','true');
   run.at = Date.now();
   run.id = crypto.randomUUID();
-  run.baseline = !run.practice && !runs().length;
   run.xp = run.practice ? 0 : 10 + 20*run.score;
-  records.push(run);
-  save(key,records);
+  // Short personal articles can still be finished and studied. Accidental
+  // finishes on built-in quizzes earn no XP and create no reading record.
+  if (!run.practice && !LearningMetrics.valid(run)) {
+    run.xp = 0;
+  } else if (!await storeSession(run)) {
+    if (!heading.isConnected) return;
+    document.querySelector('footer').textContent = text('Session pending','Oturum kaydedilmeyi bekliyor');
+    screen(text('Reading not saved','Okuma kaydedilmedi'),`
+      <div class="baseline" role="alert">
+        <strong>${esc(run.title)}</strong>
+        <p>${text('Check browser storage, then retry. You can also download this session and restore it from Settings.',
+          'Tarayıcı depolama alanını kontrol et ve tekrar dene. Bu oturumu indirip Ayarlar’dan geri yükleyebilirsin.')}</p>
+        <p id="session-save-status" role="status"></p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="retry-session">${text('Retry save','Tekrar kaydet')}</button>
+        <button id="export-session">${text('Download session','Oturumu indir')}</button>
+        <button id="discard-session">${text('Leave without saving','Kaydetmeden çık')}</button>
+      </div>`);
+    $('export-session').onclick = () => exportSession(run);
+    $('discard-session').onclick = () => {
+      if (confirm(text('Leave this session unsaved?','Kaydetmeden çıkılsın mı?'))) navigate(view);
+    };
+    const retry = $('retry-session');
+    retry.onclick = async () => {
+      retry.disabled = true;
+      $('session-save-status').textContent = text('Saving…','Kaydediliyor…');
+      if (!await storeSession(run)) {
+        if (!retry.isConnected) return;
+        $('session-save-status').textContent = text('Still unable to save. Download this session before leaving.',
+          'Hâlâ kaydedilemiyor. Çıkmadan önce bu oturumu indir.');
+        retry.disabled = false;
+        retry.focus();
+        return;
+      }
+      if (retry.isConnected) readingReport(run,passage,checks,sourceURL);
+    };
+    return;
+  }
+  if (heading.isConnected) readingReport(run,passage,checks,sourceURL);
+}
+
+function readingReport(run,passage,checks,sourceURL) {
+  const timed = LearningMetrics.valid(run);
+  document.querySelector('footer').textContent = timed || run.practice ?
+    text('Progress saved in this browser','İlerlemen bu tarayıcıda saklanır') : '';
   const title = run.baseline ? text('Your starting point','Başlangıç noktan') : text('Reading report','Okuma raporu');
-  const result = run.practice ? text('Practice','Alıştırma') : run.score + '/2 ' + text('correct','doğru') + ' · +' + run.xp + ' XP';
+  const result = run.practice ? text('Practice','Alıştırma') : run.score + '/2 ' + text('correct','doğru') +
+    (timed ? ' · +' + run.xp + ' XP' : '');
+  const repeat = !run.practice && timed && LearningMetrics.analyse(runs(),run.mode).repeats.includes(run);
+  const attempt = repeat ? text('Reread','Tekrar okuma') : text('First read','İlk okuma');
   screen(title,`
-    <p class="metric">${run.wpm} <small>${unit()}</small></p>
-    <p>${modeNames()[mode]} · ${run.seconds.toFixed(1)} ${text('seconds','saniye')} · ${result}</p>
+    ${timed ? `<p class="metric">${run.wpm} <small>${unit()}</small></p>` :
+      `<p class="baseline" id="unmeasured">${run.practice
+        ? text('Practice saved. There was too little time to estimate a pace.','Alıştırma kaydedildi. Hızı hesaplamak için süre çok kısaydı.')
+        : text('Practice only. This short attempt was excluded from your history, speed and XP.',
+          'Yalnızca alıştırma. Bu kısa deneme geçmişe, hız ölçümüne ve XP puanına eklenmedi.')}</p>`}
+    <p>${modeNames()[run.mode]}${!run.practice && timed ? ' · '+attempt : ''}${timed ? ' · '+run.seconds.toFixed(1)+' '+text('seconds','saniye') : ''} · ${result}</p>
     ${run.baseline ? `<p class="hint">${text('Compare future readings at a similar difficulty. Keep both answers in mind as you increase speed.', 'Benzer zorluktaki okumalarını karşılaştır. Hızlanırken iki soruyu da doğru yanıtlamaya çalış.')}</p>` : ''}
+    ${assessmentPassage === passage && timed ? assessmentFeedback(checks) : ''}
     ${checks.map((q,i)=>`<div class="answer-review">
       <small class="${q.correct?'good':'review'}">${skillLabels()[q.skill]} · ${q.correct?text('Correct','Doğru'):text('Missed','Yanlış')}</small>
       <h3>${i+1}. ${esc(q.question)}</h3>
@@ -263,7 +359,7 @@ function completeRun(run,passage,checks,sourceURL) {
       ${q.correct?'':`<p>${text('Correct answer','Doğru yanıt')} · ${esc(q.key)}</p>`}
       <p class="hint">${esc(q.explanation)}</p></div>`).join('')}
     <div class="actions">
-      ${run.practice?'':`<button id="next" class="primary">${text('Recommended next','Sıradaki öneri')} · ${bank()[recommend()][1]} →</button>
+      ${run.practice?'':`<button id="next" class="primary">${timed ? text('Recommended next','Sıradaki öneri')+' · '+esc(bank()[recommend()][1]) : text('Read again','Yeniden oku')} →</button>
       <button id="domain-next">${text('Next domain','Sonraki alan')}</button>`}
       <button id="choose">${run.practice?text('Library','Kitaplık'):text('Choose a passage','Metin seç')}</button>
     </div>
@@ -281,7 +377,7 @@ function completeRun(run,passage,checks,sourceURL) {
   if (run.practice) $('study-after').onclick = () => openArticleStudy({source:passage[1], sourceURL,
     articleId:run.articleId, context:passage[2]});
   if (!run.practice) {
-    $('next').onclick = () => choose(recommend());
+    $('next').onclick = () => timed ? choose(recommend()) : read(passage,bank().indexOf(passage));
     $('domain-next').onclick = () => choose((domains().indexOf(run.domain)+1)%domains().length);
   }
   $('choose').onclick = () => navigate(run.practice ? 'library' : view);

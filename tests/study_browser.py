@@ -91,6 +91,7 @@ def check_mobile(browser, url):
     page.get_by_role('button', name='Good · 1 d').click()
     page.wait_for_function('Words.list(Words.logKey).length === 1')
     page.click('#home')
+    expect(page.locator('#today-go')).to_be_visible()
     page.click('[data-view=progress]')
     expect(page.locator('.recall-stats')).to_contain_text('1 / 1')
     data = json.loads(page.evaluate('LearningBackup.exportData(localStorage)'))
@@ -170,6 +171,8 @@ def check_article_study(browser, url):
     page.click('#clear-article')
     expect(page.locator('#clear-article')).to_be_hidden()
     page.click('#home')
+    # Wait for deferred reader scripts on the new page before inspecting storage.
+    expect(page.locator('#today-go')).to_be_visible()
     backup = page.evaluate('LearningBackup.parse(LearningBackup.exportData(localStorage)).data')
     assert backup['cards'][1]['studyType'] == 'insight'
     assert len(backup['reviews']) == 1

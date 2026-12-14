@@ -15,6 +15,31 @@
   gap:.5rem;
 }
 #save-article { padding-inline:1.15rem }
+#article-drafts:not(:empty) {
+  margin-top:1rem;
+  color:var(--muted);
+  font-size:.9rem;
+}
+#article-drafts details { margin:0; padding:.3rem .8rem }
+#article-drafts summary { min-height:44px; line-height:1.4; padding:.7rem 0; color:var(--cyan) }
+.resume-draft {
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  width:100%;
+  color:var(--cyan);
+  text-align:start;
+  background:color-mix(in srgb,var(--cyan) 5%,var(--surface));
+}
+.resume-draft + .resume-draft { margin-top:.5rem }
+.resume-draft span {
+  flex:1;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:var(--ink);
+  font-weight:500;
+}
 .shelf-tools { margin-top:1.4rem }
 .shelf-search { flex:2 1 13rem; position:relative; min-width:0 }
 .shelf-search > svg {
@@ -160,6 +185,10 @@
 #import-status { color:var(--muted) }
 #paste[data-importing] #import-status, #article-feedback a { color:var(--cyan) }
 #article-feedback { color:var(--pink) }
+.draft-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .75rem }
+#draft-status { flex:1 1 9rem; font-size:.84rem; line-height:1.45; color:var(--muted) }
+#draft-status.review, #draft-discard { color:var(--pink) }
+#draft-discard { min-height:44px; padding:.5rem; background:none; border:0; font-size:.87rem }
 .paste-submit { justify-content:flex-end }
 .paste-submit .primary { flex:1 }
 @media(min-width:820px) {

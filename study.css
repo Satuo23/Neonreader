@@ -21,6 +21,19 @@
 .memory-step small { color:var(--cyan) }
 .recall-stats .tile p { margin-bottom:0 }
 .recall-stats .hint { margin-top:.8rem }
+.recall-gaps {
+  border-collapse:collapse; margin-top:1.4rem; width:100%; table-layout:fixed;
+  font-size:.88rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.recall-gaps caption { text-align:start; font-weight:750; margin-bottom:.5rem }
+.recall-gaps :is(th,td) { border-bottom:1px solid var(--line); padding:.6rem .25rem; text-align:end }
+.recall-gaps thead, .recall-gaps .no-reviews { font-size:.82rem; color:var(--muted) }
+.recall-gaps th:first-child { text-align:start }
+.recall-gaps span { display:flex; align-items:center; justify-content:end; gap:.7rem; color:var(--cyan); font-weight:750 }
+.recall-gaps progress { flex:1; min-width:0; max-width:10rem }
+@media(max-width:460px) {
+  .recall-gaps progress { display:none }
+}
 @media(max-width:560px) {
   .reading-tools { gap:.25rem }
   .reading-tools button { padding:.2rem .4rem; font-size:.8rem }

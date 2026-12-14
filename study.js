@@ -3,6 +3,27 @@
 // A calendar day and an elapsed day answer different questions here. The
 // review must follow a full 24-hour break to count towards delayed recall.
 const Study = (() => {
+  const day = 86400000;
+  function delayedIdea(review, lang, now) {
+    return review?.kind === 'concept' && review.language === lang &&
+      Number.isSafeInteger(review.at) && review.at <= now &&
+      Number.isSafeInteger(review.elapsedMs) && review.elapsedMs >= day &&
+      review.elapsedMs <= review.at && ['good','hard','again'].includes(review.rating);
+  }
+
+  // Use the recorded gap, never the next scheduled interval or the age of a card.
+  // An overdue review belongs to just one band, even if it passed several milestones.
+  function retention(log, lang, now) {
+    const bands = [1,7,30].map(days => ({days, good:0, total:0}));
+    for (const review of log) {
+      if (!delayedIdea(review, lang, now)) continue;
+      const band = bands.findLast(b => review.elapsedMs >= b.days * day);
+      band.total++;
+      if (review.rating === 'good') band.good++;
+    }
+    return bands;
+  }
+
   function summary({cards, articles, log, history, lang, since, now}) {
     const local = c => (c.language || 'en') === lang;
     const shelf = articles.filter(local).filter(a => !a.finished && /[\p{L}\p{N}]/u.test(a.body));
@@ -12,7 +33,7 @@ const Study = (() => {
     const due = cards.filter(c => c.language === lang && c.due <= now);
     const ideas = due.filter(c => c.kind === 'concept').length;
     const quizzes = history.filter(local).filter(r => !r.practice && r.at >= since && r.at <= now && Number.isInteger(r.score));
-    const delayed = log.filter(local).filter(r => r.kind === 'concept' && r.at >= since && r.at <= now && r.elapsedMs >= 86400000);
+    const delayed = log.filter(r => delayedIdea(r, lang, now) && r.at >= since);
     return {
       suggestion, remaining:shelf.length, words:due.length-ideas, ideas,
       quizzes:quizzes.length,
@@ -22,10 +43,10 @@ const Study = (() => {
   }
 
   function data() {
-    return summary({cards:deck(), articles:savedTexts(), log:reviews(), history:records,
+    return summary({cards:deck(), articles:savedTexts(), log:reviews(), history:qualifiedRuns(),
       lang:language, since:startDay(-6), now:Date.now()});
   }
-  return {summary, data};
+  return {summary, data, retention};
 })();
 if (typeof module !== 'undefined') module.exports = Study;
 
@@ -35,10 +56,14 @@ function todayOverview(rec) {
   const dueCount = stats.ideas + stats.words;
   const reviewFirst = dueCount > 0 && !article?.position;
   const next = bank()[rec];
+  const focusSkill = LearningMetrics.weakest(runs());
+  const focus = focusSkill && skills[language][rec].includes(focusSkill) &&
+    !qualifiedRuns().some(r=>r.title === next[1]);
   const title = reviewFirst ? text('Time for a review','Tekrar zamanı') : article ? article.title : next[1];
   const descriptor = reviewFirst ? text('Due now','Şimdi tekrarla') :
     article?.position ? text('Continue reading','Kaldığın yerden devam et') :
-    article ? text('From your library','Kitaplığından') : text('Suggested reading','Önerilen okuma');
+    article ? text('From your library','Kitaplığından') :
+    focus ? text('Practice','Alıştırma') + ' · ' + skillLabels()[focusSkill] : text('Suggested reading','Önerilen okuma');
   const speed = Math.max(1, speedEstimate());
   const words = count(article ? article.body.slice(article.position || 0) : next[2]);
   const minutes = Math.max(1,Math.ceil(words/speed));
@@ -100,23 +125,42 @@ function todayOverview(rec) {
 }
 
 function speedEstimate() {
-  const samples = classic(runs()).filter(r => r.wpm > 0 && r.correct).slice(-5);
+  const samples = LearningMetrics.analyse(runs()).first.filter(r => r.correct).slice(-5);
   return samples.length ? mean(samples.map(r=>r.wpm)) : 200;
 }
 
 function recallPanel() {
   const s = Study.data();
-  const best = classic(runs()).filter(r=>r.correct).reduce((n,r)=>Math.max(n,r.wpm),0);
+  const best = LearningMetrics.analyse(runs()).first.filter(r=>r.correct).reduce((n,r)=>Math.max(n,r.wpm),0);
+  const bands = Study.retention(reviews(), language, Date.now());
   return `<section class="recall-stats">
-    <h3>${text('Recall after a day or more','En az bir gün sonra hatırlama')}</h3>
+    <h3>${text('Recall and comprehension','Hatırlama ve anlama')}</h3>
     <div class="summary">
       <div class="tile"><small>${text('Idea reviews · 7 days','Kavram tekrarları · 7 gün')}</small>
         <p><b>${s.delayed ? s.recalled+' / '+s.delayed : '—'}</b> ${text('rated Good','İyi olarak değerlendirildi')}</p></div>
       <div class="tile"><small>${text('Quiz answers · 7 days','Test yanıtları · 7 gün')}</small>
         <p><b>${s.quizzes ? s.correct+' / '+2*s.quizzes : '—'}</b> ${text('correct','doğru')}</p></div>
     </div>
-    <p class="hint">${text('Only self-ratings after at least 24 hours since creation or the previous review count here. Quiz results are scored separately.',
-      'Yalnızca kart oluşturulduktan veya son tekrardan en az 24 saat sonraki öz değerlendirmeler sayılır. Test puanları ayrıdır.')}</p>
-    <p class="meta">${text('All time','Tüm zamanlar')} · ${runs().length} ${text('quiz runs','test')} · ${new Set(runs().map(r=>r.domain)).size}/15 ${text('domains','alan')} · ${text('Best Classic (2/2)','Klasik rekoru (2/2)')} ${best||'—'} ${unit()}</p>
+    <table class="recall-gaps">
+      <caption>${text('Idea card self-ratings · All time','Kavram kartlarında öz değerlendirme · Tüm zamanlar')}</caption>
+      <thead><tr>
+        <th scope="col">${text('Time since study','Geçen süre')}</th>
+        <th scope="col">${text('Good / total','İyi / toplam')}</th>
+        <th scope="col">${text('Share rated Good','İyi oranı')}</th>
+      </tr></thead>
+      <tbody>${bands.map(({days,good,total},i) => {
+        const range = bands[i+1] ? days+'–'+(bands[i+1].days-1) : days+'+';
+        const percent = total ? Math.round(100*good/total) : null;
+        return `<tr>
+          <th scope="row">${range} ${text('days','gün')}</th>
+          ${total ? `<td>${good} / ${total}</td>
+            <td><span><progress aria-hidden="true" max="${total}" value="${good}"></progress>${text(percent+'%', '%'+percent)}</span></td>` :
+            `<td colspan="2" class="no-reviews">${text('No reviews yet','Henüz tekrar yok')}</td>`}
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+    <p class="hint">${text('Each idea review counts once, after at least 24 hours since you created or last reviewed the card. Quizzes are scored separately.',
+      'Kartı oluşturduktan veya son tekrardan en az 24 saat sonra yaptığın her kavram tekrarı bir kez sayılır. Testler ayrı puanlanır.')}</p>
+    <p class="meta">${text('All time','Tüm zamanlar')} · ${qualifiedRuns().length} ${text('quiz runs','test')} · ${new Set(qualifiedRuns().map(r=>r.domain).filter(d=>domains().includes(d))).size}/${domains().length} ${text('domains','alan')} · ${text('Best Classic first read (2/2)','İlk okumada Klasik rekoru (2/2)')} ${best||'—'} ${unit()}</p>
   </section>`;
 }

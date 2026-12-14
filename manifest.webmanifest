@@ -1,7 +1,12 @@
 {
   "name": "Neon Reader",
   "short_name": "Neon Reader",
-  "description": "Practice reading and review flashcards in English and Turkish.",
+  "description": "Read in English and Turkish, check comprehension and review your words and ideas offline.",
+  "categories": ["education", "books"],
+  "shortcuts": [
+    {"name":"Library", "url":"./index.html#library"},
+    {"name":"Progress", "url":"./index.html#progress"}
+  ],
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,19 +1,33 @@
-# Neon Reader
+# Neon Reader 4.3 beta
 
-A bilingual speed reading game with 22 English and 17 original Turkish passages across 15 domains per language. Run `python3 -m http.server 3000` and visit `http://localhost:3000/`. Deploy the repository root as a static site over HTTPS.
+A bilingual speed reading game with 40 English and 40 original Turkish passages across 15 domains per language. Run `python3 -m http.server 3000` and visit `http://localhost:3000/`. Deploy the repository root as a static site over HTTPS.
+
+## First visit
+
+Open [Welcome](welcome.html) to try a short story with instant feedback. The sample creates no learning record. The main address, installed app and Android share target still open the reader directly. [Help](help.html) covers installation, common questions, privacy, beta terms and a feedback form. The form prepares a note to copy or download locally.
+
+Choose **Today → Set up my reading plan** or **Settings → Reading plan**. Set a goal of one to three readings a day and choose up to three topics. Before recording a timed result, you can pick a starting level. The optional Classic check uses a real passage and two questions. A timed result counts toward progress. The next suggestion prioritises unread passages at your level, then missed skills, then the topics you selected. Resetting the plan keeps all your readings and articles.
+
+Each language has a separate plan in this browser. Plans, drafts and backup reminder dates stay out of backups and account sync. After you save learning data, Today offers a backup reminder. Snooze it for 14 days or start a full backup download to defer it for 30 days. Check the downloaded file before moving devices or clearing storage.
+
+See the [beta checklist](BETA.md) for release checks, device testing and moving to a new domain.
 
 ## Finding your way around
+
+Open [Browse readings](index.html#readings) or use **Today → Browse 40 readings**. Each language has eight passages at each of five difficulty levels. Search by title or topic, filter by level or choose **New** or **Unread**. New shows the 18 English or 23 Turkish additions in this release. Unread uses your timed reading history in the selected language. Choose a passage to see its word count and choose a mode before the timer starts.
 
 Use the bottom bar on phones or the top bar on desktop. **Today** puts the next reading or review first. Tap a count to open its section, or choose the difficulty, domain, passage and reading mode below. **Progress** has three views. Overview shows rank, recall and reading history. Skills breaks down comprehension, domains and languages. This week makes a report you can download or share.
 
 The artwork, Manrope fonts and selected Lucide icons load from the site and are cached for offline use. Font and icon licences are in [cards/assets](cards/assets).
 
+Back and Forward move between app sections. A reading, quiz and report share a single temporary history entry. Leaving a saved article attempts to record the position. If a bookmark cannot be saved, you can stay in the reader. Explicit reloads open Today.
+
 ## Learning from articles
 
-- **Today** suggests a reading, resumes the latest unfinished article or brings up due reviews. Estimated minutes use up to five recent perfect Classic runs in the active language, with 200 WPM as the fallback. Quiz accuracy covers the current day and six preceding calendar days.
+- **Today** suggests a reading, resumes the latest unfinished article or brings up due reviews. Estimated minutes use up to five recent perfect Classic first reads in the active language, with 200 WPM as the fallback. Quiz accuracy covers the current day and six preceding calendar days.
 - **Library** saves links, imports and pasted articles separately per language. Search article text and notes, star favourites, filter by reading status, and resume unfinished text. Selecting **Finish reading** after resuming measures the remaining words and time only.
 - In **Classic** mode, select a phrase or tap a section. Choose **Highlight**, **Bookmark** or **Idea card**. Use **Library → Highlights** to attach a note. Flow and Pulse keep a position in the text, and **Start over** returns to the beginning.
-- **Idea cards** are available after any reading and from saved passages or highlights. Choose recognition, comprehension, inference, application or critical thinking, then answer in your own words. All 39 built-in readings have five individual writing prompts. Personal articles use editable templates. These are open questions that you rate yourself. The original two-question quiz keeps its separate score.
+- **Idea cards** are available after any reading and from saved passages or highlights. Choose recognition, comprehension, inference, application or critical thinking, then answer in your own words. All 80 built-in readings have five individual writing prompts. Personal articles use editable templates. These are open questions that you rate yourself. The original two-question quiz keeps its separate score.
 - **Study article** opens from the Library or a personal reading report. Add your own comprehension questions and key insights, then retrieve the answer before revealing it. This ungraded practice does not affect reading XP, quiz scores or scheduled reviews.
 - The article workspace includes a reusable English or Turkish **AI question prompt**. Copy the template as-is or opt in to include the article text. Neon Reader never sends it to an AI service. If you run it elsewhere, verify the output against the reading and add the questions you want to keep.
 - **Daily review** on Today opens due cards for the active language. An article's own due-review link limits the queue to that article. Key insights use the same spaced schedule, reveal-first self-rating and backup format as idea cards.
@@ -28,6 +42,8 @@ The artwork, Manrope fonts and selected Lucide icons load from the site and are 
 2. Tap **Import full text**. For longer saved excerpts this action is under **Manage**. Only this action requests the page. The preview includes the title, an author line when detected, headings and paragraphs as plain text.
 3. Check both ends of the article and edit the preview. Choose **Save to library**, then **Read here**. This upgrades a link in place, retaining its ID and favourite status. If there was already text, **Save a copy** leaves the original and its notes, bookmarks and study links intact.
 
+The editor keeps unsaved changes in this browser. After closing, use **Library → Resume draft** in the same language. Opening a draft never starts a network request. **Discard draft** removes that draft without changing your library. A private or incomplete URL may be omitted, and the editor warns when storage fails. Drafts are outside the backup and sync formats. Save the article before moving to another device or clearing site data.
+
 Some publishers restrict cross-origin browser requests, require scripts or a subscription, or only serve an excerpt. The importer cannot guarantee a complete article. Use **Open original** and paste text you have permission to save, or use **Open file** for a local UTF-8 HTML or TXT file. Files work offline and stay on the device. The page or file limit is 2 MiB and the saved text limit is 80,000 characters. Automatic extraction skips very short pages and known access notices.
 
 Use public links only. Android's existing GET share target puts the shared fields in the initial URL. The worker normally handles this locally, but without an active worker the site host can receive the query. The app removes share fields from browser history. Import requests omit cookies, credentials, fragments and common tracking parameters. The original link remains in the library and in exported backups.
@@ -37,14 +53,16 @@ The live site sends the public link to the [Neon Reader import service](importer
 ## Practice
 
 - Classic measures your own pace. Flow highlights successive groups of words. Pulse displays groups of three. Adjust the pace before starting, and pause for text size and spacing controls.
-- The first quiz in each language sets a baseline. Three consecutive perfect quizzes at the same level suggest a higher level. Two consecutive misses at one level suggest an easier reading. The five levels are editorial estimates.
-- Progress shows Classic speed, quiz skills, self-rated card recall, ranks and a downloadable rolling seven-day report. Speed depends on difficulty and prior exposure. Older runs contribute where they have compatible data.
+- Each language and reading mode has a separate starting point. Timed quizzes require at least three seconds and a measured pace no higher than 900 WPM. These are app rules for accidental finishes. You can restart or answer for practice without saving a timed result. Existing history and XP remain intact. If storage fails, retry or download just the session and restore it later using the usual backup preview.
+- Three consecutive perfect scores on different passages at one level suggest a higher level. Two consecutive misses on different passages at one level suggest an easier reading. Among unread texts at the suggested level, recent missed skills guide the choice. The five levels are editorial estimates.
+- Progress separates first reads and rereads. Seeing a passage in another mode still counts as prior exposure. The chart compares equal groups of up to three new texts at one level, in the same language and mode, with matching target pace for Flow or Pulse. A single pair is descriptive. Skill scores use first reads, and each passage can fill only one segment on the domain map.
+- Idea card self-ratings group actual review gaps into 1–6, 7–29 and 30+ days. Each review counts once. Cards without known gaps are excluded from these figures. Quiz accuracy is scored independently. The downloadable seven-day report covers activity in both languages.
 - In the library, paste a text for timed practice or revisit words rated Hard or Again. The app looks for another passage with the word and otherwise creates a short practice story from the card.
-- Tap a word after a session to save the sentence with a flashcard. Online searches send the word to Free Dictionary for English or TDK for Turkish. A small built-in glossary works offline. Pronunciation uses device speech synthesis.
+- Tap a word after a session to save the sentence with a flashcard. A small built-in glossary works offline. For a missing entry, only **Look up** sends the term to Free Dictionary for English or TDK for Turkish. Pronunciation uses device speech synthesis.
 
 ## Devices
 
-Settings offers themes, installation, browser alerts while the site is open and a recurring calendar reminder. Installation and offline use require a first visit via HTTPS or localhost. Change the cache version in `sw.js` when publishing updates to cached files.
+Settings offers themes, privacy information, installation, browser alerts while the site is open and a recurring calendar reminder. Installation and offline use require a first visit via HTTPS or localhost. Settings reports offline readiness and offers a retry on failure. The extension ZIP downloads separately when online. Change the cache version in `sw.js` when publishing updates to cached files.
 
 Desktop Chrome users can unzip `neon-reader-chrome.zip` and load the extracted folder through Developer mode at `chrome://extensions`. Right-click selected text to open the card editor. Rebuild the zip from the repository root with `(cd cards && zip -X ../neon-reader-chrome.zip manifest.json index.html worker.js words.js cards.css cards.js theme.css backup.js review.js interface.js interface.css assets/*)`.
 
@@ -68,7 +86,11 @@ In **Library → Account & sync**, the single-article command copies only that a
 Run the following from the repository root. The tests use isolated local data. No live sign-in, email delivery or hosted database is needed.
 
 - With Node 24.15 or later in the 24.x series, run `npm ci --prefix importer --ignore-scripts`, then `node --test tests/*.test.js importer/test/*.test.mjs`. This also checks that the offline Readability asset matches the pinned package.
+- Run `python tests/readings_browser.py` for offline passage discovery, bilingual search, quizzes and idea prompts.
 - Run `python tests/design_browser.py` for offline navigation, reading modes, responsive layouts and the progress views in English and Turkish.
+- Run `python tests/navigation_browser.py` and `python tests/drafts_browser.py` for Back, Forward, enlarged text, offline drafts, storage limits and concurrent tabs.
+- Run `python tests/offline_privacy_browser.py` for failed installs, retries, glossary privacy and the packaged extension. Run `python tests/progress_browser.py` for timing, failed history writes, session recovery, and comparisons.
 - Run `python tests/import_browser.py` for simulated mobile shares with mocked publisher and importer responses, offline file import, duplicate detection and backup checks. This does not exercise the Android system share sheet.
 - Run `python tests/backup_browser.py` and `python tests/study_browser.py` with Python Playwright and Chromium available. Set `CHROMIUM_PATH` to the executable if needed. The tests cover offline use, bilingual quizzes, backup transfers, article-specific questions and insights, prompt privacy, delayed recall and a mocked two-device account flow.
 - Run the optional [PostgreSQL policy test](tests/db-isolation.cjs) with PGlite as described at the top of that file. It applies the real migration to an isolated database with test identities.
+- Run `python tests/onboarding_browser.py`, `python tests/help_browser.py`, `python tests/backup_reminder_browser.py` and `python tests/account_browser.py` for the public pages, local reading plan, backup prompts and simulated account failures.

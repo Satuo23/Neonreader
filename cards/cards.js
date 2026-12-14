@@ -454,6 +454,12 @@ function exportBackup(kind, filename) {
     link.href = URL.createObjectURL(blob);
     link.download = filename;
     link.click();
+    // The browser only signals that the download was requested. Defer the
+    // Today reminder without claiming that the user saved the file.
+    if (kind === 'full' && !extension) {
+      try { localStorage.setItem('nr-backup-after', String(Date.now() + 30 * 86400000)); }
+      catch {} // Reminder storage is optional, including when space is low.
+    }
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   } catch { notify(copy().unreadable); }
 }

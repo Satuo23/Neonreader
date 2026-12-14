@@ -51,6 +51,38 @@ function openArticle(item) {
   read([text('Practice','Alıştırma'),current.title,current.body],null,NeonAccount.articleURL(current.url),current.id);
 }
 
+// Drafts live outside the library and the backup/sync allowlist. Each editor
+// owns one key. Fork on a conflicting edit so an older tab keeps both versions.
+const ArticleDrafts = (() => {
+  const prefix = lang => 'neon-reader-draft-v1:' + lang + ':';
+  function read(key) {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    let data;
+    try { data = JSON.parse(raw); } catch { return null; }
+    if (typeof data?.title !== 'string' || data.title.length > 120 ||
+        typeof data.body !== 'string' || data.body.length > 80000 ||
+        typeof data.url !== 'string' || data.url.length > 2048 ||
+        !Number.isFinite(data.at)) return null;
+    return {key,raw,data};
+  }
+  function list(lang) {
+    return Object.keys(localStorage).filter(k => k.startsWith(prefix(lang)))
+      .map(read).filter(Boolean).sort((a,b) => b.data.at - a.data.at);
+  }
+  function write(lang, prior, data) {
+    const same = prior && localStorage.getItem(prior.key) === prior.raw;
+    const key = same ? prior.key : prefix(lang) + crypto.randomUUID();
+    const raw = JSON.stringify({...data,at:Date.now()});
+    localStorage.setItem(key,raw);
+    return {key,raw};
+  }
+  function remove(prior) {
+    if (prior && localStorage.getItem(prior.key) === prior.raw) localStorage.removeItem(prior.key);
+  }
+  return {read,list,write,remove};
+})();
+
 // One small, theme-aware illustration for the empty shelf, also available offline.
 function emptyShelfArt() {
   return `<svg class="shelf-art" viewBox="0 0 300 176" fill="none" aria-hidden="true">
@@ -108,6 +140,7 @@ function library(focus) {
     <div class="shelf-top">
       <button id="save-article" class="primary">${glyph('plus',19)} ${text('Save article','Makale kaydet')}</button>
     </div>
+    <div id="article-drafts"></div>
     <details id="account-tools" hidden><summary>${text('Account & sync','Hesap ve eşitleme')}</summary>
       <div id="account-area"></div>
     </details>
@@ -169,16 +202,52 @@ function library(focus) {
     return true;
   }
 
-  function editArticle(item, fetchNow = false) {
+  const drafts = $('article-drafts');
+  function showDrafts() {
+    if (!drafts.isConnected) return;
+    drafts.replaceChildren();
+    try {
+      const list = ArticleDrafts.list(language);
+      if (!list.length) return;
+      const group = node('details');
+      if (list.length > 1) group.append(node('summary',
+        text('Drafts on this device','Bu cihazdaki taslaklar') + ' · ' + list.length));
+      for (const {key,data} of list) {
+        const resume = articleButton(text('Resume draft','Taslağa devam et'),() => {
+          try {
+            const current = ArticleDrafts.read(key);
+            if (!current) return showDrafts();
+            const id = current.data.articleId;
+            const source = id && savedTexts().find(a => a.language === language && a.id === id);
+            editArticle(source,false,current);
+          } catch { alert(text('Could not open this draft.','Bu taslak açılamadı.')); }
+        });
+        resume.className = 'resume-draft';
+        const title = node('span',data.title.trim() || text('Untitled','Başlıksız'));
+        title.dir = 'auto';
+        resume.append(title);
+        (list.length > 1 ? group : drafts).append(resume);
+      }
+      if (list.length > 1) drafts.append(group);
+    } catch {
+      drafts.textContent = text('Browser storage unavailable. Drafts cannot be loaded.',
+        'Tarayıcı depolama alanına erişilemiyor. Taslaklar yüklenemedi.');
+    }
+  }
+  showDrafts();
+
+  function editArticle(item, fetchNow = false, draft = null) {
     // Reading offsets, notes and study cards belong to the original text.
     // Keep an existing excerpt as its own entry when importing the full page.
-    const separate = !!item?.body;
+    const lang = language;
+    const sourceUpdated = draft ? draft.data.sourceUpdated : item?.updated;
+    const separate = !!item && (!!item.body || sourceUpdated !== item.updated);
     modal.onclose = null;
     modal.innerHTML = `<form id="paste" aria-labelledby="paste-heading">
       <h2 id="paste-heading" autofocus tabindex="-1">${fetchNow ? text('Import full text','Tam metni al') :
         item ? text('Add article text','Makale metni ekle') : text('Save article','Makale kaydet')}</h2>
-      ${separate ? `<p class="hint">${text('Your existing text will stay in your library. This saves a separate copy.',
-        'Mevcut metin kitaplığında kalacak. Bu işlem ayrı bir kopya kaydeder.')}</p>` : ''}
+      ${separate ? `<p class="hint">${text('The original will stay in your library. This saves a separate copy.',
+        'Asıl makale kitaplığında kalacak. Bu işlem ayrı bir kopya kaydeder.')}</p>` : ''}
       <div class="paste-source">
         <label class="field">${text('Article link (optional)','Makale bağlantısı (isteğe bağlı)')}
           <input id="article-url" type="url" maxlength="2048" placeholder="https://" dir="ltr"></label>
@@ -195,6 +264,10 @@ function library(focus) {
       <label class="field">${text('Title','Başlık')}<input id="title" required maxlength="120" dir="auto"></label>
       <label class="field">${text('Article text','Makale metni')}<textarea id="body" rows="5" maxlength="80000" dir="auto"
         placeholder="${text('Paste text or review the imported article here','Metni yapıştır veya alınan makaleyi burada incele')}"></textarea></label>
+      <div class="draft-tools">
+        <span id="draft-status" role="status"></span>
+        <button id="draft-discard" type="button" hidden>${text('Discard draft','Taslağı sil')}</button>
+      </div>
       <div class="shelf-actions paste-submit"><button class="primary">${glyph('bookmark',18)} ${separate ? text('Save a copy','Kopya kaydet') : text('Save to library','Kitaplığa kaydet')}</button>
         <button type="button" id="article-cancel">${text('Cancel','Vazgeç')}</button></div>
     </form>`;
@@ -208,6 +281,62 @@ function library(focus) {
     const status = $('import-status'), feedback = $('article-feedback');
     const fetchButton = $('fetch-text'), fileButton = $('choose-text'), file = $('text-file');
     const stopButton = $('stop-import'), retryButton = $('retry-import');
+    const draftStatus = $('draft-status'), discard = $('draft-discard'), close = $('article-cancel');
+    const initial = {title:titleField.value,url:linkField.value,body:content.value};
+    const initialMessage = text('Drafts stay in this browser. Backups exclude drafts.',
+      'Taslaklar bu tarayıcıda kalır. Yedeklere dahil edilmez.');
+    let unsaved = false;
+    function warnBeforeLeaving(e) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    function draftMessage(message, warning = false) {
+      unsaved = warning;
+      if (warning) window.addEventListener('beforeunload',warnBeforeLeaving);
+      else window.removeEventListener('beforeunload',warnBeforeLeaving);
+      if (draftStatus.textContent !== message) draftStatus.textContent = message;
+      draftStatus.classList.toggle('review',warning);
+      discard.hidden = !draft;
+      close.textContent = draft && !warning ? text('Keep draft','Taslağı sakla') : text('Close','Kapat');
+    }
+    if (draft) {
+      titleField.value = draft.data.title;
+      linkField.value = draft.data.sourceLink ? initial.url : draft.data.url;
+      content.value = draft.data.body;
+      if (draft.data.omitLink) {
+        draftMessage(text('Draft restored without your last link. Check the address before saving.',
+          'Taslak son bağlantı olmadan geri yüklendi. Kaydetmeden önce adresi kontrol et.'));
+      } else draftMessage(text('Draft restored from this browser.','Taslak bu tarayıcıdan geri yüklendi.'));
+    } else draftMessage(initialMessage);
+
+    function rememberDraft() {
+      const title = titleField.value, body = content.value, url = linkField.value;
+      // Reference an existing private link instead of copying it into a draft.
+      // The importer strips fragments, so check those for credentials too.
+      const restricted = !!url && (!ArticleImport.publicLink(url) ||
+        /#.*(?:token|auth|signature|password|secret|session|key|code)=/i.test(url));
+      const omitLink = restricted && url !== initial.url;
+      try {
+        if (title === initial.title && url === initial.url && body === initial.body) {
+          ArticleDrafts.remove(draft);
+          draft = null;
+          return draftMessage(initialMessage);
+        }
+        const prior = draft;
+        draft = ArticleDrafts.write(lang,prior,{title,body,url:restricted ? '' : url,
+          sourceLink:restricted && !!item,omitLink,
+          articleId:item?.id,sourceUpdated});
+        if (omitLink) draftMessage(text('Only public HTTPS links are kept in drafts. Copy this link before closing.',
+          'Taslaklarda yalnızca herkese açık HTTPS bağlantıları saklanır. Kapatmadan önce bağlantıyı kopyala.'),true);
+        else if (prior && prior.key !== draft.key) draftMessage(text('Another tab changed this draft. A separate version was saved.',
+          'Taslak başka sekmede değişti. Ayrı bir sürüm kaydedildi.'));
+        else draftMessage(text('Draft saved in this browser.','Taslak bu tarayıcıda saklandı.'));
+      } catch {
+        draftMessage(text('Draft not saved. Copy changes before closing or free up browser storage.',
+          'Taslak kaydedilemedi. Kapatmadan önce değişikliklerini kopyala veya tarayıcıda yer aç.'),true);
+      }
+    }
+    for (const input of [titleField,linkField,content]) input.addEventListener('input',rememberDraft);
     const privacy = ArticleImport.usesService ?
       text('Import sends the public link to Neon Reader. Files and pasted text stay on this device.',
         'Metni almak için herkese açık bağlantı Neon Reader’a gönderilir. Dosyalar ve yapıştırılan metin bu cihazda kalır.') :
@@ -240,13 +369,35 @@ function library(focus) {
       fetchButton.hidden = show;
     }
     const stop = reason => pending?.abort(reason);
-    modal.onclose = () => stop('closed');
-    form.onkeydown = e => {
-      if (e.key !== 'Escape' || !pending || stopButton.hidden) return;
-      e.preventDefault();
-      stop('cancelled');
+    const canClose = () => !unsaved || confirm(text('Some changes were not saved. Close anyway?',
+      'Bazı değişiklikler kaydedilmedi. Yine de kapatılsın mı?'));
+    modal.oncancel = e => {
+      if (pending && !stopButton.hidden) {
+        e.preventDefault();
+        stop('cancelled');
+      } else if (!canClose()) e.preventDefault();
     };
-    $('article-cancel').onclick = () => { stop('closed'); modal.close(); };
+    modal.onclose = () => {
+      stop('closed');
+      modal.oncancel = null;
+      window.removeEventListener('beforeunload',warnBeforeLeaving);
+      showDrafts();
+    };
+    close.onclick = () => {
+      if (!canClose()) return;
+      stop('closed');
+      modal.close();
+    };
+    discard.onclick = () => {
+      if (!confirm(text('Discard this draft and close? Your library will stay unchanged.',
+        'Bu taslak silinip kapatılsın mı? Kitaplığın değişmeyecek.'))) return;
+      try { ArticleDrafts.remove(draft); }
+      catch {
+        feedback.textContent = text('Could not discard the draft.','Taslak silinemedi.');
+        return;
+      }
+      modal.close();
+    };
     stopButton.onclick = () => stop('cancelled');
     status.textContent = privacy;
     linkField.oninput = () => {
@@ -268,7 +419,7 @@ function library(focus) {
       }
       const offline = !source && navigator.onLine === false;
       if (!offline && content.value.trim() && !confirm(text('Replace the draft in the text box?', 'Metin kutusundaki taslak değiştirilsin mi?'))) return;
-      const controls = [fetchButton,fileButton,form.querySelector('.primary')];
+      const controls = [fetchButton,fileButton,discard,form.querySelector('.primary')];
       const restoreFocus = [fetchButton,retryButton].includes(document.activeElement);
       offerRetry(false);
       stopButton.hidden = !!source || offline;
@@ -291,10 +442,11 @@ function library(focus) {
         const result = source ? await ArticleImport.readFile(source) : await ArticleImport.load(raw,controller.signal);
         if (!active()) return;
         if (controller.signal.aborted) throw Error();
-        if (result.title && (!titleField.value.trim() || fetchNow)) titleField.value = result.title;
+        if (result.title && (!titleField.value.trim() || (fetchNow && titleField.value === initial.title))) titleField.value = result.title;
         if (!titleField.value.trim() && source) titleField.value = source.name.slice(0,120);
         content.value = result.body;
         content.scrollTop = 0;
+        rememberDraft();
         status.textContent = count(result.body) + text(' words · Check the beginning and end before saving offline.',
           ' kelime · Çevrimdışı kaydetmeden önce metnin başını ve sonunu kontrol et.');
       } catch (error) {
@@ -314,7 +466,10 @@ function library(focus) {
         const code = controller.signal.reason === 'timeout' ? 'timeout' :
           offline || (error?.code === 'connection' && navigator.onLine === false) ? 'offline' :
           error?.code || 'response';
-        feedback.textContent = text(...(failures[code] || failures.service));
+        feedback.textContent = code === 'busy' && error.retryAfter ?
+          text(`The import service is at capacity. Try again in ${error.retryAfter} ${error.retryAfter === 1 ? 'second' : 'seconds'}.`,
+            `Metin alma hizmeti şu anda yoğun. ${error.retryAfter} saniye sonra yeniden dene.`) :
+          text(...(failures[code] || failures.service));
         offerRetry(['busy','publisherBusy','temporary','connection','offline','timeout','response'].includes(code));
         const link = node('a',text('Open original ↗','Orijinali aç ↗'));
         link.href = url;
@@ -340,7 +495,7 @@ function library(focus) {
       file.value = '';
     };
     modal.showModal();
-    if (fetchNow) loadText();
+    if (fetchNow && !draft) loadText();
     else if (item) content.focus();
     form.onsubmit = e => {
       e.preventDefault();
@@ -371,6 +526,8 @@ function library(focus) {
         const saved = {id,title,body,language,updated:Date.now(),...(url ? {url} : {})};
         if (!save(libraryKey,[saved,...savedTexts()])) return;
       }
+      try { ArticleDrafts.remove(draft); }
+      catch { alert(text('Article saved. Could not remove its draft.','Makale kaydedildi. Taslağı silinemedi.')); }
       modal.close();
       query.value = '';
       filter.value = 'all';
@@ -515,11 +672,23 @@ function library(focus) {
     controls.append(articleButton(item.finished ? text('Mark unread','Okunmadı olarak işaretle') :
       text('Mark finished','Bitirildi olarak işaretle'), () => revise(item,{finished:!item.finished,position:0})));
     if (account?.email()) {
+      const identity = account.email();
+      const session = account.sessionVersion();
       controls.append(articleButton(text('Copy article to account','Makaleyi hesaba kopyala'), async button => {
-        const identity = account.email();
+        if (!confirm(text(
+          `Copy “${item.title}” to ${identity}? This sends the title, link, article text and language. An existing copy is kept.`,
+          `“${item.title}” ${identity} hesabına kopyalansın mı? Başlık, bağlantı, makale metni ve dil gönderilir. Mevcut kopya korunur.`))) return;
         await accountAction(button,async () => {
-          await account.add({...item,url:item.url || ''});
-          if (!button.isConnected || account.email() !== identity) return;
+          const current = savedTexts().find(a => a.id === item.id);
+          if (!button.isConnected) return;
+          if (account.email() !== identity || account.sessionVersion() !== session ||
+              !current || ['updated','title','url','body','language'].some(k => current[k] !== item[k])) {
+            $('account-status').textContent = text('The article or account changed. Reopen the library before copying.',
+              'Makale veya hesap değişti. Kopyalamadan önce kitaplığı yeniden aç.');
+            return;
+          }
+          await account.add({...current,url:current.url || ''});
+          if (!button.isConnected || account.email() !== identity || account.sessionVersion() !== session) return;
           button.textContent = text('In account','Hesapta');
           $('account-refresh')?.click();
         });

@@ -40,8 +40,14 @@ function save(name, value) {
 function runs(lang = language) {
   return records.filter(r => (r.language || 'en') === lang && !r.practice);
 }
+function qualifiedRuns(lang = language) {
+  return runs(lang).filter(LearningMetrics.valid);
+}
 function screen(title, html, focus = true) {
   panel.innerHTML = `<h2 id="panel-title" tabindex="-1">${esc(title)}</h2>${html}`;
+  // A read, quiz and its report share one temporary Back entry. Keep the
+  // article, answers and timer entirely in the current document.
+  if (inSession() && !history.state?.readerSession) pushCurrentView();
   if (focus) {
     $('panel-title').focus({preventScroll:true});
     panel.closest('section').scrollIntoView({block:'start'});
@@ -55,7 +61,42 @@ function field(id, title, items, active) {
   return `<label class="field">${title}<select id="${id}">${options(items, active)}</select></label>`;
 }
 
+const pages = {train:lobby, map:skillTree, progress:analytics, library, galaxy};
+function inSession() {
+  return document.body.matches('.reading,.session') || !!$('article-study-back');
+}
+function pushCurrentView() {
+  history.pushState({readerView:view,readerSession:inSession()},'');
+}
+function leaveSession() {
+  if ($('retry-session')) return confirm(text('Leave this session unsaved?','Kaydetmeden çıkılsın mı?'));
+  if (document.body.matches('.session') && $('cancel')) {
+    return confirm(text('Leave the quiz and discard your answers?', 'Testten çıkıp yanıtlarını silmek istiyor musun?'));
+  }
+  if (document.body.matches('.reading') && !$('save-exit')) {
+    // Time spent deciding whether to exit must not count as reading.
+    const running = $('reader-options').hidden;
+    if (running) $('reader-settings').click();
+    const leave = confirm(text('Cancel this reading?', 'Bu okuma iptal edilsin mi?'));
+    if (!leave && running) $('resume').click();
+    return leave;
+  }
+  return true;
+}
+
+let restoringPage = false;
 function navigate(page, focus = true) {
+  assessmentPassage = null;
+  if (!restoringPage) {
+    const state = history.state;
+    if (state?.readerSession && state.readerView === page) {
+      // Explicit cancel/exit consumes the temporary entry just like Back.
+      history.back();
+    } else if (state?.readerView !== page) {
+      if (state?.readerSession || !state?.readerView) history.replaceState({readerView:page},'');
+      else history.pushState({readerView:page},'');
+    }
+  }
   records = readRecords();
   view = page;
   document.documentElement.lang = language;
@@ -73,7 +114,7 @@ function navigate(page, focus = true) {
   $('overview').replaceChildren();
   $('missions').replaceChildren();
   document.querySelector('footer').textContent = text('Progress saved in this browser','İlerlemen bu tarayıcıda saklanır');
-  const pages = {train: lobby, map: skillTree, progress: analytics, library, galaxy};
+  document.querySelector('footer').insertAdjacentHTML('beforeend',betaLinks());
   pages[page](focus && page !== 'train');
   if (page === 'train' && focus) {
     if ($('today-title')) $('today-title').focus({preventScroll:true});
@@ -88,28 +129,17 @@ $('language').onchange = event => {
   navigate(view, false);
 };
 $('settings').onclick = settingsDialog;
+document.querySelector('.brand').onclick = event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (leaveSession()) navigate('train');
+};
 
 function suggestedLevel() {
-  const recent = runs().filter(r => r.level && Number.isInteger(r.score));
-  const last = recent.at(-1);
-  if (!last) return 1;
-  const series = recent.slice(-3);
-  if (series.length === 3 && series.every(r => r.level === last.level && r.score === 2)) {
-    return Math.min(5, last.level + 1);
-  }
-  if (series.length >= 2 && series.slice(-2).every(r => r.level === last.level && r.score < 2)) {
-    return Math.max(1, last.level - 1);
-  }
-  return last.level;
+  return qualifiedRuns().length ? LearningMetrics.suggestedLevel(runs()) : readingPlan()?.level || 1;
 }
 function recommend(target = suggestedLevel()) {
-  const attempted = runs().map(r => r.title).reverse();
-  const available = bank().map((_,i) => i).filter(i => difficulty[language][i] === target);
-  const lastSeen = i => {
-    const index = attempted.indexOf(bank()[i][1]);
-    return index === -1 ? Infinity : index;
-  };
-  return available.reduce((best,i) => lastSeen(i) > lastSeen(best) ? i : best);
+  return LearningMetrics.recommend(runs(), target, bank(), difficulty[language], skills[language], readingPlan()?.topics);
 }
 function trainingControls() {
   return `<div class="modes">${Object.entries(modeNames()).map(([id,label]) =>
@@ -128,6 +158,13 @@ function bindControls() {
     $('mode-help').textContent = help[mode];
     $('speed').hidden = mode === 'classic';
     $('speed').querySelector('output').textContent = pace + ' ' + unit();
+    const label = $('mode-baseline');
+    if (label) {
+      const {baseline} = LearningMetrics.analyse(runs(), mode);
+      label.hidden = !baseline;
+      label.textContent = baseline ? [modeNames()[mode] + text(' baseline',' başlangıcı'),
+        levels()[baseline.level],baseline.wpm+' '+unit(),baseline.score+'/2'].filter(Boolean).join(' · ') : '';
+    }
   }
   panel.querySelector('.modes').onclick = e => {
     const choice = e.target.closest('[data-mode]');
@@ -138,10 +175,10 @@ function bindControls() {
   refresh();
 }
 function lobby(focus) {
-  const past = runs();
-  const baseline = past.find(r => r.baseline);
+  const past = qualifiedRuns();
   const rec = recommend();
   todayOverview(rec);
+  renderPlanPrompt();
   const available = bank().map((_,i)=>i).filter(i=>!level || difficulty[language][i] === level);
   const names = [...new Set(available.map(i => bank()[i][0]))];
   const currentDomain = bank()[selected][0];
@@ -158,8 +195,15 @@ function lobby(focus) {
     <div class="session-mode">${text('Reading mode','Okuma modu')}</div>
     ${trainingControls()}
     <button class="primary" id="start">${glyph('timer',18)}${text('Start timed read','Süreli okumaya başla')}</button>
-    ${baseline ? `<p class="hint baseline">${text('Baseline','Başlangıç')} · ${baseline.wpm} ${unit()} · ${baseline.score}/2</p>` : ''}`,focus);
+    <p class="hint baseline" id="mode-baseline" hidden></p>`,focus);
   $('panel-title').insertAdjacentHTML('afterbegin',glyph('sliders',21));
+  const heading = document.createElement('div');
+  heading.className = 'reading-heading';
+  $('panel-title').before(heading);
+  heading.append($('panel-title'));
+  heading.insertAdjacentHTML('beforeend',`<button id="browse-readings" aria-haspopup="dialog">
+    ${glyph('book',17)}${text(`Browse ${bank().length} readings`,`${bank().length} metne göz at`)}</button>`);
+  $('browse-readings').onclick = browseReadings;
   function showLength() {
     $('recommend').hidden = selected === rec;
     $('length').textContent = levels()[difficulty[language][selected]] + ' · ' + count(bank()[selected][2]) + text(' words',' kelime');
@@ -181,6 +225,7 @@ function lobby(focus) {
   bindControls();
   $('start').onclick = () => read(bank()[selected], selected);
   dailyMissions();
+  renderBackupReminder();
 }
 function choose(index) {
   selected = index;
@@ -188,6 +233,69 @@ function choose(index) {
   navigate('train');
   $('panel-title').focus({preventScroll:true});
   panel.closest('section').scrollIntoView({block:'start'});
+}
+
+// Keep the existing bank order and history IDs. Only the browsing list puts
+// recent additions first. Picking a result still lets the reader choose a mode.
+function browseReadings() {
+  const completed = new Set(qualifiedRuns().map(run => run.title));
+  const first = newReadingStart[language];
+  const readings = bank().map(([domain,title,body],index) => ({
+    domain,title,index,words:count(body),level:difficulty[language][index],
+    added:index >= first, read:completed.has(title),
+    search:(title+' '+domain).toLocaleLowerCase(language)
+  })).sort((a,b) => b.added - a.added || a.level - b.level);
+  const filters = [
+    ['all',text('All','Tümü')],['new',text('New','Yeni')],['unread',text('Unread','Okunmamış')]
+  ];
+  const search = text('Search by title or topic','Başlık veya konu ara');
+  modal.onclose = null;
+  modal.innerHTML = `<div class="reading-heading">
+    <h2 id="browse-title" tabindex="-1">${text('Browse readings','Metinlere göz at')}</h2>
+    <button id="browse-close">${text('Close','Kapat')}</button>
+  </div>
+  <div class="browse-tools">
+    <input id="browse-query" type="search" aria-label="${search}" placeholder="${search}" maxlength="120" autocomplete="off">
+    <select id="browse-level" aria-label="${text('Difficulty','Zorluk')}">${options(levels().map((s,i)=>[i,s]),0)}</select>
+  </div>
+  <div class="browse-filters" role="group" aria-label="${text('Filter readings','Metinleri filtrele')}">
+    ${filters.map(([value,name])=>`<button data-browse="${value}">${name}</button>`).join('')}
+    <span id="browse-count" role="status"></span>
+  </div>
+  <div id="browse-results"></div>`;
+  let category = 'all';
+  const buttons = [...modal.querySelectorAll('[data-browse]')];
+  const list = $('browse-results');
+  function draw() {
+    const query = $('browse-query').value.trim().toLocaleLowerCase(language);
+    const target = Number($('browse-level').value);
+    const visible = readings.filter(r =>
+      (!target || r.level === target) && r.search.includes(query) &&
+      (category === 'all' || (category === 'new' ? r.added : !r.read)));
+    for (const button of buttons) button.setAttribute('aria-pressed',button.dataset.browse === category);
+    $('browse-count').textContent = visible.length+' / '+readings.length;
+    list.innerHTML = visible.map(r=>`<button class="reading-item" data-passage="${r.index}">
+      <span><strong>${esc(r.title)}</strong>
+        <small>${esc(r.domain)} · ${levels()[r.level]} · ${r.words} ${text('words','kelime')}</small></span>
+      ${r.read ? `<b>${text('Read','Okundu')}</b>` : r.added ? `<b>${text('New','Yeni')}</b>` : ''}
+      ${glyph('next',17)}</button>`).join('') ||
+      `<p class="hint">${text('No matches. Try another level or search term.','Sonuç bulunamadı. Başka bir seviye veya kelime dene.')}</p>`;
+    list.scrollTop = 0;
+  }
+  for (const button of buttons) button.onclick = () => { category = button.dataset.browse; draw(); };
+  $('browse-query').oninput = $('browse-level').onchange = draw;
+  $('browse-close').onclick = () => modal.close();
+  list.onclick = e => {
+    const result = e.target.closest('[data-passage]');
+    if (!result) return;
+    modal.close();
+    choose(Number(result.dataset.passage));
+  };
+  draw();
+  modal.setAttribute('aria-labelledby','browse-title');
+  modal.addEventListener('close',()=>modal.removeAttribute('aria-labelledby'),{once:true});
+  modal.showModal();
+  $('browse-title').focus({preventScroll:true});
 }
 
 function recycle(card, texts) {
@@ -211,13 +319,40 @@ function recycle(card, texts) {
 }
 
 selected = recommend();
-const initialView = location.hash.slice(1);
-if (['library','map','progress','galaxy','train'].includes(initialView)) {
-  history.replaceState(null,'',location.pathname + location.search);
-  navigate(initialView,false);
-} else navigate('train',false);
+// Explicit reloads still start on Today. Back from Cards must also restore
+// the last tab in browsers that had discarded the previous document.
+const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+const initialView = returning && history.state?.readerView || location.hash.slice(1);
+const firstPage = Object.hasOwn(pages,initialView) ? initialView : 'train';
+history.scrollRestoration = 'manual';
+history.replaceState({readerView:firstPage},'',location.pathname + location.search);
+navigate(firstPage,false);
+window.addEventListener('popstate', event => {
+  const page = event.state?.readerView;
+  if (!Object.hasOwn(pages,page)) return;
+  // Android normally closes the native dialog before a traversal. The
+  // browser toolbar may deliver Back directly while the dialog is open.
+  if (modal.open || !leaveSession()) {
+    pushCurrentView();
+    if (modal.open) {
+      if (modal.requestClose) modal.requestClose();
+      else if (modal.dispatchEvent(new Event('cancel',{cancelable:true}))) modal.close();
+    }
+    return;
+  }
+  restoringPage = true;
+  try {
+    // Use the reader's own cleanup so timers stop and bookmarks persist.
+    if (document.body.matches('.reading')) {
+      $('cancel').click();
+      // A failed bookmark write can leave the reader open for another try.
+      if (document.body.matches('.reading')) return pushCurrentView();
+    }
+    if (page !== view || inSession()) navigate(page);
+  } finally { restoringPage = false; }
+});
 window.addEventListener('pageshow', e => {
-  if (!e.persisted || !['train','library','map','progress','galaxy'].includes(document.body.className)) return;
+  if (!e.persisted || inSession()) return;
   const before = language;
   try { language = localStorage.getItem(preference) === 'tr' ? 'tr' : 'en'; } catch {}
   loadTypography();
@@ -234,7 +369,15 @@ window.addEventListener('pageshow', e => {
 function receiveSharedArticle() {
   const clean = new URL(location.href);
   const fields = ['title','text','url'];
-  if (!fields.some(k=>clean.searchParams.has('share_'+k))) return;
+  if (!fields.some(k=>clean.searchParams.has('share_'+k))) {
+    if (initialView === 'readings') browseReadings();
+    if (initialView === 'setup') openReadingPlan();
+    if (initialView === 'install') {
+      settingsDialog();
+      $('install').scrollIntoView({block:'center'});
+    }
+    return;
+  }
   const payload = {};
   for (const field of fields) {
     payload[field] = clean.searchParams.get('share_'+field);

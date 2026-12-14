@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="description" content="Get help with Neon Reader, learn how your data is stored and prepare private feedback in English or Turkish.">
+  <meta name="theme-color" content="#090d19">
+  <title>Help centre · Neon Reader</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./cards/theme.css">
+  <link rel="stylesheet" href="./cards/interface.css">
+  <link rel="stylesheet" href="./help.css">
+  <script defer src="./cards/interface.js"></script>
+  <script defer src="./help.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./index.html" aria-label="Neon Reader">
+        <svg class="emblem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path fill="var(--cyan)" d="M5 6c5 0 11 2 14 6v19C15 27 10 25 5 25z"/>
+          <path fill="var(--pink)" d="M35 6c-5 0-11 2-14 6v19c4-4 9-6 14-6z"/>
+          <path d="M2 12v17c6 0 11 1 16 5" stroke="var(--cyan)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M38 12v17c-6 0-11 1-16 5" stroke="var(--pink)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M20 .5q.9 4.5 5 5-4.1.5-5 5-.9-4.5-5-5 4.1-.5 5-5Z" fill="var(--ink)"/>
+        </svg><span>Neon<span>Reader</span></span>
+      </a>
+      <label class="language-field">
+        <span id="language-icon"></span>
+        <select id="language" aria-label="Language / Dil">
+          <option value="en" label="EN">English</option>
+          <option value="tr" label="TR">Türkçe</option>
+        </select>
+        <span id="language-arrow"></span>
+      </label>
+    </div>
+  </header>
+  <main>
+    <div class="heading">
+      <div>
+        <span class="release">Neon Reader · 4.3 beta</span>
+        <h1 data-tr="Yardım merkezi">Help centre</h1>
+      </div>
+      <a href="./index.html" class="reader-link" data-tr="Okuyucuyu aç →">Open reader →</a>
+    </div>
+    <noscript>Please enable JavaScript to open the guide. Yardım için JavaScript’i etkinleştir.</noscript>
+    <div class="guide">
+      <nav aria-labelledby="topics">
+        <span id="topics" data-tr="Konular">Topics</span>
+        <a href="#faq" data-icon="question"><span data-tr="Sorular">FAQ</span></a>
+        <a href="#privacy" data-icon="settings"><span data-tr="Gizlilik">Privacy</span></a>
+        <a href="#terms" data-icon="file"><span data-tr="Koşullar">Terms</span></a>
+        <a href="#feedback" data-icon="pen"><span data-tr="Geri bildirim">Feedback</span></a>
+      </nav>
+      <div class="pages">
+        <section id="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title" tabindex="-1" data-tr="Sık sorulan sorular">Frequently asked questions</h2>
+          <div class="entries"></div>
+          <a class="backup" href="./cards/index.html#transfer" data-tr="Yedekleme ekranını aç →">Open backup tools →</a>
+        </section>
+        <section id="privacy" hidden aria-labelledby="privacy-title">
+          <h2 id="privacy-title" tabindex="-1" data-tr="Gizlilik ve verilerin">Privacy and your data</h2>
+          <div class="entries"></div>
+        </section>
+        <section id="terms" hidden aria-labelledby="terms-title">
+          <h2 id="terms-title" tabindex="-1" data-tr="Beta kullanım koşulları">Beta terms of use</h2>
+          <div class="entries"></div>
+          <a href="#privacy" data-tr="Gizlilik bilgilerini oku →">Read about privacy →</a>
+        </section>
+        <section id="feedback" hidden aria-labelledby="feedback-title">
+          <h2 id="feedback-title" tabindex="-1" data-tr="Geri bildirim hazırla">Prepare feedback</h2>
+          <p data-tr="Buradan ileti gönderilmez. Aşağıdaki metni kopyalayıp veya indirip seçtiğin bir yolla beta ekibine iletebilirsin.">Nothing is sent from this page. Copy or download your note, then share it with the beta team through a channel you choose.</p>
+          <form id="feedback-form" autocomplete="off">
+            <div class="fields">
+              <label><span data-tr="Bildirim türü">Type</span>
+                <select id="kind">
+                  <option value="bug" data-tr="Hata bildirimi">Bug report</option>
+                  <option value="idea" data-tr="Öneri">Suggestion</option>
+                  <option value="other" data-tr="Diğer">Other</option>
+                </select>
+              </label>
+              <label><span data-tr="Uygulama bölümü">Area</span>
+                <select id="area">
+                  <option value="general" data-tr="Genel">General</option>
+                  <option value="reader" data-tr="Okuma ve testler">Reader and quizzes</option>
+                  <option value="library" data-tr="Kitaplık ve içe aktarma">Library and imports</option>
+                  <option value="study" data-tr="Kartlar ve Galaksi">Cards and Galaxy</option>
+                  <option value="progress" data-tr="İlerleme">Progress</option>
+                  <option value="sync" data-tr="Yedekler ve hesap">Backups and account</option>
+                  <option value="offline" data-tr="Kurulum ve çevrimdışı kullanım">Install and offline use</option>
+                </select>
+              </label>
+            </div>
+            <label><span data-tr="Ne oldu? Ne bekliyordun?">What happened or what would you change?</span>
+              <textarea id="message" dir="auto" required maxlength="2000" rows="5" spellcheck="false" aria-describedby="caution"></textarea>
+            </label>
+            <p id="caution" data-tr="Kişisel bilgileri, bağlantıları, makale metinlerini ve giriş kodlarını paylaşma. Yalnızca seçtiğin bilgiler, yazdığın metin ve sürüm numarası eklenir.">Leave out personal details, links, article text and sign-in codes. Your note includes only your selections, message and the app version.</p>
+            <details id="preview">
+              <summary data-tr="Metni önizle">Preview note</summary>
+              <textarea id="report" readonly rows="6" dir="auto" aria-label="Feedback preview / Geri bildirim önizlemesi"></textarea>
+            </details>
+            <div class="actions">
+              <button class="primary" type="submit" value="copy" data-tr="Metni kopyala">Copy note</button>
+              <button type="submit" value="download" data-tr="İndir (.txt)">Download .txt</button>
+            </div>
+            <p id="status" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+    <footer><a href="./welcome.html" data-tr="Neon Reader’ı tanı">About Neon Reader</a><a href="#feedback" data-tr="Geri bildirim hazırla">Prepare feedback</a></footer>
+  </main>
+</body>
+</html>

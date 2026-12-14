@@ -112,6 +112,8 @@ def check_shares(browser, base, endpoint):
             if failure == 'network':
                 return route.abort('connectionfailed')
             if isinstance(failure, int):
+                if failure == 429:
+                    headers.update({'Retry-After': '12', 'Access-Control-Expose-Headers': 'Retry-After'})
                 return route.fulfill(status=failure, headers=headers, body='')
             if failure == 'bad-json':
                 return route.fulfill(status=200, headers=headers, content_type='application/json', body='{')
@@ -233,7 +235,7 @@ def check_shares(browser, base, endpoint):
             (retry if retry.is_visible() else page.locator('#fetch-text')).click()
 
         for failure, message, can_retry in [
-            (429, 'şu anda yoğun', True),
+            (429, '12 saniye sonra', True),
             (422, 'okunabilir metin alınamadı', False),
             (503, 'geçici olarak ulaşılamıyor', True),
             ('network', 'bağlanılamadı', True),
@@ -300,6 +302,7 @@ def check_shares(browser, base, endpoint):
         failure = 429
         page.click('#fetch-text')
         expect(feedback).to_contain_text('at capacity')
+        expect(feedback).to_contain_text('12 seconds')
         expect(retry).to_have_text('Retry import')
         failure = 'stall'
         with page.expect_request(lambda req: req.url == endpoint and req.method == 'POST'):

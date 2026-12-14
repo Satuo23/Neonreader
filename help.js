@@ -1,0 +1,222 @@
+'use strict';
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const language = $('language');
+  const preference = 'neon-reader-language';
+  const requested = new URLSearchParams(location.search).get('lang');
+  try {
+    if (localStorage.getItem(preference) === 'tr') language.value = 'tr';
+    const theme = JSON.parse(localStorage.getItem('neon-reader-theme'));
+    if (['purple','arctic','matrix','black','paper'].includes(theme)) document.documentElement.dataset.theme = theme;
+  } catch { /* The guide also works without browser storage. */ }
+  if (['tr','en'].includes(requested)) language.value = requested;
+  const text = (en, tr) => language.value === 'tr' ? tr : en;
+
+  // Each entry pairs the English and Turkish heading, then the two answers.
+  const guide = {
+    faq: [
+      [
+        'Where do I start?', 'Nereden başlamalıyım?',
+        'On Today, choose Set up my reading plan. Pick a daily goal and up to three topics. For an optional reading check, read at your own pace in Classic mode and answer two questions. Change or reset your plan in Settings → Reading plan. Each language has its own plan in this browser.',
+        'Bugün ekranında Okuma planımı oluştur’u seç. Günlük hedefini ve en fazla üç konuyu belirle. İstersen okuma testinde Klasik modda kendi hızında okuyup iki soruyu yanıtla. Ayarlar → Okuma planı bölümünden planını değiştirebilir veya sıfırlayabilirsin. Her dilin bu tarayıcıda kendi planı vardır.'
+      ],
+      [
+        'How do I read offline?', 'Çevrimdışı nasıl okuyabilirim?',
+        'Open the reader online and check Settings → Install Neon Reader. If setup fails, choose Retry offline setup. Use Install in your browser menu or, on iPhone, Safari → Share → Add to Home Screen. Built-in readings, saved text and cards work offline. A saved link alone still needs a connection.',
+        'İnternete bağlıyken okuyucuyu aç ve Ayarlar → Neon Reader’ı yükle bölümünü kontrol et. Kurulum başarısız olursa Çevrimdışı kurulumu yeniden dene’ye dokun. Tarayıcı menüsünde Yükle’yi, iPhone’da Safari → Paylaş → Ana Ekrana Ekle’yi seç. Hazır metinler, kaydettiğin metinler ve kartlar çevrimdışı çalışır. Yalnızca bağlantıyı kaydettiysen internet gerekir.'
+      ],
+      [
+        'How do I turn a link into an article?', 'Bir bağlantının tam metnini nasıl kaydederim?',
+        'On Android, share a public link to the installed app, or paste it in Library → Save article. Choose Import full text, check the start and end of the preview, then Save to library. For a saved excerpt, check Manage. Save a copy keeps the original with its notes.',
+        'Android’de herkese açık bağlantıyı yüklü uygulamayla paylaş veya Kitaplık → Makale kaydet bölümüne yapıştır. Tam metni al’a dokun, önizlemenin başını ve sonunu kontrol et ve Kitaplığa kaydet’i seç. Kayıtlı bir alıntı için Yönet menüsüne bak. Kopya kaydet seçeneği özgün metni notlarıyla birlikte korur.'
+      ],
+      [
+        'Why didn’t the full text load?', 'Tam metin neden yüklenmedi?',
+        'The first import may take a minute. You can cancel without losing a saved link. If the service is busy, wait as directed and choose Retry import. If a publisher blocks access or only an excerpt loads, open the original and paste text you have permission to save. Open file also accepts UTF-8 TXT and HTML files up to 2 MiB. Saved text is limited to 80,000 characters.',
+        'İlk işlem bir dakika sürebilir. İptal edersen kayıtlı bağlantın korunur. Hizmet yoğunsa belirtilen süre kadar bekleyip Yeniden dene’yi seç. Yayıncı erişimi kısıtlıyorsa veya yalnızca bir alıntı görünüyorsa orijinali aç ve kaydetme iznin olan metni yapıştır. Dosya aç ile en fazla 2 MiB boyutunda UTF-8 TXT ve HTML dosyalarını da kullanabilirsin. Metin sınırı 80.000 karakterdir.'
+      ],
+      [
+        'Where is my draft?', 'Taslağımı nerede bulurum?',
+        'Use the same browser and language, then choose Library → Resume draft. Check the link before saving because the editor may omit private or incomplete addresses. Discard draft leaves the library entry intact. If the editor warns it cannot save, copy your changes before closing.',
+        'Aynı tarayıcı ve dilde Kitaplık → Taslağa devam et’i seç. Özel veya eksik adresler taslağa eklenmeyebilir. Kaydetmeden önce bağlantıyı kontrol et. Taslağı sil seçeneği kitaplıktaki kaydı korur. Kayıt uyarısı görürsen kapatmadan önce değişikliklerini kopyala.'
+      ],
+      [
+        'How do I move my work to another device?', 'Çalışmalarımı başka bir cihaza nasıl taşırım?',
+        'Save drafts to the library first. In Settings → Export or restore learning data, choose Export learning backup. Transfer the private JSON file. On the other device, choose Preview backup restore, check the changes and select Restore now. The file merges with existing data. The newer version of each matching article or card wins. Old backups can bring back deleted items.',
+        'Önce taslaklarını kitaplığa kaydet. Ayarlar → Öğrenme verilerini dışa aktar veya geri yükle bölümünde Öğrenme yedeğini dışa aktar’ı seç. JSON dosyasını gizli tutarak diğer cihaza aktar. Orada Yedeği geri yükle’yi seç, değişiklikleri kontrol et ve Şimdi geri yükle’ye dokun. Veriler birleştirilir. Eşleşen kart ve makalelerin en yeni sürümü kullanılır. Eski yedekler silinen kayıtları geri getirebilir.'
+      ],
+      [
+        'Why is a reading missing from Progress?', 'Okumam neden İlerleme’de görünmüyor?',
+        'A timed result needs at least three seconds and a pace of 900 words per minute or less. You can still take the quiz for practice. If the browser cannot save a result, choose Retry save or Download session. Restore that file through the backup tools.',
+        'Süreli sonuç için en az üç saniye ve dakikada en çok 900 kelimelik bir hız gerekir. Yine de alıştırma için testi çözebilirsin. Tarayıcı sonucu kaydedemezse Tekrar kaydet veya Oturumu indir’i seç. Dosyayı yedekleme araçlarıyla geri yükleyebilirsin.'
+      ],
+      [
+        'How do idea cards work?', 'Fikir kartları nasıl çalışır?',
+        'Turn a highlight or reading into a question. The first review is due in 24 hours. Try to answer before revealing the card, then rate your recall. Progress groups these ratings by actual time between reviews. Quiz accuracy is scored separately.',
+        'İşaretlediğin bir bölümü veya okuduğun metni soruya dönüştür. İlk tekrar 24 saat sonra gelir. Kartı açmadan önce yanıtlamayı dene, sonra ne kadar hatırladığını değerlendir. İlerleme, bu değerlendirmeleri tekrarlar arasında geçen süreye göre gruplar. Test başarısı ayrıca hesaplanır.'
+      ]
+    ],
+    privacy: [
+      [
+        'In this browser', 'Bu tarayıcıda',
+        'You can read without an account. This browser stores your library, drafts, highlights, notes, cards, history and preferences. Anyone using the same browser profile may see them. Drafts and reading plans stay here and are excluded from backups and sync.',
+        'Hesap açmadan okuyabilirsin. Kitaplığın, taslakların, işaretlemelerin, notların, kartların, geçmişin ve tercihlerin bu tarayıcıda saklanır. Aynı tarayıcı profilini kullananlar bunları görebilir. Taslakların ve okuma planların burada kalır, yedeklemeye ve eşitlemeye dahil edilmez.'
+      ],
+      [
+        'Public links and Android shares', 'Herkese açık bağlantılar ve Android paylaşımları',
+        'Share only public material. Android can put the title, text and link in the page address (GET). The site host may receive them before offline handling is active. The app removes the share fields from browser history. As with other web requests, hosts can see connection details such as your IP address.',
+        'Yalnızca herkese açık içerik paylaş. Android, başlığı, metni ve bağlantıyı sayfa adresine ekleyebilir (GET). Çevrimdışı işleme etkinleşmeden önce bunlar site sunucusuna ulaşabilir. Uygulama, paylaşım alanlarını tarayıcı geçmişinden kaldırır. Sunucular, diğer web isteklerinde olduğu gibi IP adresi gibi bağlantı bilgilerini görebilir.'
+      ],
+      [
+        'Importing articles', 'Makale alma',
+        'Import full text sends the public URL to Neon Reader’s import service, which requests the page without your publisher login. Sites running without that service request the page directly. Never import private or signed links. Pasting text and opening files work locally. The original link can remain in the library and in exported files.',
+        'Tam metni al, herkese açık bağlantıyı Neon Reader’ın metin alma hizmetine gönderir. Hizmet, sayfayı yayıncıdaki oturumunu kullanmadan ister. Bu hizmeti kullanmayan kurulumlarda sayfa doğrudan yayıncıdan istenir. Özel veya imzalı bağlantılar kullanma. Metin yapıştırma ve dosya açma cihazında gerçekleşir. Özgün bağlantı kitaplıkta ve dışa aktarılan dosyalarda kalabilir.'
+      ],
+      [
+        'Words and study prompts', 'Kelimeler ve çalışma komutları',
+        'The built-in glossary works offline. Choosing Look up for a missing word sends it to Free Dictionary for English or TDK for Turkish. The AI question prompt copies to your clipboard and can include article text if you opt in. Only paste it into a service you trust.',
+        'Yerleşik sözlük çevrimdışı çalışır. Bulunamayan bir kelime için Sözlük’ü seçersen kelime İngilizcede Free Dictionary’ye, Türkçede TDK’ye gönderilir. Yapay zekâ soru komutu panoya kopyalanır ve istersen makale metnini de içerir. Yalnızca güvendiğin bir hizmete yapıştır.'
+      ],
+      [
+        'Optional account and sync', 'İsteğe bağlı hesap ve eşitleme',
+        'Where enabled, Settings → Account & sync uses Supabase and an email code to sign you in for this tab. Saving one article to Read Later copies that article to your account. Preview sync checks your account copy. Confirming the merge can upload articles, notes, cards, readings and reviews in both languages. Preferences are optional. Check the account address before confirming.',
+        'Hesap özelliği etkinse Ayarlar → Hesap ve eşitleme bölümünde Supabase ve e-posta kodu ile bu sekmede oturum açabilirsin. Sonra Oku rafına bir makale kaydettiğinde o makale hesabına kopyalanır. Eşitlemeyi önizle, hesabındaki kopyayı kontrol eder. Birleştirmeyi onayladığında iki dildeki makaleler, notlar, kartlar, okumalar ve tekrarlar yüklenebilir. Tercihler isteğe bağlıdır. Onaylamadan önce hesap adresini kontrol et.'
+      ],
+      [
+        'Removing copies', 'Kopyaları kaldırma',
+        'Signing out leaves local data in place. After backing up anything you need, clear site data in your browser to remove local copies. Deleting an item on one device leaves other copies intact. Delete sync copy removes the synced backup only. Your account, Read Later shelf, local files and downloaded backups remain separate.',
+        'Çıkış yaptığında yerel veriler kalır. Gerekli verileri yedekledikten sonra yerel kopyaları kaldırmak için tarayıcıdaki site verilerini temizle. Bir cihazdaki kaydı silmek diğer kopyaları etkilemez. Eşitleme kopyasını sil yalnızca eşitlenen yedeği kaldırır. Hesabın, Sonra Oku rafın, yerel dosyaların ve indirdiğin yedekler ayrı kalır.'
+      ],
+      [
+        'Backups and feedback', 'Yedekler ve geri bildirim',
+        'Keep backup files private. They may contain articles, links and notes. The feedback form only prepares text for you to copy or download. It adds no reading history, account details or device identifiers. Check your message before sharing it.',
+        'Yedeklerini gizli tut. Makaleler, bağlantılar ve notlar içerebilirler. Geri bildirim formu yalnızca kopyalaman veya indirmen için bir metin hazırlar. Okuma geçmişini, hesap bilgilerini veya cihaz kimliğini eklemez. Paylaşmadan önce iletini kontrol et.'
+      ]
+    ],
+    terms: [
+      [
+        'Using the beta', 'Beta sürümünü kullanma',
+        'Neon Reader is a reading and study tool. Use the pace, quiz and recall results to guide your practice. They are estimates for personal use and cannot certify proficiency.',
+        'Neon Reader bir okuma ve çalışma aracıdır. Hız, test ve hatırlama sonuçlarını alıştırmalarına yön vermek için kullan. Bunlar kişisel tahminlerdir ve yeterlilik belgesi yerine geçmez.'
+      ],
+      [
+        'Respect authors and access limits', 'Yazarlara ve erişim sınırlarına saygı',
+        'Only import, save or share material you have permission to use. Keep source credits. Don’t bypass paywalls, sign-in requirements or publisher restrictions. Check extracted text and generated questions against the original.',
+        'Yalnızca kullanma iznin olan içerikleri al, kaydet veya paylaş. Kaynak bilgilerini koru. Ödeme, oturum açma veya yayıncı kısıtlamalarını aşmaya çalışma. Alınan metni ve üretilen soruları özgün kaynakla karşılaştır.'
+      ],
+      [
+        'Protect your work and other readers', 'Çalışmalarını ve diğer okurları koru',
+        'Keep sign-in codes and private files to yourself. Don’t overload the importer or try to access another person’s data. External services you choose to use have their own terms and privacy practices.',
+        'Giriş kodlarını ve özel dosyalarını paylaşma. Metin alma hizmetine aşırı yük bindirme veya başkasının verilerine erişmeye çalışma. Kullanmayı seçtiğin dış hizmetlerin kendi koşulları ve gizlilik uygulamaları vardır.'
+      ],
+      [
+        'Keep a backup', 'Yedek al',
+        'Beta features can change or be unavailable. Browser storage can be cleared or run out of space. Save drafts to your library and export a private backup regularly, especially before switching devices.',
+        'Beta özellikleri değişebilir veya kullanılamayabilir. Tarayıcı depolama alanı temizlenebilir veya dolabilir. Özellikle cihaz değiştirmeden önce taslaklarını kitaplığına kaydet ve düzenli olarak özel bir yedek al.'
+      ]
+    ]
+  };
+
+  $('language-icon').innerHTML = glyph('language',17);
+  $('language-arrow').innerHTML = glyph('chevron',15);
+  const links = document.querySelectorAll('nav a');
+  for (const link of links) link.insertAdjacentHTML('afterbegin',glyph(link.dataset.icon,19));
+  const labels = [...document.querySelectorAll('[data-tr]')].map(el => [el,el.textContent]);
+
+  function render() {
+    document.documentElement.lang = language.value;
+    for (const [el,en] of labels) el.textContent = text(en,el.dataset.tr);
+    $('preview').querySelector('summary').insertAdjacentHTML('beforeend',glyph('chevron',18));
+    for (const [id,entries] of Object.entries(guide)) {
+      const list = $(id).querySelector('.entries');
+      const expanded = [...list.querySelectorAll('details')].map(el => el.open);
+      list.replaceChildren();
+      entries.forEach(([en,tr,answer,yanit],i) => {
+        const heading = document.createElement(id === 'faq' ? 'summary' : 'h3');
+        heading.textContent = text(en,tr);
+        const body = document.createElement('p');
+        body.textContent = text(answer,yanit);
+        if (id === 'faq') {
+          const details = document.createElement('details');
+          details.open = expanded[i] ?? i === 0;
+          heading.insertAdjacentHTML('beforeend',glyph('chevron',18));
+          details.append(heading,body);
+          list.append(details);
+        } else list.append(heading,body);
+      });
+    }
+    updateNote();
+  }
+
+  function showTopic(moveFocus) {
+    const current = [...links].find(link => link.hash === location.hash) || links[0];
+    for (const link of links) {
+      $(link.hash.slice(1)).hidden = link !== current;
+      if (link === current) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    const title = $(current.hash.slice(1) + '-title');
+    document.title = title.textContent + ' · Neon Reader';
+    if (moveFocus) {
+      title.focus({preventScroll:true});
+      title.parentElement.scrollIntoView({block:'start'});
+    }
+  }
+
+  language.onchange = () => {
+    try { localStorage.setItem(preference,language.value); } catch {}
+    if (requested) {
+      const url = new URL(location.href);
+      url.searchParams.set('lang',language.value);
+      history.replaceState(null,'',url);
+    }
+    render();
+    showTopic(false);
+  };
+  window.addEventListener('hashchange',() => showTopic(true));
+
+  const form = $('feedback-form'), message = $('message'), report = $('report'), status = $('status');
+  function updateNote() {
+    message.setCustomValidity('');
+    status.textContent = '';
+    report.value = [
+      document.querySelector('.release').textContent,
+      $('kind').selectedOptions[0].textContent + ' · ' + $('area').selectedOptions[0].textContent,
+      '',
+      message.value.trim()
+    ].join('\n');
+  }
+
+  form.oninput = updateNote;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    updateNote();
+    if (!message.value.trim()) {
+      message.setCustomValidity(text('Write a short note first.','Önce kısa bir açıklama yaz.'));
+      message.reportValidity();
+      return;
+    }
+    if (event.submitter?.value === 'download') {
+      const file = new Blob([report.value],{type:'text/plain;charset=utf-8'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = 'neon-reader-feedback.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href),30000);
+      status.textContent = text('Download requested. Check your downloads.','İndirme istendi. İndirilen dosyalarını kontrol et.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(report.value);
+      status.textContent = text('Note copied.','Metin kopyalandı.');
+    } catch {
+      $('preview').open = true;
+      report.focus();
+      report.select();
+      status.textContent = text('Copy the selected note manually or download it.','Seçili metni elle kopyala veya indir.');
+    }
+  };
+  render();
+  showTopic(false);
+})();

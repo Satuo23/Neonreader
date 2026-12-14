@@ -38,11 +38,50 @@ async function readLink(request) {
 
 // No account, tokens, storage or URL logging. CORS limits browser access only.
 // A service-wide ceiling also bounds work from clients that forge Origin.
-export function articleServer({origin = 'https://neonreader.onrender.com', load = fetchArticle, parse = parsePage} = {}) {
+export function articleServer({origin = 'https://neonreader.onrender.com', load = fetchArticle, parse = parsePage,
+  queueTimeout = 12000} = {}) {
   let active = 0;
   const recent = [];
+  const waiting = [];
+  // Smooth a brief burst on a small instance without increasing worker count.
+  // Reserve one rate-limit slot per waiter. Never fetch an abandoned job.
+  function acquire(res) {
+    const now = Date.now();
+    while (recent[0] <= now - 60000) recent.shift();
+    if (recent.length + waiting.length >= 20) {
+      res.setHeader('Retry-After',Math.max(1,Math.ceil((recent[0]+60000-now)/1000)));
+      return false;
+    }
+    if (active < 2) {
+      active++;
+      recent.push(now);
+      return true;
+    }
+    if (waiting.length >= 4) return false;
+    return new Promise(resolve => {
+      const abandon = () => {
+        const index = waiting.indexOf(start);
+        if (index !== -1) waiting.splice(index,1);
+        clearTimeout(timer);
+        res.off('close',abandon);
+        resolve(false);
+      };
+      const start = () => {
+        clearTimeout(timer);
+        res.off('close',abandon);
+        recent.push(Date.now());
+        active++;
+        resolve(true);
+      };
+      const timer = setTimeout(abandon,queueTimeout);
+      res.once('close',abandon);
+      waiting.push(start);
+    });
+  }
   return createServer({requestTimeout:10000, headersTimeout:8000, maxHeaderSize:8192}, async (req, res) => {
     const reply = (status, value) => {
+      if (res.destroyed) return;
+      if (status === 429 && !res.hasHeader('Retry-After')) res.setHeader('Retry-After',10);
       res.writeHead(status);
       res.end(value ? JSON.stringify(value) : undefined);
     };
@@ -54,6 +93,7 @@ export function articleServer({origin = 'https://neonreader.onrender.com', load 
     if (req.url !== '/v1/article') return reply(404);
     if (req.headers.origin !== origin) return reply(403);
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Expose-Headers','Retry-After');
     if (req.method === 'OPTIONS') {
       res.setHeader('Access-Control-Allow-Methods', 'POST');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -66,12 +106,10 @@ export function articleServer({origin = 'https://neonreader.onrender.com', load 
     try {
       const url = await readLink(req);
       if (!url) return reply(400);
-      const now = Date.now();
-      while (recent[0] <= now - 60000) recent.shift();
-      if (active >= 2 || recent.length >= 20) return reply(429);
-      active++;
-      recent.push(now);
+      if (res.destroyed) return;
+      if (!await acquire(res)) return reply(429);
       try {
+        if (res.destroyed) return;
         let page;
         try { page = await load(url); } catch {
           console.warn('import: source unavailable');
@@ -81,7 +119,10 @@ export function articleServer({origin = 'https://neonreader.onrender.com', load 
         const article = await parse(page);
         if (!article) console.warn('import: no readable public text');
         return article ? reply(200, article) : reply(422);
-      } finally { active--; }
+      } finally {
+        active--;
+        waiting.shift()?.();
+      }
     } catch { return reply(422); }
   });
 }

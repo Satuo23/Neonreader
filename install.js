@@ -13,29 +13,59 @@ function settingsDialog() {
   modal.innerHTML = `<div class="between"><h2>${text('Settings','Ayarlar')}</h2>
     <button id="close">${text('Done','Bitti')}</button></div>
     ${field('theme',text('Theme','Tema'),Words.themes.map((name,i)=>[name,themeNames[i]]), document.documentElement.dataset.theme)}
+    <div class="actions">
+      <button id="open-plan">${glyph('target',18)}${text('Reading plan','Okuma planı')}</button>
+      ${articleAccount ? `<button id="open-account">${text('Account & sync','Hesap ve eşitleme')}</button>` : ''}
+    </div>
+    <p id="account-mode" class="hint"></p>
     <h3>${text('Learning backup','Öğrenme yedeği')}</h3>
     <p><a href="./cards/index.html#transfer">${text('Export or restore learning data','Öğrenme verilerini dışa aktar veya geri yükle')}</a></p>
+    <details id="privacy"><summary>${text('Privacy and storage','Gizlilik ve depolama')}</summary>
+      <p class="hint">${text('Clearing site data removes your local copies. Drafts stay in this browser and are excluded from backups. Save them to your library before exporting. Keep backups private because they can include articles and notes.',
+        'Site verilerini temizlediğinde yerel kopyalar silinir. Taslaklar yalnızca bu tarayıcıda saklanır ve yedeğe alınmaz. Dışa aktarmadan önce taslaklarını kitaplığına kaydet. Yedeklerde makaleler ve notlar bulunabileceği için dosyaları gizli tut.')}</p>
+      <p class="hint">${text('The glossary works on this device. If you choose Look up for a missing word, it goes to Free Dictionary for English or TDK for Turkish.',
+        'Yerleşik sözlük cihazında çalışır. Burada bulunmayan bir kelime için Sözlük düğmesine dokunursan kelime İngilizcede Free Dictionary’ye, Türkçede TDK’ye gönderilir.')}</p>
+      <p class="hint">${typeof ArticleImport === 'undefined' ? '' : ArticleImport.usesService ?
+        text('Import full text sends the public URL to Neon Reader’s import service.',
+          'Tam metni al düğmesi herkese açık bağlantıyı Neon Reader’ın metin alma hizmetine gönderir.') :
+        text('Import full text requests the page directly from its publisher.',
+          'Tam metni al düğmesi sayfayı doğrudan yayıncıdan ister.')}
+        ${text('Android shares can include the link and text in the page address. The site host may receive them before offline mode is active.',
+          'Android’de paylaştığın bağlantı ve metin sayfa adresinde yer alabilir. Çevrimdışı mod etkinleşmeden önce bu bilgiler siteyi barındıran sunucuya ulaşabilir.')}</p>
+    </details>
     <h3>${text('Install Neon Reader','Neon Reader’ı yükle')}</h3>
-    <p id="offline" class="hint"></p>
+    <p id="offline" class="hint" role="status"></p>
+    <button id="retry-offline" hidden>${text('Retry offline setup','Çevrimdışı kurulumu yeniden dene')}</button>
     <div id="install"></div>
     <h3>${text('Review reminders','Tekrar hatırlatıcıları')}</h3>
     <p class="hint">${text('Import a daily reminder into your calendar for alerts even when the app is closed.','Uygulama kapalıyken de bildirim almak için günlük hatırlatıcıyı takvimine aktar.')}</p>
     <div class="actions"><input type="time" id="time" value="18:00" required aria-label="${text('Time','Saat')}">
     <button id="calendar">${text('Download calendar event','Takvim etkinliğini indir')}</button></div>
     <p class="hint">${text('Browser notifications check for due cards once a day while Neon Reader is open.', 'Tarayıcı bildirimleri, Neon Reader açıkken günde bir kez tekrar zamanı gelen kartları kontrol eder.')}</p>
-    <button id="notify"></button><p id="notify-status" role="status"></p>`;
+    <button id="notify"></button><p id="notify-status" role="status"></p>
+    ${betaLinks()}`;
   modal.onclose = null;
   modal.showModal();
   $('close').onclick = () => modal.close();
+  $('open-plan').onclick = () => { modal.close(); openReadingPlan(); };
+  $('account-mode').textContent = articleAccount?.email() ||
+    (articleAccount ? text('Sign in only if you want to sync.','Yalnızca eşitlemek istersen giriş yap.') :
+      text('This beta saves data in your browser. Use a backup to move to another device.',
+        'Bu beta sürümü verilerini tarayıcında saklar. Başka bir cihaza aktarmak için yedek kullan.'));
+  if ($('open-account')) $('open-account').onclick = () => {
+    modal.close();
+    navigate('library');
+    const tools = $('account-tools');
+    tools.open = true;
+    tools.querySelector('summary').focus({preventScroll:true});
+    tools.scrollIntoView({block:'center'});
+  };
   $('theme').onchange = e => {
     Words.theme(e.target.value);
     save(Words.themeKey,e.target.value);
   };
-  const offline = $('offline');
-  offline.textContent = text('Offline files require a first visit online.', 'Çevrimdışı kullanım için önce internet bağlantısıyla aç.');
-  if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(()=>{
-    offline.textContent = text('Offline readings and flashcards ready.', 'Metinler ve kartlar çevrimdışı kullanıma hazır.');
-  });
+  offlineSetup.render();
+  $('retry-offline').onclick = offlineSetup.start;
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
     $('install').textContent = text('Running as an app','Uygulama olarak çalışıyor');
   } else if (installPrompt) {
@@ -104,10 +134,59 @@ async function checkReminder() {
     localStorage.setItem('nr-reminded',JSON.stringify(today));
   } catch {}
 }
-if ('serviceWorker' in navigator && location.protocol !== 'chrome-extension:') {
-  const worker = new URL('sw.js',document.currentScript.src);
-  navigator.serviceWorker.register(worker).then(()=>{
-    checkReminder();
-    setInterval(checkReminder,60000);
-  }).catch(()=>{});
-}
+
+// register() can resolve before a required asset fails. In that case
+// serviceWorker.ready can stay pending forever, so observe the install itself.
+const offlineSetup = (() => {
+  const script = new URL('sw.js',document.currentScript.src);
+  let state = 'unsupported', attempt, timer, reminders;
+  function render() {
+    const status = document.getElementById('offline');
+    if (!status) return; // Settings is closed or this is the Cards page.
+    const messages = {
+      unsupported: ['Offline mode is unavailable in this browser.', 'Bu tarayıcıda çevrimdışı mod kullanılamıyor.'],
+      preparing: ['Preparing offline readings and cards…', 'Çevrimdışı okuma ve kartlar hazırlanıyor…'],
+      slow: ['Still preparing offline files. Check your connection or retry.',
+        'Çevrimdışı dosyalar hâlâ hazırlanıyor. Bağlantını kontrol et veya yeniden dene.'],
+      failed: ['Offline setup failed. Check your connection and available storage, then retry.',
+        'Çevrimdışı kurulum başarısız oldu. Bağlantını ve boş depolama alanını kontrol edip yeniden dene.'],
+      ready: ['Offline readings and flashcards ready.', 'Metinler ve kartlar çevrimdışı kullanıma hazır.']
+    };
+    status.textContent = text(...messages[state]);
+    $('retry-offline').hidden = state !== 'failed' && state !== 'slow';
+  }
+  async function start() {
+    attempt?.abort();
+    attempt = new AbortController();
+    const {signal} = attempt;
+    function update(next) {
+      if (signal.aborted) return;
+      clearTimeout(timer);
+      state = next;
+      render();
+      if (next === 'ready' && !reminders) {
+        checkReminder();
+        reminders = setInterval(checkReminder,60000);
+      }
+    }
+    update('preparing');
+    timer = setTimeout(() => update('slow'),45000);
+    let service;
+    const fallback = () => update(service?.controller ? 'ready' : 'failed');
+    try {
+      service = navigator.serviceWorker;
+      const registration = await service.register(script);
+      if (signal.aborted) return;
+      const worker = registration.installing || registration.waiting || registration.active;
+      if (!worker) return fallback();
+      const changed = () => {
+        if (worker.state === 'activated') update('ready');
+        if (worker.state === 'redundant') fallback();
+      };
+      worker.addEventListener('statechange',changed,{signal});
+      changed();
+    } catch { fallback(); }
+  }
+  if ('serviceWorker' in navigator && location.protocol !== 'chrome-extension:') start();
+  return {render,start};
+})();

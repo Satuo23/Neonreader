@@ -108,8 +108,8 @@ function bindCloudSync(container, account) {
   panel.className = 'cloud-sync';
   const heading = node('summary',text('Sync learning across devices','Öğrenme verilerini eşitle'));
   const description = node('p',text(
-    'Merge all local articles, highlights, cards, readings and reviews in both languages with your private sync copy. The separate Read Later shelf stays as it is.',
-    'Her iki dildeki yerel makale, vurgu, kart, okuma ve tekrarları hesabındaki özel eşitleme kopyasıyla birleştir. Ayrı Sonra Oku rafı değişmez.'));
+    'Preview changes before merging all saved articles, links, notes, highlights, cards, readings and reviews in both languages. Drafts and the Read Later shelf stay separate.',
+    'İki dildeki tüm kayıtlı makale, bağlantı, not, vurgu, kart, okuma ve tekrarları birleştirmeden önce değişiklikleri önizle. Taslaklar ve Sonra Oku rafı ayrı kalır.'));
   const settings = node('select');
   for (const [value,label] of [
     ['skip',text('Keep settings separate','Ayarları ayrı tut')],
@@ -143,14 +143,20 @@ function bindCloudSync(container, account) {
   }
   settings.onchange = reset;
   async function run(work) {
-    if (busy) return;
+    if (busy || !container.isConnected) return;
     busy = true;
+    const session = account.sessionVersion();
     preview.disabled = erase.disabled = settings.disabled = true;
     status.textContent = text('Checking account…','Hesap kontrol ediliyor…');
     try { await work(); }
     catch (error) {
       reset();
-      if (error.status === 409 || error.code === 'stale') {
+      if (!container.isConnected) return;
+      if (!account.email()) accountExpired();
+      else if (session !== account.sessionVersion() || error.code === 'session') {
+        status.textContent = text('Your account changed. Check the address and preview again.',
+          'Hesabın değişti. Adresini kontrol edip yeniden önizle.');
+      } else if (error.status === 409 || error.code === 'stale') {
         status.textContent = text('Data changed. Preview again before syncing.', 'Veriler değişti. Eşitlemeden önce yeniden önizle.');
       } else if (error.code === 'partial') {
         status.textContent = text('Account updated. The local copy could not be merged. Check browser storage and preview again.',
@@ -158,8 +164,14 @@ function bindCloudSync(container, account) {
       } else if (error.code === 'rollback') {
         status.textContent = text('Some local changes could not be undone. Check your data and export a backup.',
           'Bazı yerel değişiklikler geri alınamadı. Verilerini kontrol et ve yedekle.');
-      } else if (error.code === 'session' || [401,403].includes(error.status)) {
+      } else if ([401,403].includes(error.status)) {
         status.textContent = text('Sign in again to sync.', 'Eşitlemek için yeniden giriş yap.');
+      } else if (error.code === 'offline' || error.status === 429 || error.name === 'TimeoutError') {
+        status.textContent = accountMessage(error) + text(' Preview again before merging.',
+          ' Birleştirmeden önce yeniden önizle.');
+      } else if (error.code === 'storage') {
+        status.textContent = text('Couldn’t save the changes. Check browser storage and preview again.',
+          'Değişiklikler kaydedilemedi. Tarayıcı depolama alanını kontrol edip yeniden önizle.');
       } else if (error.code === 'large') {
         status.textContent = text('The merged copy exceeds 32 MiB.', 'Birleştirilen kopya 32 MiB sınırını aşıyor.');
       } else if (error.code === 'newer') {
@@ -176,6 +188,7 @@ function bindCloudSync(container, account) {
   }
   function showPlan(plan) {
     const table = node('table');
+    table.append(node('caption',text('Changes to review','Önizlenen değişiklikler')));
     const labels = {
       cards:text('Cards','Kartlar'), readings:text('Readings','Okumalar'),
       reviews:text('Reviews','Tekrarlar'), library:text('Articles','Makaleler')
@@ -196,8 +209,8 @@ function bindCloudSync(container, account) {
       node('td',Object.keys(plan.receive.changes).length));
     table.append(prefs);
     const info = node('p',text(
-      'The newest card or article wins. Deleted items can return. Local data stays on this browser after sign-out. Only sync your own data.',
-      'Kart veya makalenin en yeni sürümü kullanılır. Silinen öğeler geri gelebilir. Çıkış yapınca yerel veriler bu tarayıcıda kalır. Yalnızca kendi verilerini eşitle.'));
+      'The newest card or article wins. Deleted items can return. Only merge your own data with this account.',
+      'Kart veya makalenin en yeni sürümü kullanılır. Silinen öğeler geri gelebilir. Bu hesapla yalnızca kendi verilerini birleştir.'));
     info.className = 'hint';
     const confirmSync = button(text('Merge with ','Birleştir · ') + plan.email);
     confirmSync.className = 'primary';
@@ -208,7 +221,7 @@ function bindCloudSync(container, account) {
     const current = revision;
     cancel.onclick = () => { reset(); preview.focus(); };
     confirmSync.onclick = () => run(async () => {
-      if (!panel.isConnected || current !== revision) return;
+      if (!panel.isConnected || current !== revision || !confirmSync.isConnected) return;
       box.replaceChildren();
       await CloudSync.apply(account, localStorage, plan);
       status.textContent = text('Sync complete.','Eşitleme tamamlandı.');
@@ -234,7 +247,9 @@ function bindCloudSync(container, account) {
   erase.onclick = () => {
     reset();
     run(async () => {
+      const session = account.sessionVersion();
       const row = await account.readSync(true);
+      if (session !== account.sessionVersion()) throw Object.assign(Error(),{code:'session'});
       status.textContent = '';
       if (!row) {
         status.textContent = text('No sync copy in your account.','Hesabında eşitleme kopyası yok.');

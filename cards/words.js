@@ -49,12 +49,11 @@ const Words = (() => {
     if (event.key === themeKey) theme(load(themeKey));
   });
 
-  async function lookup(term, lang, signal) {
-    const word = term.toLocaleLowerCase(lang).normalize();
-    const local = glossary[lang];
-    if (Object.hasOwn(local, word)) return [...local[word], '', 'Neon Reader'];
+  async function lookupOnline(word, lang, signal) {
     const url = lang === 'tr' ? 'https://sozluk.gov.tr/gts?ara=' : 'https://api.dictionaryapi.dev/api/v2/entries/en/';
-    const response = await fetch(url + encodeURIComponent(word), {signal, referrerPolicy: 'no-referrer'});
+    const response = await fetch(url + encodeURIComponent(word), {
+      signal, referrerPolicy:'no-referrer', credentials:'omit', cache:'no-store'
+    });
     if (!response.ok) return [];
     const data = await response.json();
     if (lang === 'tr') {
@@ -78,7 +77,8 @@ const Words = (() => {
     container.innerHTML = `<div class="word-actions">
       <button type="button" class="lookup">${tr ? 'Sözlük' : 'Look up'}</button>
       <button type="button" class="listen">${tr ? 'Dinle' : 'Listen'}</button></div>
-      <small class="provider">${tr ? 'Çevrim içi kelime araması · TDK' : 'Online word lookup · Free Dictionary'}</small>
+      <small class="provider">${tr ? 'Kelime cihazda yoksa Sözlük düğmesi onu TDK’ye gönderir.' :
+        'If a word is missing from the built-in glossary, Look up sends it to Free Dictionary.'}</small>
       <div class="suggestion" role="status"></div>`;
     const box = container.querySelector('.suggestion');
     const listen = container.querySelector('.listen');
@@ -90,22 +90,30 @@ const Words = (() => {
       speechSynthesis.speak(voice);
     };
     let controller;
-    let wait;
     function clear() {
-      clearTimeout(wait);
       controller?.abort();
+      controller = null;
       box.replaceChildren();
     }
-    async function search() {
+    async function search(online) {
       clear();
       const word = term.value.trim();
       if (!word) return;
+      const key = word.toLocaleLowerCase(lang).normalize();
+      const local = Object.hasOwn(glossary[lang],key) && glossary[lang][key];
+      if (!local && !online) return;
+      if (!local && navigator.onLine === false) {
+        box.textContent = tr ? 'Çevrimdışısın. Anlamı yaz veya bağlanınca yeniden dene.' :
+          'You’re offline. Enter the meaning or try again when connected.';
+        return;
+      }
       controller = new AbortController();
       const request = controller;
       const timeout = setTimeout(() => request.abort(), 12000);
-      box.textContent = tr ? 'Aranıyor…' : 'Looking up…';
+      if (!local) box.textContent = tr ? 'Aranıyor…' : 'Looking up…';
       try {
-        const [definition, synonyms, example, pronunciation, source] = await lookup(word, lang, request.signal);
+        const [definition, synonyms, example, pronunciation, source] = local ?
+          [...local, '', 'Neon Reader'] : await lookupOnline(key, lang, request.signal);
         if (controller !== request || term.value.trim() !== word) return;
         if (!definition) throw Error('No entry');
         const lines = [definition, synonyms && (tr ? 'Yakın anlamlılar · ' : 'Related words · ') + synonyms, example].filter(Boolean);
@@ -124,12 +132,9 @@ const Words = (() => {
         }
       } finally { clearTimeout(timeout); }
     }
-    term.oninput = () => {
-      clear();
-      if (/^[\p{L}’-]{2,60}$/u.test(term.value.trim())) wait = setTimeout(search, 800);
-    };
-    container.querySelector('.lookup').onclick = search;
-    if (/^[\p{L}’-]{1,60}$/u.test(term.value.trim())) search();
+    term.oninput = () => search(false);
+    container.querySelector('.lookup').onclick = () => search(true);
+    search(false);
     return clear;
   }
   return {deckKey, logKey, list, load, theme, themeKey, themes, bind};

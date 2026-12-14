@@ -66,6 +66,87 @@ test('limit on requests per minute also covers rejected pages', async t => {
   const host = await start(t,{load:()=>{ attempts++; throw Error(); }});
   const send = () => fetch(host+'/v1/article',request);
   for (let n=0; n<20; n++) assert.equal((await send()).status,422);
-  assert.equal((await send()).status,429);
+  const limited = await send();
+  assert.equal(limited.status,429);
+  assert.equal(limited.headers.get('access-control-expose-headers'),'Retry-After');
+  assert.ok(Number(limited.headers.get('retry-after')) > 0 && Number(limited.headers.get('retry-after')) <= 60);
   assert.equal(attempts,20);
+});
+
+test('a burst uses two workers and four waiting slots, with no extra work on overload', async t => {
+  const ready = Promise.withResolvers(), release = Promise.withResolvers();
+  let running = 0, max = 0, loads = 0;
+  const host = await start(t,{load:async () => {
+    loads++;
+    max = Math.max(max, ++running);
+    if (loads === 2) ready.resolve();
+    await release.promise;
+    running--;
+    return {};
+  },parse:()=>({title:'Sample'})});
+  const send = () => fetch(host+'/v1/article',request);
+  const jobs = [send(),send()];
+  await ready.promise;
+  for (let i=0;i<5;i++) jobs.push(send());
+  try {
+    const excess = await Promise.race(jobs);
+    assert.equal(excess.status,429);
+    assert.equal(excess.headers.get('retry-after'),'10');
+    assert.equal(loads,2);
+  } finally { release.resolve(); }
+  const results = await Promise.all(jobs);
+  assert.equal(results.filter(r=>r.status === 200).length,6);
+  assert.equal(loads,6);
+  assert.equal(max,2);
+});
+
+test('a timed-out waiter never reaches the publisher and the next job can run',async t => {
+  const ready = Promise.withResolvers(), release = Promise.withResolvers();
+  let count = 0;
+  const host = await start(t,{queueTimeout:40,load:async () => {
+    if (++count === 2) ready.resolve();
+    await release.promise;
+    return {};
+  },parse:()=>({title:'Example'})});
+  const send = () => fetch(host+'/v1/article',request);
+  const running = [send(),send()];
+  await ready.promise;
+  try {
+    assert.equal((await send()).status,429);
+    assert.equal(count,2);
+  } finally { release.resolve(); }
+  await Promise.all(running);
+  assert.equal((await send()).status,200);
+  assert.equal(count,3);
+});
+
+test('abandoning a queued import removes it before a worker becomes available',async t => {
+  const ready = Promise.withResolvers(), release = Promise.withResolvers();
+  const received = Promise.withResolvers(), gone = Promise.withResolvers();
+  let count = 0;
+  const server = articleServer({load:async () => {
+    if (++count === 2) ready.resolve();
+    await release.promise;
+    return {};
+  },parse:()=>({title:'Sample'})});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>server.close());
+  const endpoint = 'http://127.0.0.1:'+server.address().port+'/v1/article';
+  const jobs = [fetch(endpoint,request),fetch(endpoint,request)];
+  await ready.promise;
+  const controller = new AbortController();
+  server.once('request',(req,res)=>{
+    res.once('close',gone.resolve);
+    req.once('end',()=>setImmediate(received.resolve));
+  });
+  try {
+    const waiter = fetch(endpoint,{...request,signal:controller.signal});
+    await received.promise;
+    controller.abort();
+    await assert.rejects(waiter,{name:'AbortError'});
+    await gone.promise;
+  } finally { release.resolve(); }
+  await Promise.all(jobs);
+  assert.equal(count,2);
 });

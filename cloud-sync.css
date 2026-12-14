@@ -1,3 +1,23 @@
+#account-area { margin-block:.65rem 1rem; overflow-wrap:anywhere }
+#account-area .hint, #account-status { font-size:.9rem; line-height:1.5; margin:0 }
+#account-area [role=status]:empty { display:none }
+#account-status { color:var(--cyan) }
+#account-area .account-form { max-width:32rem; padding:clamp(.8rem,3vw,1.2rem); border-radius:var(--round); border:1px solid var(--line); background:var(--surface); grid-template-columns:minmax(0,1fr) }
+#account-area .account-form button { min-height:44px; margin:0; padding:.5rem .65rem; font-size:.92rem }
+#account-area .account-form label { min-width:0 }
+#account-area .account-form .actions { justify-content:space-between; margin:0; gap:.25rem }
+#account-area .account-form .link { padding:0; border:0; background:none }
+.account-choice { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; background:var(--panel); padding:4px; border-radius:13px }
+.account-choice button { border-color:transparent; color:var(--muted); background:transparent }
+.account-choice [aria-pressed=true] { color:var(--cyan); background:color-mix(in srgb,var(--cyan) 12%,var(--surface)); border-color:color-mix(in srgb,var(--cyan) 34%,var(--surface)) }
+.account-identity { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.5rem }
+.account-identity strong { color:var(--cyan) }
+.cloud-sync caption { text-align:start; color:var(--muted); margin-block:.5rem }
+.cloud-sync .field { min-width:0 }
+.cloud-sync .actions { gap:.7rem; align-items:center }
+.cloud-sync button.link { min-height:44px }
+#account-area .tile { flex-wrap:wrap }
+#account-area .tile strong { flex-basis:100% }
 .cloud-sync {
   margin-block:1rem; padding:.7rem 1rem;
   border:1px solid var(--line); border-radius:12px; background:var(--surface);

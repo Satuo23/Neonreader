@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#090d19">
+  <title>Neon Reader · Read deeply. Think clearly. Remember longer.</title>
+  <meta name="description" content="Try a short story and check your understanding. Read offline, collect ideas and practise in English and Turkish. No account required.">
+  <meta property="og:title" content="Neon Reader · Read deeply. Think clearly. Remember longer.">
+  <meta property="og:description" content="Try an interactive reading in English or Turkish.">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./cards/theme.css">
+  <link rel="stylesheet" href="./cards/interface.css">
+  <link rel="stylesheet" href="./welcome.css">
+  <script defer src="./cards/interface.js"></script>
+  <script defer src="./welcome.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./index.html" aria-label="Neon Reader">
+        <svg class="emblem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path fill="var(--cyan)" d="M5 6c5 0 11 2 14 6v19C15 27 10 25 5 25z"/>
+          <path fill="var(--pink)" d="M35 6c-5 0-11 2-14 6v19c4-4 9-6 14-6z"/>
+          <path d="M2 12v17c6 0 11 1 16 5" stroke="var(--cyan)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M38 12v17c-6 0-11 1-16 5" stroke="var(--pink)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M20 .5q.9 4.5 5 5-4.1.5-5 5-.9-4.5-5-5 4.1-.5 5-5Z" fill="var(--ink)"/>
+        </svg><span>Neon<span>Reader</span></span>
+      </a>
+      <div class="tools">
+        <a class="open" href="./index.html" data-tr="Okuyucuyu aç →">Open reader →</a>
+        <label class="language-field">
+          <span id="language-icon"></span>
+          <select id="language" aria-label="Language / Dil">
+            <option value="en" label="EN">English</option>
+            <option value="tr" label="TR">Türkçe</option>
+          </select>
+          <span id="language-arrow"></span>
+        </label>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="invitation">
+      <div class="eyebrow"><i data-icon="sparkles"></i> <span data-tr="İngilizce ve Türkçe · 4.3 Beta">English &amp; Turkish · 4.3 Beta</span></div>
+      <h1><span data-tr="Derinlemesine oku.">Read deeply.</span>
+        <span data-tr="Net düşün.">Think clearly.</span>
+        <span data-tr="Daha uzun hatırla.">Remember longer.</span></h1>
+      <p data-tr="Bir makale kaydet veya kısa bir metin seç. Anladıklarını sınayıp aklında kalmasını istediğin fikirleri tekrar et.">Save an article or pick a short reading. Check your understanding and revisit the ideas you want to remember.</p>
+      <div class="choices">
+        <a class="cta" href="#sample"><i data-icon="book"></i><span data-tr="Örnek metni dene">Try a reading</span></a>
+        <a id="setup" href="./index.html#setup" data-tr="Planımı oluştur →">Set up my plan →</a>
+      </div>
+      <small data-tr="Hesap gerekmez. İlerlemen bu tarayıcıda saklanır.">No account needed. Progress stays in this browser.</small>
+    </section>
+    <section id="sample" aria-labelledby="story" tabindex="-1">
+      <div class="excerpt">
+        <div class="eyebrow"><i data-icon="clock"></i><span data-tr="Kısa okuma · Kurmaca">Quick read · Fiction</span></div>
+        <h2 id="story" data-tr="Mutfağın saati">The Kitchen Clock</h2>
+        <p data-tr="Vapurun hareket saati değişince Selin mutfaktaki saati on dakika ileri aldı. Pazartesi sabahı oğlu, duvardaki saati radyodaki saate göre ayarladı.">When the ferry timetable changed, Selin set the kitchen clock ten minutes fast. On Monday morning her son matched the clock to the time he heard on the radio.</p>
+        <p data-tr="İskeleye doğru yürürken gururla “Saati düzelttim,” dedi. Vardıklarında vapurun ardında bıraktığı köpükler henüz dağılmamıştı.">“I fixed it,” he said proudly on the way to the pier. When they arrived, the water in the ferry’s wake was still white.</p>
+      </div>
+      <div class="inference">
+        <div class="eyebrow"><i data-icon="concept"></i><span data-tr="Çıkarım · 1 soru">Inference · 1 question</span></div>
+        <h3 id="question" data-tr="Selin saati neden ileri almış olabilir?">Why did Selin most likely set the clock fast?</h3>
+        <div id="answers" role="group" aria-labelledby="question">
+          <button type="button" data-tr="Saati radyoyla eşitlemek için.">To match the radio time.</button>
+          <button type="button" id="right" data-tr="Evden biraz daha erken çıkmak için.">To get them out of the house earlier.</button>
+          <button type="button" data-tr="Oğluna saat ayarlamayı öğretmek için.">To teach her son to set a clock.</button>
+        </div>
+        <noscript>Enable JavaScript to check your answer. Yanıtını kontrol etmek için JavaScript’i etkinleştir.</noscript>
+        <div id="explanation" role="status"></div>
+        <small data-tr="Bu örnekteki yanıtın kaydedilmez.">This sample won’t save your answer.</small>
+        <a class="more-readings" href="./index.html#readings" data-tr="40 Türkçe metne göz at →">Browse 40 English readings →</a>
+      </div>
+    </section>
+    <section class="use">
+      <div>
+        <h2 data-tr="Kendi kitaplığını oluştur.">Make it your library.</h2>
+        <p data-tr="Yazıları çevrimdışı okumak için tam metin olarak kaydet. Bir bölümü vurgula, kendi sorunu yaz ve cevaplamayı daha sonra tekrar dene.">Save the full text of articles to read offline. Highlight a passage, turn it into your own question and try answering it again later.</p>
+      </div>
+      <div class="choices">
+        <a class="cta" href="./index.html#library" data-tr="Kitaplığı aç →">Open library →</a>
+        <a href="./index.html#install" data-tr="Yükleme seçenekleri">How to install</a>
+      </div>
+    </section>
+    <footer>
+      <a href="./index.html" data-tr="Neon Reader’ı aç →">Open Neon Reader →</a>
+      <a href="./help.html#faq" data-tr="Yardım">Help</a>
+      <a href="./help.html#privacy" data-tr="Gizlilik">Privacy</a>
+      <a href="./help.html#terms" data-tr="Koşullar">Terms</a>
+      <a href="./help.html#feedback" data-tr="Geri bildirim">Feedback</a>
+    </footer>
+  </main>
+</body>
+</html>

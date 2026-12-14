@@ -114,10 +114,11 @@ body .top {
 }
 @media(max-width:920px) {
   :root { --space:15px; --edge:clamp(14px,4vw,28px); --round:16px }
-  .top-inner { min-height:66px }
+  .top-inner { min-height:66px; flex-wrap:wrap; gap:6px; padding-block:8px }
   .top .brand,.top #home { font-size:1.18rem; gap:8px }
   .emblem { width:32px; height:32px }
   #nav {
+    container-type:inline-size;
     position:fixed; bottom:0; left:0; right:0; z-index:9;
     display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0;
     background:color-mix(in srgb,var(--panel) 96%,transparent);
@@ -126,14 +127,19 @@ body .top {
     backdrop-filter:blur(16px);
   }
   #nav>:is(button,a) {
+    white-space:normal; text-align:center;
     flex-direction:column; gap:5px; font-size:clamp(.64rem,2.68vw,.8rem);
     letter-spacing:-.015em; padding:6px 0 4px; border-radius:12px; min-width:0; min-height:55px;
   }
   #nav .glyph { width:21px; height:21px }
   #nav b { position:absolute; top:2px; left:60%; background:var(--cyan); color:var(--on-accent); padding:1px 4px; font-size:.62rem; border-radius:10px }
-  body:not(.reading,.session,.extension) { padding-bottom:calc(80px + env(safe-area-inset-bottom)) }
-  html { scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
-  .tools { gap:7px }
+  /* Reflow the six tabs when larger type would split single words. */
+  @container (width < 17rem) {
+    #nav>:is(button,a) { grid-column:span 2 }
+  }
+  html { --nav-space:calc(max(80px,6.6rem) + env(safe-area-inset-bottom)); scroll-padding-bottom:calc(var(--nav-space) + 6px) }
+  body:not(.reading,.session,.extension) { padding-bottom:var(--nav-space) }
+  .tools { gap:7px; margin-left:auto }
   #language,#settings { min-height:40px; height:40px }
   #settings { width:40px }
   body:not(.reading) main { margin-top:var(--space) }
@@ -142,14 +148,15 @@ body .top {
   #nav>:is(button,a) { font-size:.6rem }
   .top .brand, .top #home { font-size:1.04rem }
   #language-icon { display:none }
-  #language { width:57px; padding-left:10px }
+  #language { width:max(57px,36px + 1.3rem); padding-left:10px }
 }
 @media(prefers-reduced-motion:reduce) {
   *, *::before, *::after { transition:none !important; animation:none !important }
 }
 
 /* Standalone card review. */
-body.card-page { max-width:none; padding:0 0 3.5rem; margin:0 }
+body.card-page { max-width:none; padding:0 0 var(--nav-space,3.5rem); margin:0 }
+body.card-page.extension { padding-bottom:3.5rem }
 body.card-page main { max-width:760px }
 .card-page h1 { font-size:clamp(1.75rem,4vw,2.25rem); margin:0 }
 .card-page :is(#review,#editor,details) {

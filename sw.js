@@ -1,12 +1,15 @@
-const cacheName = 'neon-reader-v4.0.1-import-recovery';
+const cacheName = 'neon-reader-v4.3-readings';
+// The desktop extension ZIP is a separate, on-demand download. Only files
+// needed to run the offline reader belong in this atomic installation.
 const assets = [
+  'onboarding.js','backup-reminder.js','help.html','help.css','help.js','welcome.html','welcome.css','welcome.js',
   'starlight.webp','dashboard.css','cards/interface.js','cards/interface.css','cards/assets/latin.woff2','cards/assets/latin-ext.woff2',
   'index.html','account-config.js','account-api.js','read-later.js','style.css','lab.css','app.js','curriculum.js','reader.js','progress.js',
   'share-content.js','vendor/readability/Readability.js','article-extract.js','article-import.js',
-  'library.js','library.css','cloud-sync.js','cloud-sync.css','study.js','article-study.js','study.css','annotations.js',
+  'library.js','library.css','cloud-sync.js','cloud-sync.css','learning-metrics.js','study.js','article-study.js','study.css','annotations.js',
   'concepts.js','concepts.css','galaxy.js','galaxy.css','cards/review.js',
   'passages.js','extra.js','explanations.js','install.js','manifest.webmanifest','icon-192.png',
-  'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/backup.js','cards/cards.js','neon-reader-chrome.zip'
+  'icon-512.png','cards/index.html','cards/cards.css','cards/theme.css','cards/words.js','cards/backup.js','cards/cards.js'
 ];
 const local = path => new URL(path,self.registration.scope).href;
 const urls = new Set(assets.map(local));

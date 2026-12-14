@@ -30,7 +30,7 @@ test('only permits safe outbound article links and supported public project conf
 test('OTP flow, authenticated shelf operations and sign-out use only the intended endpoints', async () => {
   const {account,requests,records,fetcher} = fixture();
   await assert.rejects(account.list('en'),/Not signed in/);
-  await account.sendCode('reader@example.test');
+  await account.sendCode('reader@example.test', true);
   assert.equal(requests[0].headers.Authorization,undefined);
   assert.equal(JSON.parse(requests[0].body).create_user,true);
   await account.verify('reader@example.test','123456');
@@ -67,4 +67,81 @@ test('link-only local articles round-trip through backups; unsafe links are reje
   const invalid = JSON.parse(data);
   invalid.library[0].url = 'javascript:alert(1)';
   assert.throws(()=>Backup.parse(JSON.stringify(invalid)));
+});
+
+test('new registrations are explicit, and code requests omit ambient credentials and referrers',async()=>{
+  const {account,requests,records} = fixture();
+  await account.sendCode('reader@example.test');
+  await account.sendCode('new@example.test', true);
+  assert.deepEqual(requests.map(req=>JSON.parse(req.body)),[
+    {email:'reader@example.test',create_user:false}, {email:'new@example.test',create_user:true}
+  ]);
+  for (const req of requests) {
+    assert.equal(req.credentials,'omit');
+    assert.equal(req.referrerPolicy,'no-referrer');
+    assert.equal(req.cache,'no-store');
+    assert.equal(req.redirect,'error');
+    assert.equal(req.headers.Authorization,undefined);
+  }
+  assert.equal(records.getItem('neon-account:' + config.url),null);
+});
+
+test('a pending verification cannot restore a session after sign-out or navigation',async()=>{
+  const {records,fetcher} = fixture();
+  let release;
+  const wait = new Promise(resolve=>{ release = resolve; });
+  const account = client(config,records,async (...args)=>{await wait; return fetcher(...args);});
+  const pending = account.verify('reader@example.test','123456');
+  await account.signOut();
+  release();
+  await assert.rejects(pending,{code:'session'});
+  await assert.rejects(account.verify('reader@example.test','123456',()=>false),{code:'session'});
+  assert.equal(account.email(),undefined);
+  assert.equal(client(config,records,fetcher).email(),undefined);
+});
+
+test('replaced sessions reject old shelf results, including a late 401 for the same address',async()=>{
+  const {records,fetcher} = fixture();
+  let finish;
+  const account = client(config,records,(url,options)=>{
+    if (options.method !== 'GET') return fetcher(url,options);
+    return new Promise(resolve=>{ finish = resolve; });
+  });
+  await account.verify('reader@example.test','123456');
+  for (const response of [Response.json([]),new Response(null,{status:401})]) {
+    const pending = account.list('en');
+    await new Promise(resolve=>setImmediate(resolve));
+    await account.signOut();
+    await account.verify('reader@example.test','123456');
+    finish(response);
+    await assert.rejects(pending,{code:'session'});
+    assert.equal(account.email(),'reader@example.test');
+  }
+});
+
+test('refresh fails closed when it returns a different identity or the token expired',async()=>{
+  for (const response of [Response.json({access_token:'a',refresh_token:'r',expires_in:3600,
+    user:{email:'other@example.test'}}),new Response(null,{status:400})]) {
+    const records = storage();
+    records.setItem('neon-account:'+config.url,JSON.stringify({
+      email:'reader@example.test', refresh_token:'expired', expires_at:0
+    }));
+    const account = client(config,records,async url=>{
+      assert.equal(new URL(url).pathname,'/auth/v1/token');
+      return response;
+    });
+    await assert.rejects(account.readSync());
+    assert.equal(account.email(), undefined);
+    assert.equal(records.getItem('neon-account:'+config.url),null);
+  }
+});
+
+test('corrupt or out-of-scope shelf pages cannot be saved on the device',async()=>{
+  const {records,account} = fixture();
+  await account.verify('reader@example.test','123456');
+  const article = {id:'00000000-0000-0000-0000-000000000000',title:'Example',body:'Example.',url:'',language:'en'};
+  for (const patch of [{id:'?bad'},{language:'tr'},{url:'javascript:bad()'},{title:null},{body:''}]) {
+    const other = client(config,records,async ()=>Response.json([{...article,...patch}]));
+    await assert.rejects(other.list('en'), /Invalid shelf article/);
+  }
 });

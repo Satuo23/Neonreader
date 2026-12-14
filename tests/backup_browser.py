@@ -25,8 +25,10 @@ def main():
         source = browser.new_context()
         a = source.new_page()
         a.set_default_timeout(5000)
+        a.clock.install()
         a.goto(url)
         a.locator('#start').click()
+        a.clock.fast_forward(30000)
         a.locator('#done').click()
         for i in range(2):
             a.locator(f'input[name=answer{i}][value="0"]').check()
@@ -38,6 +40,7 @@ def main():
         a.locator('#reader-settings').click()
         a.locator('[data-setting=size]').select_option('2')
         a.locator('#resume').click()
+        a.clock.fast_forward(30000)
         a.locator('#done').click()
         for i in range(2):
             a.locator(f'input[name=answer{i}][value="0"]').check()
@@ -48,7 +51,7 @@ def main():
         a.get_by_role('link', name='Öğrenme verilerini dışa aktar veya geri yükle').click()
         expect(a.locator('#transfer')).to_have_attribute('open', '')
         a.locator('#new').click()
-        # Use a multiword term to avoid invoking an online dictionary.
+        # A word card can also store a phrase.
         a.locator('#term').fill('ilk ipucu')
         a.locator('#answer').fill('first clue')
         a.locator('#editor .primary').click()

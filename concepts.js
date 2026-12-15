@@ -91,7 +91,7 @@ const ConceptCards = (() => {
     }
     return {card};
   }
-  return {stages, canLink, prepare};
+  return {stages, canLink, prepare, excerpt};
 })();
 
 function conceptStage(depth) {

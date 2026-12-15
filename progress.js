@@ -229,7 +229,8 @@ function analytics(focus) {
   const sections = [
     ['overview','progress',text('Overview','Genel')],
     ['skills','target',text('Skills','Beceriler')],
-    ['week','calendar',text('This week','Bu hafta')]
+    ['week','calendar',text('This week','Bu hafta')],
+    ['month','chart',text('Monthly','Aylık')]
   ];
   screen(text('Your progress','İlerlemen'),`
     <div class="report-switch" role="group" aria-labelledby="panel-title">
@@ -277,6 +278,7 @@ function analytics(focus) {
     }).join('')}</div>
     <p class="hint">${text('Card recall is the share of reviews rated Good. Earlier sessions appear where data is available.', 'Hatırlama oranı İyi olarak işaretlenen tekrarların payıdır. Eski oturumlar mevcut verilerine göre gösterilir.')}</p>
     </section>
+    <section id="report-month" hidden></section>
     <section id="report-week" hidden>
     ${personalWeek(model)}
     <h3>${text('Your week · both languages','Haftan · iki dil')}</h3>
@@ -290,7 +292,9 @@ function analytics(focus) {
   }
   $('compare-mode').onchange = e => { $('reading-metrics').innerHTML = comparisonPanel(e.target.value); };
   const controls = panel.querySelectorAll('.report-switch button');
+  const monthPanel=$('report-month');
   for (const choice of controls) choice.onclick = () => {
+    if(choice.getAttribute('aria-controls')==='report-month' && !monthPanel.hasChildNodes()) monthlyPanel(model,monthPanel);
     for (const button of controls) {
       button.setAttribute('aria-pressed',String(button === choice));
       $(button.getAttribute('aria-controls')).hidden = button !== choice;

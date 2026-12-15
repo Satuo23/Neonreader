@@ -1,7 +1,8 @@
-const cacheName = 'neon-reader-v4.6-learning';
+const cacheName = 'neon-reader-v5.3-discovery';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [
+  'studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',
   'courses/psychology.js','courses/economics.js','courses/neuroscience.js','courses/philosophy.js','courses/systems.js','courses/catalog.js',
   'immersion.js','immersion.css','insights.js','courses.js','learning.css',
   'onboarding.js','backup-reminder.js','help.html','help.css','help.js','welcome.html','welcome.css','welcome.js',

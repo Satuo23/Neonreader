@@ -151,6 +151,10 @@ function library(focus) {
       </div>
       <select id="shelf-filter" aria-label="${text('Filter articles','Makaleleri filtrele')}">${options(filters,'all')}</select>
     </div>
+    <div class="collection-tools">
+      <select id="collection-filter" aria-label="${text('Collections','Koleksiyonlar')}"></select>
+      <select id="shelf-time" aria-label="${text('Reading time','Okuma süresi')}">${readingTimes()}</select>
+    </div>
     <div class="shelf-info">
       <small id="shelf-count" role="status"></small>
       <details id="shelf-mode"><summary>${glyph('sliders',16)} <span></span></summary>${trainingControls()}</details>
@@ -174,6 +178,9 @@ function library(focus) {
   $('account-tools').open = !!accountOpen;
 
   const shelf = $('shelf');
+  const folders=shelfCollections(draw);
+  const duration=$('shelf-time');
+  duration.onchange=()=>draw();
   const saveButton = $('save-article');
   const weak = deck().filter(c => c.kind !== 'concept' && (!c.language || c.language === language) && ['again','hard'].includes(c.rating));
   const query = $('shelf-search');
@@ -199,6 +206,12 @@ function library(focus) {
     }
     if (!save(libraryKey,updated)) return false;
     draw(item.id);
+    const expected=updated.find(a=>a.id===item.id);
+    Studio.undo(changes?text('Article updated','Makale güncellendi'):text('Article removed','Makale silindi'),()=>{
+      if(!Studio.restore(libraryKey,item.id,item,expected)) return false;
+      if(shelf.isConnected) draw(item.id);
+      return true;
+    });
     return true;
   }
 
@@ -605,6 +618,8 @@ function library(focus) {
     fav.setAttribute('aria-pressed',String(!!item.favorite));
     head.append(title,fav);
     const meta = [stateLabels[state]];
+    const group=folders.get()[item.id];
+    if(group) meta.push(group);
     if (item.body) meta.push(count(item.body) + text(' words',' kelime'));
     if (state === 'reading') {
       const remaining = count(item.body.slice(item.position));
@@ -668,6 +683,7 @@ function library(focus) {
     const controls = node('div',null,'shelf-actions');
     if (!item.body) controls.append(study);
     if (importButton && !importButton.parentNode) controls.append(importButton);
+    controls.append(articleButton(text('Collection','Koleksiyon'),()=>folders.edit(item)));
     controls.append(idea(item));
     controls.append(articleButton(item.finished ? text('Mark unread','Okunmadı olarak işaretle') :
       text('Mark finished','Bitirildi olarak işaretle'), () => revise(item,{finished:!item.finished,position:0})));
@@ -713,7 +729,12 @@ function library(focus) {
   function draw(focusedId) {
     const open = new Set([...shelf.querySelectorAll('.shelf-highlights[open]')].map(el => el.parentElement.id));
     const articles = savedTexts().filter(item=>item.language === language);
-    const results = ArticleShelf.select(articles,language,filter.value,query.value);
+    folders.refresh();
+    const groups=folders.get(), wpm=speedEstimate();
+    const results = ArticleShelf.select(articles,language,filter.value,query.value).filter(a=>
+      (!folders.filter.value || groups[a.id]===folders.filter.value) &&
+      timeFits(count(a.body.slice(a.finished?0:a.position||0)),wpm,duration.value));
+    duration.parentElement.hidden=!articles.length;
     const total = articles.length;
     const top = panel.querySelector('.shelf-top');
     panel.querySelector('.shelf-tools').hidden = !total;
@@ -738,6 +759,7 @@ function library(focus) {
       const reset = articleButton(text('Clear filters','Filtreleri temizle'), () => {
         filter.value = 'all';
         query.value = '';
+        folders.filter.value='';duration.value='all';
         draw();
         query.focus();
       });

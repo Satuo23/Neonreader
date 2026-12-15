@@ -33,7 +33,9 @@ const Insights = (() => {
         prior===null || created===null ? null : Math.min(prior,created));
     }
     function interval(start,end) {
-      const from = day(start), until = day(end);
+      return period(day(start),day(end));
+    }
+    function period(from,until){
       const inside = item => item.at >= from && item.at < until;
       const quizzes = first.filter(inside);
       const answers = reviews.filter(inside);
@@ -49,7 +51,23 @@ const Insights = (() => {
       const step = days===7 ? 1 : 7;
       return Array.from({length:days/step},(_,i)=>interval(1-days+i*step,1-days+(i+1)*step));
     }
-    return {first,vocabulary:vocabulary.size,series,week:interval(-6,1),prior:interval(-13,-6)};
+    function months(){
+      const date=new Date(now);
+      const start=n=>+new Date(date.getFullYear(),date.getMonth()+n,1);
+      return Array.from({length:6},(_,i)=>{
+        const row=period(start(i-5),start(i-4));
+        const hard=new Map(), recovered=new Set();
+        for(const r of reviews.filter(r=>r.id && r.kind==='concept' && r.at<row.until).sort((a,b)=>a.at-b.at)){
+          if(r.rating!=='good') hard.set(r.id,r.at);
+          else if(r.at-hard.get(r.id)>=86400000 && study.retention([r],lang,now).some(b=>b.good)){
+            if(r.at>=row.from) recovered.add(r.id);
+            hard.delete(r.id);
+          }
+        }
+        return {...row,recovered:[...recovered]};
+      });
+    }
+    return {first,vocabulary:vocabulary.size,series,months,week:interval(-6,1),prior:interval(-13,-6)};
   }
 
   function subjects(first,bank) {

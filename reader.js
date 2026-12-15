@@ -105,6 +105,8 @@ function read(passage,index,sourceURL,articleId) {
   let complete = false;
   let paused = false;
   let listened = false;
+  let assisted = false;
+  let tools;
   let elapsed = 0;
   let start = performance.now();
   let scrollPosition = 0;
@@ -140,6 +142,7 @@ function read(passage,index,sourceURL,articleId) {
     () => chunks.slice(0,Math.max(0,active)).join('').length : null);
   function openDialog(open) {
     elapsed = time();
+    tools?.pause(true,true);
     paused = true;
     open();
     modal.addEventListener('close',()=>{
@@ -147,6 +150,7 @@ function read(passage,index,sourceURL,articleId) {
       start = performance.now();
       paused = false;
       if (document.hidden) toggleSettings();
+      else tools?.pause(false,true);
     },{once:true});
   }
   const immersion = !paced && Immersion.mount(body,openDialog,()=>{
@@ -156,6 +160,15 @@ function read(passage,index,sourceURL,articleId) {
     $('paused-title').textContent = labels.settings;
     $('done').textContent = text('Finish practice','Alıştırmayı bitir')+' →';
   });
+  if (!paced) tools=focusStudio({area,passage,body,index,articleId,openDialog,
+    restart:()=>{if(finish(false,true)) read(passage,index);},
+    practice:()=>{
+      assisted=true;
+      $('listening-note').hidden=false;
+      $('listening-note').textContent=text('Untimed practice','Süresiz alıştırma');
+      $('paused-title').textContent=labels.settings;
+      $('done').textContent=text('Finish practice','Alıştırmayı bitir')+' →';
+    }});
   if (article) {
     $('save-exit').onclick = () => $('cancel').click();
     if (offset) $('restart').onclick = () => {
@@ -178,6 +191,7 @@ function read(passage,index,sourceURL,articleId) {
       scrollPosition = scrollY;
       clearTimeout(timer);
     } else start = performance.now();
+    tools?.pause(!paused);
     paused = !paused;
     $('reader-options').hidden = !paused;
     $('reading-content').hidden = paused;
@@ -197,12 +211,14 @@ function read(passage,index,sourceURL,articleId) {
   $('reader-settings').onclick = toggleSettings;
   $('resume').onclick = toggleSettings;
   $('reader-options').onchange = event => {
+    if(!event.target.dataset.setting) return;
     readerPrefs[event.target.dataset.setting] = Number(event.target.value);
     applyTypography();
     save(readerKey,readerPrefs);
   };
   function finish(completed = false, restarting = false) {
     if (tracking && !tracking.finish(completed,restarting)) return false;
+    tools?.dispose(completed || restarting);
     if (immersion) immersion.dispose();
     clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);
@@ -214,7 +230,7 @@ function read(passage,index,sourceURL,articleId) {
   $('done').onclick = () => {
     const seconds = Math.max(time()/1000,1);
     if (!finish(true)) return;
-    const run = listened ? {language,mode,words,listened:true} :
+    const run = listened || assisted ? {language,mode,words,listened,assisted} :
       {language,mode,words,seconds,wpm:Math.round(words*60/seconds)};
     if (paced) run.target = pace;
     document.body.className = 'session';
@@ -242,7 +258,7 @@ function quiz(run,passage,index) {
       ${order.map(j=>`<label class="option"><input type="radio" name="answer${i}" value="${j}" required>${esc(answers[j])}</label>`).join('')}</fieldset>`;
   });
   screen(text('Comprehension check','Anlama kontrolü'), `
-    <p class="hint">${run.listened
+    <p class="hint">${run.listened || run.assisted
       ? text('Try the quiz for practice or restart for a timed reading.',
         'Alıştırma için testi çöz veya süreli okuma için yeniden başla.')
       : LearningMetrics.valid(run)
@@ -318,7 +334,7 @@ async function completeRun(run,passage,checks,sourceURL) {
   run.xp = run.practice ? 0 : 10 + 20*run.score;
   // Listening is practice only, including for personal articles. Short
   // timed personal articles can still be finished and studied.
-  if (run.listened || (!run.practice && !LearningMetrics.valid(run))) {
+  if (run.listened || run.assisted || (!run.practice && !LearningMetrics.valid(run))) {
     run.xp = 0;
   } else if (!await storeSession(run)) {
     if (!heading.isConnected) return;
@@ -369,7 +385,7 @@ function readingReport(run,passage,checks,sourceURL) {
   const attempt = repeat ? text('Reread','Tekrar okuma') : text('First read','İlk okuma');
   screen(title,`
     ${timed ? `<p class="metric">${run.wpm} <small>${unit()}</small></p>` :
-      `<p class="baseline" id="unmeasured">${run.listened
+      `<p class="baseline" id="unmeasured">${run.assisted ? text('Untimed practice. No speed, history or XP recorded.','Süresiz alıştırma. Hız, geçmiş veya XP kaydı yapılmadı.') : run.listened
         ? text('Listening practice. No speed, history or XP recorded.',
           'Dinleme alıştırması. Hız, geçmiş veya XP kaydı yapılmadı.')
         : run.practice
@@ -478,7 +494,9 @@ function cardDialog(term,context,source,sourceURL) {
       cards.push({term,answer,context,source,...(sourceURL ? {sourceURL} : {}),language,created:now,updated:now,due:now,id:crypto.randomUUID(),level:0});
       if (save(Words.deckKey,cards)) {
         modal.close();
-        $('saved').textContent = term + text(' saved',' kaydedildi');
+        const message=term+text(' saved',' kaydedildi');
+        if($('saved')) $('saved').textContent=message;
+        else if($('pro-status')) $('pro-status').textContent=message;
         readerHeader(language, view, due());
       }
     };

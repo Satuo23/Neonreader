@@ -94,6 +94,11 @@ function trackArticle(area, item, start, activeOffset) {
   function currentPosition() {
     if (activeOffset) return start + activeOffset();
     if (pinned !== undefined) return pinned;
+    const box=area.getBoundingClientRect();
+    if(box.top<0){
+      const at=passageGeometry(area,source.slice(start)).locate(box.left+parseFloat(getComputedStyle(area).paddingLeft)+4,95);
+      if(at!==null) return start+at;
+    }
     let low = 0, high = area.children.length-1;
     while (low < high) {
       const mid = (low+high) >> 1;

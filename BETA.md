@@ -1,4 +1,4 @@
-# Neon Reader 4.6 beta
+# Neon Reader 5.3 beta
 
 Share `/welcome.html` for a first visit. Installed readers and shared articles enter through `/index.html`. Leave both account fields empty for a local beta. [Account setup](SETUP.md) is optional.
 
@@ -22,6 +22,11 @@ Before inviting public testers, review the bilingual privacy notice and terms ag
 The static site deploys automatically from `main`. The [import service](importer/README.md) deploys separately. Once approved for release, change the cache name for each new shell, publish the reviewed build, then verify the site and a public import. Keep the previous working revision available.
 
 ## Test on real phones
+
+- In Classic, change the page, ruler and margins. Test a double tap and a horizontal swipe. Resume after switching apps. Check that sound stops after leaving and that an installed voice without word events still highlights phrases.
+- Open a course reading in both languages. Check the return position, untimed quiz and timed restart. Save an insight offline, inspect its image preview and cancel sharing.
+- Finish a Discovery stage in each language. Check the case exercise, progress after reopening and weekly challenge. Confirm external references open only on request.
+- Filter Galaxy by recent difficulty and undo a link. Try collection filters with saved links and articles. Check a monthly export and choose a time for optional due-card alerts. Test the calendar file for reminders while the app is closed.
 
 - **Android Chrome** — Install, share a public article from Substack, cancel an import and retry it. Back should keep a draft recoverable. Check large text in Turkish.
 - **iPhone Safari** — Add to Home Screen, open from the icon, switch languages and try a file import. Confirm the keyboard leaves Save and Close reachable.

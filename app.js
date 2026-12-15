@@ -178,6 +178,7 @@ function lobby(focus) {
   const past = qualifiedRuns();
   const rec = recommend();
   todayOverview(rec);
+  Studio.today();
   courseResume();
   renderPlanPrompt();
   const available = bank().map((_,i)=>i).filter(i=>!level || difficulty[language][i] === level);
@@ -272,6 +273,7 @@ function browseReadings(category = 'all') {
   <div class="browse-tools">
     <input id="browse-query" type="search" aria-label="${search}" placeholder="${search}" maxlength="120" autocomplete="off">
     <select id="browse-level" aria-label="${text('Difficulty','Zorluk')}">${options(levels().map((s,i)=>[i,s]),0)}</select>
+    <select id="browse-time" aria-label="${text('Reading time','Okuma süresi')}">${readingTimes()}</select>
   </div>
   <div class="browse-filters" role="group" aria-label="${text('Filter readings','Metinleri filtrele')}">
     ${filters.map(([value,name])=>`<button data-browse="${value}">${name}</button>`).join('')}
@@ -287,7 +289,7 @@ function browseReadings(category = 'all') {
     const target = Number($('browse-level').value);
     const visible = readings.filter(r =>
       (!target || r.level === target) && r.search.includes(query) &&
-      matches[category](r));
+      matches[category](r) && timeFits(r.words,wpm,$("browse-time").value));
     for (const button of buttons) button.setAttribute('aria-pressed',button.dataset.browse === category);
     $('browse-count').textContent = visible.length+' / '+readings.length;
     list.innerHTML = visible.map(r=>`<button class="reading-item" data-passage="${r.index}">
@@ -299,7 +301,7 @@ function browseReadings(category = 'all') {
     list.scrollTop = 0;
   }
   for (const button of buttons) button.onclick = () => { category = button.dataset.browse; draw(); };
-  $('browse-query').oninput = $('browse-level').onchange = draw;
+  $('browse-query').oninput = $('browse-level').onchange = $('browse-time').onchange = draw;
   $('browse-close').onclick = () => modal.close();
   list.onclick = e => {
     const result = e.target.closest('[data-passage]');
@@ -387,6 +389,8 @@ function receiveSharedArticle() {
   const fields = ['title','text','url'];
   if (!fields.some(k=>clean.searchParams.has('share_'+k))) {
     if (initialView === 'readings') browseReadings();
+    if (initialView === 'discovery') explore();
+    if (initialView === 'challenge') explore('week');
     if (initialView === 'courses') openCourses();
     if (initialView === 'longreads') browseReadings('long');
     if (initialView === 'setup') openReadingPlan();

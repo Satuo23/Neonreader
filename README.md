@@ -1,4 +1,4 @@
-# Neon Reader 4.6 beta
+# Neon Reader 5.3 beta
 
 A bilingual speed reading game with 100 English and 100 Turkish passages across 16 domains per language. Run `python3 -m http.server 3000` and visit `http://localhost:3000/`. Deploy the repository root as a static site over HTTPS.
 
@@ -30,11 +30,26 @@ Pick any lesson, review its objective, then choose your mode. Finish a timed rea
 
 In Classic, choose **Focus** to hide distractions. Choose **Listen** for the new player. It requires a matching speech voice that the browser identifies as local. Play or Practice words turns this reading into untimed practice. Tap a word and repeat it aloud. There is no microphone or speech grading. Resume repeats the current short phrase. Listening and practice quizzes add no speed, XP, timed history, placement or course credit. Article bookmarks and saved idea cards remain available.
 
+## Classic reading tools
+
+Open the sliders in Classic to change the typeface, margins, line spacing, page colour, guide, ruler height and sound. Tap a line to move the guide. Double-tap a word for dictionary options. The installed glossary is small. External dictionary links require a separate action. Swipe right to save selected text or a paragraph as a private idea card, or swipe left to page down. The lower toolbar offers the same controls. Treat the progress bar as an estimate based on how much of the passage is in view.
+
+Rain, fireplace, ocean and deep space are synthesised on the device after Resume. Local narration can highlight words when the installed voice provides word events. Pausing or leaving stops the ambience. The 60 course pairs have a parallel view. Long stories with matching paragraph counts alternate the languages on narrow screens. When the counts differ, both versions are shown in full. Resuming a built-in passage or showing both languages switches to untimed practice. Restart from the beginning for a measured run.
+
+## Discovery and Galaxy
+
+[Discovery](index.html#discovery) offers ten journeys of 30 short lessons, each in both languages. Every ten lessons end with a case to think through. The sources under each explanation are further reading for that journey. Only opening a link connects to the publisher. The [weekly challenge](index.html#challenge) presents five self-rated questions each local Monday, favouring earlier completions. Discovery and challenge answers never contribute to reading history, quiz accuracy, reviews or XP.
+
+Save an insight to make a regular concept card. In Galaxy, **Explore all stars** groups cards by subject or source. Search, zoom, filter difficult or due ideas and select any star. Connection suggestions compare shared words in the current language. Only the reader creates a link. Share cards display a preview of the question and answer including any quoted text. Review the preview before saving a PNG or sharing it.
+
+In Library use **Manage → Collection** to group articles. Selecting Unfiled removes the assignment. Browse and Library can filter by estimated minutes. Library estimates use the remaining text. The reading tools, voice, built-in bookmark, collection names, Discovery progress and weekly answers are local to this browser and excluded from account sync and portable backups. Saved ideas, article positions and learning records continue to use the existing backup format.
+
 ## Progress reports
 
 - **Overview** pairs speed and accuracy for comparable groups. First reads under 500 words and longer readings are compared separately. Earlier records with no word count are treated as short. Percentage points are the change in the displayed quiz percentages.
 - **Words and ideas** shows 7 days, 4 weeks or 12 weeks ending today. Select a bar for exact dates and counts. Vocabulary counts distinct terms in the current deck, grouped by creation date in the selected language. Deleted cards drop out. Undated terms count only in the total. Idea recall uses self-ratings following at least 24 hours away from the card.
 - **Skills** shows correct answers by subject across levels and modes. Highlights require at least two subjects with three distinct first readings apiece and different accuracy. The next step prioritises due ideas, then unseen practice at your current level in a lower-scoring subject when available.
+- **Monthly** covers six local calendar months including the partial current month. Choose a measure and a month to see counts, first-read Classic pace across levels and lengths, scored inference where available, and personal recall after at least 24 hours. A recovery counts once per difficulty episode. A monthly PNG includes totals only.
 - **This week** compares the latest seven local calendar days with the preceding seven in your current language. The downloadable PNG summarises activity across both languages, including rereads, with no titles, words or article content. Reports are generated on this device.
 
 ## Learning from articles
@@ -101,6 +116,7 @@ In **Library → Account & sync**, the single-article command copies only that a
 Run the following from the repository root. The tests use isolated local data. No live sign-in, email delivery or hosted database is needed.
 
 - With Node 24.15 or later in the 24.x series, run `npm ci --prefix importer --ignore-scripts`, then `node --test tests/*.test.js importer/test/*.test.mjs`. This also checks that the offline Readability asset matches the pinned package.
+- Run `python tests/studio_browser.py` for offline Discovery, swipe and undo, narration events, paired practice, reading position, Galaxy, reports, collections and reminder settings. Set `NEON_TEST_BROWSER=webkit` for the WebKit run.
 - Run `python tests/readings_browser.py` for offline passage discovery, bilingual search, quizzes and idea prompts.
 - Run `python tests/design_browser.py` for offline navigation, reading modes, responsive layouts and the progress views in English and Turkish.
 - Run `python tests/navigation_browser.py` and `python tests/drafts_browser.py` for Back, Forward, enlarged text, offline drafts, storage limits and concurrent tabs.

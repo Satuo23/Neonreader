@@ -71,6 +71,7 @@ function galaxy(focus, selectedId) {
   screen(title,`<div class="between">
     <small>${concepts.length} ${text(concepts.length === 1 ? 'concept' : 'concepts','kavram')} · ${concepts.filter(dueNow).length} ${text('due','tekrar')} · ${connections} ${text(connections === 1 ? 'link' : 'links','bağlantı')}</small>
     <button id="gx-new">${add}</button></div>
+    <button id="gx-universe">${glyph('galaxy',20)} ${text('Explore all stars','Tüm yıldızları keşfet')}</button>
     <div class="controls gx-filters">
       ${field('gx-filter',text('Show','Göster'),[['all',text('All','Tümü')],
         ['due',dueLabel],['solo',text('Unconnected','Bağlantısız')]],'all')}
@@ -118,6 +119,9 @@ function galaxy(focus, selectedId) {
   }
   filter.onchange = () => populate(pick.value);
   populate(selectedId);
+  $('gx-universe').onclick=()=>fullUniverse(concepts,peers,id=>{
+    filter.value='all';populate(id);detail.querySelector('h3').focus();
+  });
 
   function draw(matches,active) {
     const points = GalaxyModel.stars(matches,active,peers);
@@ -171,6 +175,7 @@ function galaxy(focus, selectedId) {
         ${field('gx-other',text('Connect to','Bağlantı kur'),choices.map(c => [c.id,c.term]),choices[0].id)}
         <button>${text('Link','Bağla')}</button></form>` : ''}
       <button id="gx-build" class="link">${text('+ Add a linked idea','+ Bağlantılı fikir ekle')}</button>`;
+    universeSuggestions(detail,card,concepts,related,change);
     $('gx-build').onclick = () => newConcept({source:card.source,sourceURL:card.sourceURL,
       articleId:card.articleId,context:card.context,linkedId:card.id,depth:Math.min(5,card.depth+1)});
     if (source) $('gx-open').onclick = () => openArticle(source);
@@ -199,15 +204,28 @@ function galaxy(focus, selectedId) {
 
   async function change(id,other,connect) {
     try {
+      let before,after;
       const commit = () => {
         const cards = JSON.parse(localStorage.getItem(Words.deckKey));
         const next = GalaxyModel.setConnection(cards,id,other,connect,Date.now());
+        before=cards;after=next;
         localStorage.setItem(Words.deckKey,JSON.stringify(next));
       };
       if (navigator.locks) await navigator.locks.request(Words.deckKey,commit);
       else commit();
       if (!detail.isConnected) return;
       galaxy(false,id);
+      Studio.undo(text('Connections updated','Bağlantılar güncellendi'),()=>{
+        const current=JSON.parse(localStorage.getItem(Words.deckKey));
+        if(!Array.isArray(current)) return false;
+        const changed=[id,other];
+        const take=(rows,key)=>rows.find(c=>c.id===key);
+        if(changed.some(key=>JSON.stringify(take(current,key))!==JSON.stringify(take(after,key)))) return false;
+        const restored=current.map(c=>changed.includes(c.id)?{...take(before,c.id),updated:Math.max(Date.now(),c.updated+1)}:c);
+        if(!save(Words.deckKey,restored)) return false;
+        if($('gx-universe')) galaxy(false,id);
+        return true;
+      });
       $('gx-detail').querySelector('h3').focus({preventScroll:true});
       $('gx-status').textContent = connect ? text('Link saved.','Bağlantı kaydedildi.') : text('Link removed.','Bağlantı kaldırıldı.');
     } catch (e) {

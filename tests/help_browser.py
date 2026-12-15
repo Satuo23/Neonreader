@@ -80,7 +80,7 @@ def check_guide(browser, origin):
     content = 'Test <b>offline</b>\nİçe aktarma'
     note.fill(content)
     page.locator('#preview summary').click()
-    report = 'Neon Reader · 4.6 beta\nSuggestion · Library and imports\n\n' + content
+    report = 'Neon Reader · 5.3 beta\nSuggestion · Library and imports\n\n' + content
     expect(page.locator('#report')).to_have_value(report)
     assert page.evaluate('window.notes.length') == 0
     copy.click()
@@ -95,7 +95,7 @@ def check_guide(browser, origin):
     expect(page.locator('#terms-title')).to_have_text('Beta kullanım koşulları')
     page.locator('footer a[href="#feedback"]').click()
     expect(note).to_have_value(content)
-    report = 'Neon Reader · 4.6 beta\nÖneri · Kitaplık ve içe aktarma\n\n' + content
+    report = 'Neon Reader · 5.3 beta\nÖneri · Kitaplık ve içe aktarma\n\n' + content
     expect(page.locator('#report')).to_have_value(report)
     page.locator('#preview summary').click()
     page.evaluate("() => {navigator.clipboard.writeText = async () => {throw Error('denied')}}")

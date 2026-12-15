@@ -191,9 +191,12 @@ const Immersion = (() => {
       controls();
     }
     const id = v => JSON.stringify([v.voiceURI,v.lang,v.name]);
+    const prefs='nr-player-'+language;
+    const savedVoice=Studio.object(prefs);
+    if([...rate.options].some(o=>o.value===savedVoice.rate)) rate.value=savedVoice.rate;
     function voicesChanged() {
       const available = localVoices(synth,language);
-      const selected = voice.value;
+      const selected = voice.disabled || !voice.value ? savedVoice.voice : voice.value;
       voice.replaceChildren(...available.map(v=>new Option(v.name+' · '+v.lang,id(v))));
       if (available.some(v=>id(v) === selected)) voice.value = selected;
       else if (active) pause(guidance);
@@ -227,6 +230,7 @@ const Immersion = (() => {
         if (!words.hidden) paint();
         state = 'playing';
       }
+      transcript.querySelector('.spoken-word')?.classList.remove('spoken-word');
       const target = word || transcript.children[part];
       transcript.querySelector('.speaking')?.classList.remove('speaking');
       target.classList.add('speaking');
@@ -237,6 +241,23 @@ const Immersion = (() => {
         utterance.voice = current;
         utterance.lang = current.lang;
         utterance.rate = Number(rate.value);
+        // Word boundaries are optional. Keep the phrase highlight in
+        // engines that supply no word events or only sentence boundaries.
+        utterance.onboundary = event=>{
+          if(word || event.name!=='word' || active!==utterance || !live()) return;
+          const index=event.charIndex+target.textContent.length-target.textContent.trimStart().length;
+          let offset=0;
+          target.querySelector('.spoken-word')?.classList.remove('spoken-word');
+          for(const child of target.childNodes){
+            offset+=child.textContent.length;
+            if(offset<=index) continue;
+            if(child.nodeName==='BUTTON'){
+              child.classList.add('spoken-word');
+              child.scrollIntoView({block:'nearest'});
+            }
+            break;
+          }
+        };
         utterance.onerror = ()=>{
           if (active !== utterance || !live()) return;
           active = null;
@@ -293,6 +314,7 @@ const Immersion = (() => {
     forward.onclick = ()=>step(section+1);
     reset.onclick = ()=>{ state = 'idle'; step(0); };
     voice.onchange = rate.onchange = ()=>{
+      save(prefs,{voice:voice.value,rate:rate.value});
       if (state === 'playing') speak();
       else if (active) pause(guidance);
     };

@@ -27,6 +27,21 @@
         'İnternete bağlıyken okuyucuyu aç ve Ayarlar → Neon Reader’ı yükle bölümünü kontrol et. Kurulum başarısız olursa Çevrimdışı kurulumu yeniden dene’ye dokun. Tarayıcı menüsünde Yükle’yi, iPhone’da Safari → Paylaş → Ana Ekrana Ekle’yi seç. Hazır metinler, kaydettiğin metinler ve kartlar çevrimdışı çalışır. Yalnızca bağlantıyı kaydettiysen internet gerekir.'
       ],
       [
+        'Where can I find a short lesson?', 'Kısa dersleri nerede bulabilirim?',
+        'Open Today → Discovery. Pick a journey, think through the question, then reveal the explanation. Open the other language, save the idea to Galaxy or try the weekly challenge. Each ten-lesson stage ends with a real-life example. Your weekly answers are self-ratings. They never change quiz scores or XP.',
+        'Bugün → Keşfet bölümünde bir yolculuk seç. Soruyu düşün ve açıklamayı aç. Diğer dilde okuyabilir, fikri Galaksi’ye kaydedebilir veya haftalık sınavı deneyebilirsin. Her on dersin sonunda günlük hayattan bir örnek var. Haftalık yanıtlarını kendin değerlendirirsin. Test puanların ve XP değerlerin değişmez.'
+      ],
+      [
+        'How do I adjust the reading guide?', 'Okuma kılavuzunu nasıl ayarlarım?',
+        'In Classic, use the sliders button to pause and set a line, paragraph or ruler. Choose a page colour and optional background sound, then Resume. Tap a line to move the guide. Double-tap a word for dictionary options. Swipe right on a paragraph to save an insight, or use Save idea. You can undo it for 15 seconds.',
+        'Klasik modda ayar simgesiyle duraklat. Satır, paragraf veya cetvel seç. Sayfa rengini ve istersen ortam sesini ayarla, ardından devam et. Kılavuzu taşımak için satıra, sözlük için kelimeye iki kez dokun. Çıkarım kaydetmek için paragrafı sağa kaydır veya Fikir kaydet’e bas. 15 saniye içinde geri alabilirsin.'
+      ],
+      [
+        'Where is my place saved?', 'Kaldığım yer nereye kaydedilir?',
+        'Continue on Today returns to your latest unfinished Classic passage in this language. Continuing and opening both languages in a course are untimed practice. You can restart a fresh timed read. Discovery progress, collections, reading guides, reminders and the built-in passage bookmark stay in this browser. Backups still include saved idea cards, articles and article positions.',
+        'Bugün ekranındaki Devam et, bu dilde yarım bıraktığın son Klasik metne döner. Kaldığın yerden devam etmek ve kursta iki dili açmak süresiz alıştırmadır. Süreli okumayı baştan başlatabilirsin. Keşfet ilerlemen, koleksiyonlar, okuma kılavuzları, hatırlatıcılar ve hazır metindeki yer işaretin bu tarayıcıda kalır. Kayıtlı fikir kartları, makaleler ve makalelerdeki konumun yedeklere dahildir.'
+      ],
+      [
         'How do I continue a course?', 'Kursa nasıl devam ederim?',
         'Choose Today → Courses. Start any lesson or open Long reads from Browse readings. Finish a timed reading and answer both questions to complete the lesson. Today offers your next lesson. English and Turkish progress are separate.',
         'Bugün → Kurslar bölümünden istediğin derse başla. Uzun metinleri görmek için metin listesinde Uzun metinler’i seç. Dersi tamamlamak için süreli okumayı bitirip iki soruyu da yanıtla. Sonraki ders Bugün ekranında görünür. İngilizce ve Türkçe ilerlemen ayrı tutulur.'

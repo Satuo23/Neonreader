@@ -41,7 +41,7 @@ function settingsDialog() {
     <p class="hint">${text('Import a daily reminder into your calendar for alerts even when the app is closed.','Uygulama kapalıyken de bildirim almak için günlük hatırlatıcıyı takvimine aktar.')}</p>
     <div class="actions"><input type="time" id="time" value="18:00" required aria-label="${text('Time','Saat')}">
     <button id="calendar">${text('Download calendar event','Takvim etkinliğini indir')}</button></div>
-    <p class="hint">${text('Browser notifications check for due cards once a day while Neon Reader is open.', 'Tarayıcı bildirimleri, Neon Reader açıkken günde bir kez tekrar zamanı gelen kartları kontrol eder.')}</p>
+    <p class="hint">${text('While Neon Reader is open, optional alerts check for due cards once a day after your chosen time.', 'Neon Reader açıkken seçtiğin saatten sonra günde bir kez zamanı gelen kartlar için bildirim alabilirsin.')}</p>
     <button id="notify"></button><p id="notify-status" role="status"></p>
     ${betaLinks()}`;
   modal.onclose = null;
@@ -80,6 +80,10 @@ function settingsDialog() {
     $('install').textContent = text('Choose Install or Add to Home Screen in your browser menu. On iPhone use Safari → Share → Add to Home Screen.',
       'Tarayıcı menüsünden Yükle veya Ana ekrana ekle seçeneğini kullan. iPhone’da Safari → Paylaş → Ana Ekrana Ekle.');
   }
+  const time=$('time');
+  const preferred=Words.load('nr-reminder-time');
+  if(/^([01]\d|2[0-3]):[0-5]\d$/.test(preferred)) time.value=preferred;
+  time.onchange=()=>{if(time.reportValidity()) save('nr-reminder-time',time.value);};
   $('calendar').onclick = downloadCalendar;
   const notices = $('notify');
   const update = () => {
@@ -123,7 +127,10 @@ function downloadCalendar() {
 
 async function checkReminder() {
   if (!Words.load('nr-notify') || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const today = new Date().toDateString();
+  const now=new Date();
+  const time=Words.load('nr-reminder-time')||'18:00';
+  if(now.toTimeString().slice(0,5)<time) return;
+  const today = now.toDateString();
   if (Words.load('nr-reminded') === today) return;
   const count = Words.list(Words.deckKey).filter(c=>c?.due <= Date.now()).length;
   if (!count) return;

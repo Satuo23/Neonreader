@@ -20,8 +20,15 @@ jobs:
           import http.client
           c = http.client.HTTPSConnection("neon.23transfer.com", timeout=15)
           try:
-              c.request("GET", "/")
-              print("Public HTTPS response", c.getresponse().status)
+              c.request("GET", "/", headers={"User-Agent":"NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)", "Accept":"text/html"})
+              response = c.getresponse()
+              print("Public HTTPS response", response.status)
+              body = response.read(65536).lower()
+              for hint in (b"account suspended",b"domain parked",b"teapot",b"captcha",b"mod_security",b"access denied",b"index of /",b"neon reader",b"ventraip",b"not configured",b"security check",b"blocked",b"cloudflare",b"litespeed"):
+                  if hint in body:
+                      print("HTTPS page category:", hint.decode())
+              if not body:
+                  print("HTTPS empty response body")
           except Exception as e:
               print("FAILED HTTPS check", type(e).__name__)
           finally:
@@ -70,8 +77,24 @@ jobs:
                   stage = "Encrypted data channel"
                   ftp.prot_p()
                   stage = "Read-only directory check"
-                  ftp.pwd()
-                  ftp.retrlines("LIST", lambda _: None)
+                  def entries(path=""):
+                      return {n:f.get("type","").lower() for n,f in ftp.mlsd(path) if n not in (".","..")}
+                  root = entries()
+                  allowed = ("neon.23transfer.com","neon-reader-site")
+                  choices = [d for d in allowed if root.get(d)=="dir"]
+                  if root.get("public_html")=="dir":
+                      sub = entries("public_html")
+                      choices.extend("public_html/"+d for d in allowed if sub.get(d)=="dir")
+                  print("Destination candidates:", len(choices))
+                  if len(choices)==1:
+                      target=entries(choices[0])
+                  else:
+                      target=root
+                  print("Selected folder is", "a child" if len(choices)==1 else "unconfirmed FTP home")
+                  remaining = set(target)-{".well-known","cgi-bin",".ftpquota","error_log"}
+                  print("Content category:", "empty" if not remaining else "server configuration only" if remaining=={".htaccess"} else "reader files" if {"account-api.js","sw.js","index.html"}<=remaining else "existing content")
+                  print("Shared parent indicators:", bool(set(root) & {"public_html","wp-admin","index.php","wp-content","wp-config.php","mail","etc","www"}))
+                  print("Subdomain DNS matches FTP address:", ftp.sock.getpeername()[0] in {item[4][0] for item in socket.getaddrinfo("neon.23transfer.com",443)})
                   print("Current directory is accessible; encrypted directory listing succeeded.")
                   print("No files were uploaded, modified, or deleted.")
                   print("The installer will verify the separate Neon Reader subfolder before publishing.")

@@ -1,0 +1,71 @@
+name: Check Neon Reader 6.5 upgrade paths
+on:
+  push:
+    branches: [ventraip-release]
+    paths: ['.github/workflows/neon-65.yml']
+permissions: {}
+jobs:
+  inspect:
+    if: github.repository == 'Satuo23/Neonreader' && github.event.before == 'dfe1b733889ec55e3cb3bc17b2f08c0ab7351ce4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify pinned baseline
+        env:
+          RELEASE: dfe1b733889ec55e3cb3bc17b2f08c0ab7351ce4
+        run: |
+          set -eu
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/Satuo23/Neonreader.git "$RELEASE"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$RELEASE"
+          sha256sum --quiet -c .github/ventraip/site.sha256
+      - name: Verify Neon Reader installation over FTPS without writing
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -eu
+          python3 -u - <<'PY'
+          import sys,os,ssl,hashlib
+          sys.path.insert(0,'.github/ventraip')
+          import publish as p
+          files=p.package()
+          ftp=p.SecureFTP(context=ssl.create_default_context(), timeout=30)
+          stage='connecting to host'
+          try:
+              ftp.connect(os.environ['FTP_SERVER'].strip(),21)
+              stage='verifying TLS'
+              ftp.auth()
+              stage='FTPS login'
+              ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              stage='checking the two expected directories'
+              root=p.list_types(ftp)
+              if root.get(p.DOMAIN)=='dir': print('PASS dedicated public folder at account root')
+              if root.get('neon-reader-private')=='dir':
+                  stage='checking private source versions'
+                  existing=p.list_types(ftp,'neon-reader-private')
+                  for name,sha in [('mail.php','2dadc0d80997ccf5300fe76e776ec1573496ce72cff13a6a0318be59b7eeb0e0'),('service.php','4fc04a98a24bcdb701ad9999ce28fe5ff63265b060162b6e8263d4eefd189b12')]:
+                      assert existing.get(name)=='file'
+                      h=hashlib.sha256()
+                      ftp.retrbinary('RETR neon-reader-private/'+name,h.update)
+                      assert h.hexdigest()==sha
+                  print('PASS both private source files match the prior build')
+              else: print('NOTICE private directory outside access scope')
+              stage='checking public paths'
+              p.select_folder(ftp)
+              stage='checking public contents'
+              for name in ('index.html','sw.js','account.php','cards/backup.js'):
+                  p.verify_remote(ftp,name,files[name],'Unexpected version')
+              print('PASS public baseline matches')
+              stage='confirming live build'
+              p.smoke(files)
+              print('PASS read-only checks complete')
+          except Exception as e:
+              print('Stopped at',stage,type(e).__name__)
+              sys.exit(1)
+          finally:
+              ftp.close()
+          PY

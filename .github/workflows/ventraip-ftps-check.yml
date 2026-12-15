@@ -1,13 +1,16 @@
 name: VentraIP FTPS connection check
 
 on:
+  push:
+    branches: [ventraip-release]
+    paths: ['.github/workflows/ventraip-ftps-check.yml']
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   check:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'Satuo23/Neonreader' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ventraip-release')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

@@ -241,13 +241,24 @@ function focusStudio({area,passage,body,index,articleId,openDialog,practice,rest
       Studio.sheet(text('Parallel reading','Paralel okuma'),`<div class="parallel">${content}</div>`);
     };
   });
+  let previous=Studio.object(bookmark),restoredY;
+  function setBookmark(value){
+    // A newer position may have arrived from another device while this
+    // reader was open. Leave that position intact until the next read.
+    const latest=Studio.object(bookmark);
+    if(latest.title!==previous.title || latest.position!==previous.position) return;
+    if(LearningBackup.saveOrganizer(localStorage,bookmark,value)) previous=value||{};
+    else status.textContent=text('Could not save your place.','Okuma konumu kaydedilemedi.');
+  }
   function remember(){
     if(index===null || !active || paused) return;
+    if(restoredY!==undefined && Math.abs(scrollY-restoredY)<12) return;
     update();
-    if(position>0) save(bookmark,{title:passage[1],position});
+    if(position>0 && (previous.title!==passage[1] || previous.position!==position)){
+      setBookmark({title:passage[1],position});
+    }
   }
   on(window,'pagehide',()=>{remember();sound.stop();});
-  const previous=Studio.object(bookmark);
   if(index!==null && previous.title===passage[1] && previous.position>0 && previous.position<body.length){
     const at=previous.position;
     const line=geom.box(at,at+1);
@@ -256,11 +267,15 @@ function focusStudio({area,passage,body,index,articleId,openDialog,practice,rest
       practice();
       status.insertAdjacentHTML('beforebegin',`<button class="link" id="fresh-read">${text('Resumed · Restart timed reading','Devam ediyorsun · Süreli okumayı yeniden başlat')}</button>`);
       $('fresh-read').onclick=restart;
+      restoredY=scrollY;
+      on(window,'scroll',()=>{
+        if(!paused && Math.abs(scrollY-restoredY)>=12) restoredY=undefined;
+      });
     }
   }
   function dispose(completed){
     if(!active) return;
-    if(completed && index!==null && Studio.object(bookmark).title===passage[1]) save(bookmark,{});
+    if(completed && index!==null && previous.title===passage[1]) setBookmark(null);
     if(!completed) remember();
     active=false;
     cancelAnimationFrame(frame);controller.abort();resize.disconnect();sound.stop();

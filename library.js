@@ -16,10 +16,11 @@ const ArticleShelf = (() => {
       if (item.language !== lang) return false;
       if (filter === 'favorites' && !item.favorite) return false;
       if (filter === 'highlights' && !item.highlights?.length) return false;
+      if (filter === 'bookmarks' && !item.bookmarks?.length) return false;
       if (filter === 'links' && !item.url) return false;
       if (['reading','unread','finished'].includes(filter) && state(item) !== filter) return false;
       if (!term) return true;
-      return [item.title, item.body, item.url, ...(item.highlights || []).map(h => h.note)]
+      return [item.title, item.body, item.url, ...(item.highlights || []).map(h => h.note), ...(item.bookmarks || []).map(b=>b.label)]
         .some(value => value && normal(value).includes(term));
     }).sort((a,b) => order[state(a)] - order[state(b)] || (b.updated || 0) - (a.updated || 0));
   }
@@ -28,10 +29,29 @@ const ArticleShelf = (() => {
   // a more recent bookmark or another tab's note.
   function update(items, original, fields, now) {
     const index = items.findIndex(item => item.id === original.id);
-    if (index < 0 || items[index].updated !== original.updated) return null;
+    // A sync may combine earlier notes with an equally recent position.
+    // Check content too, since the overall edit time could remain unchanged.
+    if (index < 0 || items[index].updated !== original.updated ||
+        JSON.stringify(items[index]) !== JSON.stringify(original)) return null;
     const result = items.slice();
     if (fields === null) result.splice(index, 1);
-    else result[index] = {...items[index], ...fields, updated:Math.max((original.updated || 0) + 1, now)};
+    else {
+      const old = items[index];
+      const updated = Math.max((old.updated || 0) + 1, now);
+      const next = {...old, ...fields, updated};
+      const changed = next.body !== old.body;
+      const progress = ['position','positionAt','finished'];
+      next.positionAt = changed || progress.some(k=>Object.hasOwn(fields,k)) ? updated : old.positionAt ?? old.updated ?? 0;
+      next.detailsAt = Object.keys(fields).some(k=>!progress.includes(k)) ? updated : old.detailsAt ?? old.updated ?? 0;
+      if (changed) {
+        // A new body invalidates every offset in the old text.
+        delete next.bookmarks;
+        delete next.highlights;
+        next.position = 0;
+        next.finished = false;
+      }
+      result[index] = next;
+    }
     return result;
   }
   return {state, select, update};
@@ -45,10 +65,10 @@ function practice(title,body,url) {
   read([text('Practice','Alıştırma'),title,body],null,NeonAccount.articleURL(url));
 }
 
-function openArticle(item) {
+function openArticle(item,jumpTo) {
   const current = savedTexts().find(p => p.id === item.id);
   if (!current || !count(current.body)) return navigate('library');
-  read([text('Practice','Alıştırma'),current.title,current.body],null,NeonAccount.articleURL(current.url),current.id);
+  read([text('Practice','Alıştırma'),current.title,current.body],null,NeonAccount.articleURL(current.url),current.id,jumpTo);
 }
 
 // Drafts live outside the library and the backup/sync allowlist. Each editor
@@ -129,7 +149,7 @@ function library(focus) {
   const filters = [
     ['all',text('All articles','Tüm makaleler')], ['reading',text('In progress','Devam edenler')],
     ['unread',text('Unread texts','Okunmamış metinler')], ['favorites',text('Favourites','Favoriler')],
-    ['highlights',text('With highlights','Vurgulananlar')], ['links',text('With links','Bağlantısı olanlar')],
+    ['highlights',text('With highlights','Vurgulananlar')], ['bookmarks',text('With bookmarks','Yer işareti olanlar')], ['links',text('With links','Bağlantısı olanlar')],
     ['finished',text('Finished','Bitirilenler')]
   ];
   const stateLabels = {
@@ -144,6 +164,10 @@ function library(focus) {
     <details id="account-tools" hidden><summary>${text('Account & sync','Hesap ve eşitleme')}</summary>
       <div id="account-area"></div>
     </details>
+    <div class="organizer-tools">
+      <button id="search-library" aria-haspopup="dialog">${glyph('search',17)}${text('Search all','Tümünde ara')}</button>
+      <button id="reading-queue" aria-haspopup="dialog">${glyph('book',17)}${text('Reading queue','Okuma sırası')}</button>
+    </div>
     <div class="shelf-tools">
       <div class="shelf-search">${glyph('search',19)}
         <input id="shelf-search" type="search" placeholder="${text('Search library','Kitaplıkta ara')}"
@@ -179,6 +203,9 @@ function library(focus) {
 
   const shelf = $('shelf');
   const folders=shelfCollections(draw);
+  $('search-library').onclick = () => openLibrarySearch();
+  $('reading-queue').onclick = () => ReadingQueue.open(null,folders.filter.value);
+  shelf.addEventListener('refresh-library',()=>draw());
   const duration=$('shelf-time');
   duration.onchange=()=>draw();
   const saveButton = $('save-article');
@@ -596,6 +623,7 @@ function library(focus) {
             }
           })
         );
+        actions.append(articleButton(text('Read from here','Buradan oku'),()=>openArticle(item,h.start)));
         entry.append(actions);
         block.append(entry);
       }
@@ -678,6 +706,8 @@ function library(focus) {
     if (item.body) actions.append(study);
     row.append(actions);
     if (item.highlights?.length) row.append(highlightsPanel(item));
+    const marks = articleMarks(item);
+    if (marks) row.append(marks);
     const more = node('details',null,'shelf-more');
     more.append(withIcon(node('summary',text('Manage','Yönet')),'more'));
     const controls = node('div',null,'shelf-actions');
@@ -685,6 +715,7 @@ function library(focus) {
     if (importButton && !importButton.parentNode) controls.append(importButton);
     controls.append(articleButton(text('Collection','Koleksiyon'),()=>folders.edit(item)));
     controls.append(idea(item));
+    if (count(item.body)) controls.append(articleButton(text('Reading queue','Okuma sırası'),()=>ReadingQueue.open(item)));
     controls.append(articleButton(item.finished ? text('Mark unread','Okunmadı olarak işaretle') :
       text('Mark finished','Bitirildi olarak işaretle'), () => revise(item,{finished:!item.finished,position:0})));
     if (account?.email()) {
@@ -717,7 +748,7 @@ function library(focus) {
         'Kopyalama, hesaptaki mevcut kopyayı korur. Sonraki değişiklikler ve vurgular için hesabını eşitle.'),'hint'));
     }
     controls.append(articleButton(text('Delete local copy','Yerel kopyayı sil'), () => {
-      if (confirm(text('Delete this article and its highlights from this device?', 'Bu makale ve vurguları bu cihazdan silinsin mi?'))) {
+      if (confirm(text('Delete this article, bookmarks and highlights from this device?', 'Bu makale, yer işaretleri ve vurguları bu cihazdan silinsin mi?'))) {
         revise(item,null);
       }
     }));

@@ -1,6 +1,6 @@
 'use strict';
 
-// Separate from learning records, backups and account sync. Only curriculum
+// Reading plans travel in backups and optional sync. Only curriculum
 // labels are allowed through, even after a local edit or a curriculum update.
 function checkedPlan(value, subjects) {
   if (![1,2,3].includes(value?.goal) || ![1,2,3,4,5].includes(value.level) || !Array.isArray(value.topics)) return null;
@@ -14,7 +14,7 @@ function readingPlan() {
 
 function betaLinks() {
   return `<div class="beta-links">
-    <a href="./welcome.html">Neon Reader 5.3</a>
+    <a href="./welcome.html">Neon Reader 6.5</a>
     <a href="./help.html#faq">${text('Help','Yardım')}</a>
     <a href="./help.html#privacy">${text('Privacy','Gizlilik')}</a>
     <a href="./help.html#terms">${text('Terms','Koşullar')}</a>
@@ -66,8 +66,8 @@ function openReadingPlan() {
       <div>${domains().map(topic=>`<label><input type="checkbox" value="${esc(topic)}" ${choices.topics.includes(topic)?'checked':''}>
         <span>${esc(topic)}</span></label>`).join('')}</div>
     </fieldset>
-    <p class="hint">${text('This plan stays in this browser for English. You can edit it in Settings.',
-      'Bu Türkçe planı yalnızca bu tarayıcıda saklanır. Ayarlar’dan düzenleyebilirsin.')}</p>
+    <p class="hint">${text('Your English plan is included in backups and optional sync. Edit it in Settings.',
+      'Türkçe planın yedeklere ve isteğe bağlı eşitlemeye dahildir. Ayarlar’dan düzenleyebilirsin.')}</p>
     <div class="actions"><button id="plan-continue" class="primary">${text('Continue','Devam et')} →</button>
       ${existing ? `<button id="plan-reset">${text('Reset plan','Planı sıfırla')}</button>` : ''}
     </div>`);
@@ -87,8 +87,7 @@ function openReadingPlan() {
     if ($('plan-reset')) $('plan-reset').onclick = () => {
       if (!confirm(text('Reset your English plan? Your reading history and library will stay as they are.',
         'Türkçe planını sıfırlamak istiyor musun? Geçmişin ve kitaplığın korunur.'))) return;
-      try { localStorage.removeItem(planKey()); }
-      catch { alert(text('Could not reset the plan.','Plan sıfırlanamadı.')); return; }
+      if (!saveOrganization(planKey(),null)) return;
       finish();
     };
   }
@@ -124,8 +123,8 @@ function openReadingPlan() {
       <button id="plan-back" class="link">${text('Back','Geri')}</button>
     </div>`);
     $('plan-back').onclick = edit;
-    $('plan-save').onclick = () => { if (save(planKey(),choices)) finish(); };
-    $('plan-check').onclick = () => { if (save(planKey(),choices)) finish(index); };
+    $('plan-save').onclick = () => { if (saveOrganization(planKey(),choices)) finish(); };
+    $('plan-check').onclick = () => { if (saveOrganization(planKey(),choices)) finish(index); };
   }
   edit();
 }

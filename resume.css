@@ -1,0 +1,41 @@
+/* Resume at a text anchor in any font, width or theme. */
+#reader-places {
+  border-color: color-mix(in srgb, var(--cyan) 38%, var(--line));
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+.shelf-bookmarks { margin-block: .7rem; border-block-start: 1px solid var(--line) }
+.shelf-bookmarks summary {
+  cursor: pointer; color: var(--cyan); padding-block: .85rem; font-weight: 650;
+}
+.shelf-bookmarks button + button { margin-top: .45rem }
+#dialog:has(#saved-places) { overscroll-behavior: contain }
+#saved-places p { overflow-wrap:anywhere; white-space:pre-wrap }
+#saved-places [role="status"]:empty { display:none }
+#saved-places details summary {
+  color: var(--muted); font-size:.9rem; cursor:pointer; padding-top:.8rem; min-height:44px;
+}
+#saved-places .places-head {
+  display: flex; gap: .75rem; align-items: center; justify-content: space-between;
+}
+#saved-places h2 { overflow-wrap: anywhere; font-size: 1.35rem }
+#saved-places section {
+  padding: .95rem; margin-block: .7rem; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 1rem; min-width: 0;
+}
+#saved-places small { color: var(--cyan); letter-spacing: .05em }
+#saved-places .actions { margin-top: .75rem }
+#saved-places .actions button { flex: 1 }
+#saved-places .field { margin-top:.8rem }
+#saved-places :is(input, textarea) { width:100%; min-width:0; font-size: 1rem; line-height: 1.5; font-family: inherit }
+#saved-places .place-jump { margin-top: .7rem }
+#saved-places button.place-jump, .shelf-bookmarks button.place-jump {
+  display:flex; align-items:center; gap: .65rem; justify-content: space-between;
+  padding: .55rem .8rem; font-size: .94rem; line-height:1.55;
+  width: 100%; min-width: 0; white-space: normal;
+  text-align: start; overflow-wrap:anywhere; background: var(--panel);
+}
+.place-jump::after { content:'→'; color:var(--cyan); font-size:1.15rem; flex-shrink:0 }
+@media (max-width: 520px) {
+  .reading-tools:has(#reader-places:not([hidden])) button { min-width: 0; padding: .25rem .4rem; }
+}

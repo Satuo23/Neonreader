@@ -65,7 +65,10 @@ const Studio = (() => {
     if(JSON.stringify(current)!==JSON.stringify(expected)) return false;
     if(!old && items.some(c=>c.links?.includes(id))) return false;
     const result=items.filter(c=>c.id!==id);
-    if(old) result.push({...old,updated:Math.max(Date.now(),(expected?.updated||0)+1,(old.updated||0)+1)});
+    if(old) {
+      const updated=Math.max(Date.now(),(expected?.updated||0)+1,(old.updated||0)+1);
+      result.push({...old,updated,...(key===libraryKey?{detailsAt:updated,positionAt:updated}:{})});
+    }
     return save(key,result);
   }
   async function capture({term,answer,source,articleId,shortened=false},host){
@@ -202,8 +205,8 @@ function shelfCollections(redraw){
       <form id="collection-form">
       ${field('existing-folder',text('Use an existing collection','Mevcut koleksiyonu kullan'),[['',text('Unfiled','Koleksiyonsuz')],...names().map(n=>[n,n])],old||'')}
       <label class="field">${text('Or create a new one','Veya yenisini oluştur')}<input id="folder-name" maxlength="48" autocomplete="off"></label>
-      <p class="hint">${text('Collection names stay on this device. Choose Unfiled to remove an article from a collection.',
-        'Koleksiyon adları bu cihazda kalır. Çıkarmak için Koleksiyonsuz seçeneğini seç.')}</p>
+      <p class="hint">${text('Collections are in your learning backup. Choose Unfiled to remove this article from its collection.',
+        'Koleksiyonlar öğrenme yedeğine dahildir. Çıkarmak için Koleksiyonsuz seçeneğini seç.')}</p>
       <button class="primary">${text('Save','Kaydet')}</button></form>`);
     $('collection-form').onsubmit=e=>{
       e.preventDefault();
@@ -213,13 +216,13 @@ function shelfCollections(redraw){
       }
       const name=$('folder-name').value.trim() || $('existing-folder').value;
       if(name) latest[item.id]=name; else delete latest[item.id];
-      if(!save(key,latest)) return;
+      if(!saveOrganization(key,latest)) return;
       modal.close();redraw(item.id);
       Studio.undo(text('Collection updated','Koleksiyon güncellendi'),()=>{
         const current=get();
         if(current[item.id]!==latest[item.id]) return false;
         if(old) current[item.id]=old;else delete current[item.id];
-        if(!save(key,current)) return false;
+        if(!saveOrganization(key,current)) return false;
         if(filter.isConnected) redraw();
         return true;
       });

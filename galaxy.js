@@ -1,6 +1,19 @@
 'use strict';
 
 const GalaxyModel = (() => {
+  const types = ['related', 'supports', 'contrasts', 'applies', 'explains'];
+  // Legacy links can be stored at either end. A directed link is owned by
+  // its origin. Independently linked pairs resolve in the same order on
+  // both devices even if a deck contains both directions.
+  function connection(a,b) {
+    const owners = [a,b].filter(c => c.links?.includes(c === a ? b.id : a.id));
+    if (!owners.length) return null;
+    const kind = c => c.relations?.[c === a ? b.id : a.id];
+    const typed = c => Number(types.includes(kind(c)) && kind(c) !== 'related');
+    const from = owners.sort((c,d) => typed(d)-typed(c) || d.updated-c.updated || c.id.localeCompare(d.id))[0];
+    return {from, to:from === a ? b : a, type:types.includes(kind(from)) ? kind(from) : 'related'};
+  }
+
   // A link may be stored on either question. Show it as one undirected edge.
   function graph(cards, lang) {
     const concepts = cards.filter(c => c?.kind === 'concept' && c.language === lang)
@@ -29,23 +42,67 @@ const GalaxyModel = (() => {
     return ordered.map((card,i) => ({card, x:slots[i][0], y:slots[i][1]}));
   }
 
-  function setConnection(cards, id, other, connect, now) {
+  // Breadth-first traversal keeps the route short and never walks into
+  // vocabulary, a missing card, or the other language.
+  function path(peers, start, end) {
+    if (!peers.has(start) || !peers.has(end)) return [];
+    const queued = [start], previous = new Map([[start,null]]);
+    for (const node of queued) {
+      if (node === end) {
+        const trail = [];
+        for (let i=end; i!=null; i=previous.get(i)) trail.push(i);
+        return trail.reverse();
+      }
+      for (const id of peers.get(node)) if (!previous.has(id)) {
+        queued.push(id);
+        previous.set(id,node);
+      }
+    }
+    return [];
+  }
+
+  function setConnection(cards, id, other, connect, now, type) {
     const a = cards.find(c => c?.kind === 'concept' && c.id === id);
     const b = cards.find(c => c?.kind === 'concept' && c.id === other);
     if (!a || !b || a === b || a.language !== b.language) throw Error('stale');
     const has = (from,to) => from.links?.includes(to.id);
-    if (connect && (has(a,b) || has(b,a))) return cards;
-    if (connect && a.links?.length >= 12) throw Error('limit');
+    if (type !== undefined && !types.includes(type)) throw Error('invalid');
+    if (connect && type === undefined && (has(a,b) || has(b,a))) return cards;
+    if (connect && !has(a,b) && a.links?.length >= 12) throw Error('limit');
     return cards.map(c => {
       if (c !== a && c !== b) return c;
       const target = c === a ? b : a;
-      if (connect ? c !== a : !has(c,target)) return c;
-      const links = connect ? [...(c.links || []),other] : c.links.filter(link => link !== target.id);
-      return {...c, links, updated:Math.max(now,c.updated+1)};
+      const keep = connect && c === a;
+      if (!keep && !has(c,target)) return c;
+      const links = keep ? [...new Set([...(c.links || []),other])] : c.links.filter(link => link !== target.id);
+      const next = {...c, links};
+      const relations = {...c.relations};
+      if (keep && type && type !== 'related') relations[target.id] = type;
+      else delete relations[target.id];
+      if (Object.keys(relations).length) next.relations = relations;
+      else delete next.relations;
+      if (JSON.stringify(next) === JSON.stringify(c)) return c;
+      return {...next, updated:Math.max(now,(c.updated || 0)+1)};
     });
   }
-  return {graph, stars, setConnection};
+  return {graph, stars, types, connection, path, setConnection};
 })();
+
+// For directional connections the wording follows the currently selected card.
+function galaxyLabel(type, incoming = false) {
+  const labels = text({
+    related:['Related to'], supports:['Supports','Supported by'], contrasts:['Contrasts with'],
+    applies:['Applies','Applied in'], explains:['Explains','Explained by']
+  },{
+    related:['Bağlantılı'], supports:['Destekler','Destekleyen'], contrasts:['Çelişir'],
+    applies:['Uygular','Uygulandığı fikir'], explains:['Açıklar','Açıklayan']
+  });
+  return labels[type][Number(incoming)] || labels[type][0];
+}
+
+function galaxyTypes() {
+  return GalaxyModel.types.map(type => [type,galaxyLabel(type)]);
+}
 
 function galaxy(focus, selectedId) {
   const {concepts, byId, peers, connections} = GalaxyModel.graph(deck(),language);
@@ -71,18 +128,21 @@ function galaxy(focus, selectedId) {
   screen(title,`<div class="between">
     <small>${concepts.length} ${text(concepts.length === 1 ? 'concept' : 'concepts','kavram')} · ${concepts.filter(dueNow).length} ${text('due','tekrar')} · ${connections} ${text(connections === 1 ? 'link' : 'links','bağlantı')}</small>
     <button id="gx-new">${add}</button></div>
-    <button id="gx-universe">${glyph('galaxy',20)} ${text('Explore all stars','Tüm yıldızları keşfet')}</button>
+    <div class="gx-tools"><button id="gx-universe">${glyph('galaxy',20)} ${text('Explore all stars','Tüm yıldızları keşfet')}</button>
+      ${concepts.length > 1 ? `<button id="gx-path"><span aria-hidden="true">⌁</span> ${text('Trace a path','Bağlantı yolunu bul')}</button>` : ''}</div>
     <div class="controls gx-filters">
       ${field('gx-filter',text('Show','Göster'),[['all',text('All','Tümü')],
-        ['due',dueLabel],['solo',text('Unconnected','Bağlantısız')]],'all')}
+        ['due',dueLabel],['solo',text('Unconnected','Bağlantısız')],
+        ['cross',text('Across sources','Farklı kaynaklar')],...galaxyTypes()],'all')}
       <label class="field">${text('Explore a question','Bir soru seç')}<select id="gx-pick"></select></label>
     </div>
     <p id="gx-status" role="status"></p>
     <div id="gx-layout">
       <div><div id="gx-map" class="gx-sky" role="group" aria-label="${title}"></div>
         <div class="gx-key"><span>✦ ${dueLabel}</span><span>● ${scheduled}</span></div>
-        <p class="hint">${text('Choose any star to explore its question. Lines show the links you made.',
-          'Sorusunu görmek için bir yıldız seç. Çizgiler kurduğun bağlantıları gösterir.')}</p>
+        <div id="gx-legend"></div>
+        <p class="hint">${text('Choose a star to explore a question. Select a connection to compare both answers.',
+          'Bir soruyu keşfetmek için yıldızı seç. İki yanıtı karşılaştırmak için bağlantıyı seç.')}</p>
       </div>
       <div class="tile" id="gx-detail"></div>
     </div>`,focus);
@@ -95,9 +155,20 @@ function galaxy(focus, selectedId) {
   const log = reviews();
   $('gx-new').onclick = () => newConcept({});
 
+  function edge(a,b) { return GalaxyModel.connection(byId.get(a), byId.get(b)); }
+  function includes(a,b) {
+    if (filter.value === 'cross') return Universe.differentSource(byId.get(a),byId.get(b));
+    return !GalaxyModel.types.includes(filter.value) || edge(a,b).type === filter.value;
+  }
+  function explore(id) {
+    filter.value = 'all';
+    populate(id);
+    detail.querySelector('h3').focus();
+  }
   function populate(id) {
     const matches = concepts.filter(c => filter.value === 'due' ? dueNow(c) :
-      filter.value === 'solo' ? !peers.get(c.id).size : true);
+      filter.value === 'solo' ? !peers.get(c.id).size :
+      filter.value === 'all' || [...peers.get(c.id)].some(peer => includes(c.id,peer)));
     pick.replaceChildren(...matches.map(c => new Option(c.term,c.id)));
     pick.disabled = !matches.length;
     $('gx-layout').hidden = !matches.length;
@@ -119,23 +190,27 @@ function galaxy(focus, selectedId) {
   }
   filter.onchange = () => populate(pick.value);
   populate(selectedId);
-  $('gx-universe').onclick=()=>fullUniverse(concepts,peers,id=>{
-    filter.value='all';populate(id);detail.querySelector('h3').focus();
-  });
+  $('gx-universe').onclick = () => fullUniverse(concepts,peers,explore);
+  if ($('gx-path')) $('gx-path').onclick = () => trace(byId.get(pick.value) || concepts[0]);
 
   function draw(matches,active) {
-    const points = GalaxyModel.stars(matches,active,peers);
-    const lines = [];
+    const direct = new Set([...peers.get(active.id)].filter(id => includes(active.id,id)));
+    const points = GalaxyModel.stars(matches,active,new Map([[active.id,direct]]));
+    const lines = [], types = new Set();
     points.forEach(({card,x,y},i) => {
       for (const p of points.slice(i+1)) {
-        if (!peers.get(card.id).has(p.card.id)) continue;
+        if (!peers.get(card.id).has(p.card.id) || !includes(card.id,p.card.id)) continue;
+        const {type} = edge(card.id,p.card.id);
+        types.add(type);
         // A line between opposing outer stars would falsely cross the active star.
         const opposite = i && x + p.x === 100 && y + p.y === 100;
         const segment = opposite ? `Q ${50 - (p.y-y)*.62} ${50 + (p.x-x)*.62}` : 'L';
-        lines.push(`<path d="M ${x} ${y} ${segment} ${p.x} ${p.y}" class="${i === 0 ? 'gx-direct' : ''}"/>`);
+        lines.push(`<path d="M ${x} ${y} ${segment} ${p.x} ${p.y}" class="gx-${type} ${i === 0 ? 'gx-direct' : ''}"><title>${galaxyLabel(type)}</title></path>`);
       }
     });
     sky.innerHTML = `<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${lines.join('')}</svg>`;
+    $('gx-legend').innerHTML = [...types].map(type =>
+      `<span class="gx-kind gx-${type}">${galaxyLabel(type)}</span>`).join('');
     for (const {card,x,y} of points) {
       const button = document.createElement('button');
       button.className = dueNow(card) ? 'gx-due' : '';
@@ -144,9 +219,11 @@ function galaxy(focus, selectedId) {
       button.style.top = y+'%';
       button.setAttribute('aria-pressed',String(card === active));
       button.title = card.term;
-      button.setAttribute('aria-label',card.term+' · '+(dueNow(card) ? dueLabel : scheduled));
+      const link = direct.has(card.id) ? edge(active.id,card.id) : null;
+      const relation = link ? galaxyLabel(link.type,link.from !== active)+' · ' : '';
+      button.setAttribute('aria-label',relation+card.term+' · '+(dueNow(card) ? dueLabel : scheduled));
       const label = document.createElement('span');
-      label.textContent = card.source ? card.depth+' · '+card.source : card.term;
+      label.textContent = card.term;
       button.append(label);
       sky.append(button);
     }
@@ -173,9 +250,11 @@ function galaxy(focus, selectedId) {
       <div id="gx-related"></div>
       ${choices.length ? `<form id="gx-connect">
         ${field('gx-other',text('Connect to','Bağlantı kur'),choices.map(c => [c.id,c.term]),choices[0].id)}
-        <button>${text('Link','Bağla')}</button></form>` : ''}
+        <button type="button" id="gx-preview">${text('Compare','Karşılaştır')}</button>
+        <button class="primary">${text('Link','Bağla')}</button></form>` : ''}
       <button id="gx-build" class="link">${text('+ Add a linked idea','+ Bağlantılı fikir ekle')}</button>`;
-    universeSuggestions(detail,card,concepts,related,change);
+    universeSuggestions(detail,card,concepts,related,change,other=>compare(card, other));
+    if (choices.length) $('gx-preview').onclick=()=>compare(card,byId.get($('gx-other').value));
     $('gx-build').onclick = () => newConcept({source:card.source,sourceURL:card.sourceURL,
       articleId:card.articleId,context:card.context,linkedId:card.id,depth:Math.min(5,card.depth+1)});
     if (source) $('gx-open').onclick = () => openArticle(source);
@@ -183,17 +262,22 @@ function galaxy(focus, selectedId) {
       const row = document.createElement('div');
       const go = document.createElement('button');
       go.className = 'link';
-      go.textContent = byId.get(id).term;
-      go.onclick = () => {
-        filter.value = 'all';
-        populate(id);
-        detail.querySelector('h3').focus();
-      };
+      const peer = byId.get(id);
+      const connection = edge(card.id,id);
+      const kind = document.createElement('small');
+      kind.className = 'gx-kind gx-' + connection.type;
+      kind.textContent = galaxyLabel(connection.type, connection.from === peer);
+      go.textContent = peer.term;
+      go.onclick = () => explore(id);
+      const edit = document.createElement('button');
+      edit.textContent = text('Compare & edit','Karşılaştır ve düzenle');
+      edit.setAttribute('aria-label',edit.textContent+' · '+peer.term);
+      edit.onclick = () => compare(card,peer);
       const remove = document.createElement('button');
       remove.textContent = text('Unlink','Ayır');
       remove.setAttribute('aria-label',remove.textContent+' · '+go.textContent);
       remove.onclick = () => change(card.id,id,false);
-      row.append(go,remove);
+      row.append(kind,go,edit,remove);
       $('gx-related').append(row);
     }
     if (choices.length) $('gx-connect').onsubmit = event => {
@@ -202,19 +286,106 @@ function galaxy(focus, selectedId) {
     };
   }
 
-  async function change(id,other,connect) {
+  function trace(start) {
+    const choices = concepts.filter(c=>c !== start);
+    const remote = choices.find(c=>!peers.get(start.id).has(c.id));
+    Studio.sheet(text('Trace a path','Bağlantı yolunu bul'),`
+      <div class="gx-route">
+        <small class="eyebrow">${text('From','Başlangıç')}</small>
+        <h3>${esc(start.term)}</h3>
+        ${field('gx-destination',text('To','Hedef'),choices.map(c=>[c.id,c.term]),(remote || choices[0]).id)}
+        <p class="hint" id="gx-route-status" role="status"></p>
+        <ol id="gx-trail"></ol><button id="gx-compare-ends">${text('Compare the two ideas','İki fikri karşılaştır')}</button>
+      </div>`);
+    const destination = $('gx-destination');
+    const trail = $('gx-trail');
+    function showTrail() {
+      const route = GalaxyModel.path(peers,start.id,destination.value);
+      $('gx-route-status').textContent = route.length ?
+        text('Shortest path','En kısa yol') + ' · ' + (route.length - 1) + ' ' +
+          text(route.length === 2 ? 'link' : 'links','bağlantı') :
+        text('No path yet. Compare these ideas and decide if they belong together.',
+          'Henüz bir yol yok. Bu fikirleri karşılaştırıp aralarında bağ olup olmadığına karar ver.');
+      trail.innerHTML = route.map((id,index)=>{
+        const c = byId.get(id);
+        const link = index ? edge(route[index-1],id) : null;
+        return `<li>${link ? `<small class="gx-kind gx-${link.type}">${galaxyLabel(link.type,link.from === c)}</small>` : ''}
+            <button class="link" data-hop="${index}">${esc(c.term)}</button>
+            ${c.source ? `<small>${esc(c.source)}</small>` : ''}</li>`;
+      }).join('');
+      trail.onclick = e=>{
+        const hop = e.target.closest('[data-hop]');
+        if (hop) { modal.close(); explore(route[hop.dataset.hop]); }
+      };
+    }
+    $('gx-compare-ends').onclick=()=>compare(start,byId.get(destination.value));
+    destination.onchange = showTrail;
+    showTrail();
+  }
+
+  function compare(a,b) {
+    const existing = GalaxyModel.connection(a,b);
+    let from = existing?.from || a;
+    let to = existing?.to || b;
+    function excerpt(card) {
+      return `<article><small>${esc(card.source || text('My ideas','Fikirlerim'))}</small>
+        <h3>${esc(card.term)}</h3><p>${esc(card.answer)}</p>
+        ${card.context ? `<details><summary>${text('Read excerpt','Alıntıyı oku')}</summary><blockquote>${esc(card.context)}</blockquote></details>` : ''}</article>`;
+    }
+    Studio.sheet(text('Compare ideas','Fikirleri karşılaştır'),`<form id="gx-compare">
+      <div id="gx-pair"></div>
+      <div class="gx-relation-row">
+        ${field('gx-type',text('First idea → Second idea','İlk fikir → İkinci fikir'),galaxyTypes(),existing?.type || 'related')}
+        <button id="gx-swap" type="button">⇄ ${text('Swap','Yer değiştir')}</button>
+      </div>
+      <p class="hint" id="gx-prompt" aria-live="polite"></p>
+      <button class="primary">${existing ? text('Save changes','Değişiklikleri kaydet') : text('Save connection','Bağlantıyı kaydet')}</button>
+    </form>`);
+    const row = $('gx-pair');
+    const kind = $('gx-type');
+    function prompt() {
+      $('gx-prompt').textContent = {
+        related:text('What do the two ideas have in common?','İki fikrin ortak noktası ne?'),
+        supports:text('What evidence in the first answer supports the second?','İlk yanıttaki hangi kanıt ikinciyi destekliyor?'),
+        contrasts:text('Where do the answers disagree? Could both hold under different conditions?',
+          'Yanıtlar nerede çelişiyor? Farklı koşullarda ikisi de doğru olabilir mi?'),
+        applies:text('How does the first idea put the second into practice?','İlk fikir, ikincisini nasıl uygulamaya koyuyor?'),
+        explains:text('How does the first idea explain why the second happens?','İlk fikir, ikincisinin nedenini nasıl açıklıyor?')
+      }[kind.value];
+    }
+    row.innerHTML = excerpt(from) + excerpt(to);
+    prompt();
+    kind.onchange = prompt;
+    $('gx-swap').onclick = () => {
+      [from,to] = [to,from];
+      row.prepend(row.lastElementChild);
+      prompt();
+      $('gx-prompt').prepend(from.term + ' → ' + to.term + ' · ');
+    };
+    $('gx-compare').onsubmit = e => {
+      e.preventDefault();
+      modal.close();
+      change(from.id,to.id,true,kind.value,a.id);
+    };
+  }
+
+  async function change(id,other,connect,type,selected = id) {
     try {
       let before,after;
       const commit = () => {
         const cards = JSON.parse(localStorage.getItem(Words.deckKey));
-        const next = GalaxyModel.setConnection(cards,id,other,connect,Date.now());
+        if (!detail.isConnected) throw Error('stale');
+        for (const key of [id,other]) {
+          if (JSON.stringify(cards.find(c=>c.id===key)) !== JSON.stringify(byId.get(key))) throw Error('stale');
+        }
+        const next = GalaxyModel.setConnection(cards,id,other,connect,Date.now(),type);
         before=cards;after=next;
         localStorage.setItem(Words.deckKey,JSON.stringify(next));
       };
       if (navigator.locks) await navigator.locks.request(Words.deckKey,commit);
       else commit();
       if (!detail.isConnected) return;
-      galaxy(false,id);
+      galaxy(false,selected);
       Studio.undo(text('Connections updated','Bağlantılar güncellendi'),()=>{
         const current=JSON.parse(localStorage.getItem(Words.deckKey));
         if(!Array.isArray(current)) return false;
@@ -223,13 +394,15 @@ function galaxy(focus, selectedId) {
         if(changed.some(key=>JSON.stringify(take(current,key))!==JSON.stringify(take(after,key)))) return false;
         const restored=current.map(c=>changed.includes(c.id)?{...take(before,c.id),updated:Math.max(Date.now(),c.updated+1)}:c);
         if(!save(Words.deckKey,restored)) return false;
-        if($('gx-universe')) galaxy(false,id);
+        if($('gx-universe')) galaxy(false,selected);
         return true;
       });
       $('gx-detail').querySelector('h3').focus({preventScroll:true});
       $('gx-status').textContent = connect ? text('Link saved.','Bağlantı kaydedildi.') : text('Link removed.','Bağlantı kaldırıldı.');
     } catch (e) {
-      status.textContent = e.message === 'limit' ? text('Unlink a question first. You can add 12 links from each concept.',
+      status.textContent = e.message === 'stale' ?
+        text('One of these ideas changed. Reopen Galaxy to see the latest version.','Fikirlerden biri değişti. Güncel hâli için Galaksi’yi yeniden aç.') :
+        e.message === 'limit' ? text('Unlink a question first. You can add 12 links from each concept.',
         'Önce bir bağlantıyı kaldır. Her kavramdan 12 bağlantı kurabilirsin.') :
         text('Could not save. Reopen the galaxy and check browser storage.', 'Kaydedilemedi. Galaksiyi yeniden aç ve depolama alanını kontrol et.');
     }

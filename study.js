@@ -28,7 +28,7 @@ const Study = (() => {
     const local = c => (c.language || 'en') === lang;
     const shelf = articles.filter(local).filter(a => !a.finished && /[\p{L}\p{N}]/u.test(a.body));
     const resume = shelf.filter(a => a.position > 0)
-      .sort((a,b) => (b.updated || 0) - (a.updated || 0))[0];
+      .sort((a,b) => (b.positionAt ?? b.updated ?? 0) - (a.positionAt ?? a.updated ?? 0))[0];
     const suggestion = resume || shelf.find(a => a.favorite) || shelf[0];
     const due = cards.filter(c => c.language === lang && c.due <= now);
     const ideas = due.filter(c => c.kind === 'concept').length;
@@ -52,7 +52,8 @@ if (typeof module !== 'undefined') module.exports = Study;
 
 function todayOverview(rec) {
   const stats = Study.data();
-  const article = stats.suggestion;
+  const queued = ReadingQueue.next();
+  const article = stats.suggestion?.position ? stats.suggestion : queued || stats.suggestion;
   const dueCount = stats.ideas + stats.words;
   const reviewFirst = dueCount > 0 && !article?.position;
   const next = bank()[rec];
@@ -62,6 +63,7 @@ function todayOverview(rec) {
   const title = reviewFirst ? text('Time for a review','Tekrar zamanı') : article ? article.title : next[1];
   const descriptor = reviewFirst ? text('Due now','Şimdi tekrarla') :
     article?.position ? text('Continue reading','Kaldığın yerden devam et') :
+    article && queued?.id===article.id ? text('Reading queue','Okuma sırası') :
     article ? text('From your library','Kitaplığından') :
     focus ? text('Practice','Alıştırma') + ' · ' + skillLabels()[focusSkill] : text('Suggested reading','Önerilen okuma');
   const speed = Math.max(1, speedEstimate());

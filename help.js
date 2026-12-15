@@ -38,8 +38,18 @@
       ],
       [
         'Where is my place saved?', 'Kaldığım yer nereye kaydedilir?',
-        'Continue on Today returns to your latest unfinished Classic passage in this language. Continuing and opening both languages in a course are untimed practice. You can restart a fresh timed read. Discovery progress, collections, reading guides, reminders and the built-in passage bookmark stay in this browser. Backups still include saved idea cards, articles and article positions.',
-        'Bugün ekranındaki Devam et, bu dilde yarım bıraktığın son Klasik metne döner. Kaldığın yerden devam etmek ve kursta iki dili açmak süresiz alıştırmadır. Süreli okumayı baştan başlatabilirsin. Keşfet ilerlemen, koleksiyonlar, okuma kılavuzları, hatırlatıcılar ve hazır metindeki yer işaretin bu tarayıcıda kalır. Kayıtlı fikir kartları, makaleler ve makalelerdeki konumun yedeklere dahildir.'
+        'Continue on Today returns to your latest unfinished Classic passage in this language. Continuing and opening both languages in a course are untimed practice. You can restart a fresh timed read. Full backups and optional sync include your reading position, bookmarks, collections, plans and queue. Discovery progress and reading guides stay in this browser.',
+        'Bugün ekranındaki Devam et, bu dilde yarım bıraktığın son Klasik metne döner. Kaldığın yerden devam etmek ve kursta iki dili açmak süresiz alıştırmadır. Süreli okumayı baştan başlatabilirsin. Tam yedek ve isteğe bağlı eşitleme okuma konumunu, yer imlerini, koleksiyonları, planları ve okuma sırasını içerir. Keşfet ilerlemen ve okuma kılavuzların bu tarayıcıda kalır.'
+      ],
+      [
+        'How do I organise my reading?', 'Okumalarımı nasıl düzenlerim?',
+        'Open Library → Reading queue. Add saved articles individually or by collection. Set a goal, choose the order and save. Today suggests the next unfinished article after your current read. Each language has its own list. Clearing a list keeps your articles.',
+        'Kitaplık → Okuma sırası bölümünü aç. Kayıtlı makaleleri tek tek veya koleksiyon olarak ekle. Hedefi ve sırayı seçip kaydet. Bugün, şu anki okumanın ardından sıradaki bitmemiş makaleyi önerir. Her dilin ayrı bir listesi vardır. Listeyi temizlersen makalelerin korunur.'
+      ],
+      [
+        'How do I connect ideas?', 'Fikirleri nasıl bağlarım?',
+        'Open Galaxy and select a concept. Compare it with a suggestion or choose another card. Suggestions come from shared words on this device. You decide whether one idea supports, contrasts with, explains, applies to or relates to another. Explore paths to see the connections you saved.',
+        'Galaksiyi aç ve bir kavram seç. Önerilen veya seçtiğin bir kartla karşılaştır. Öneriler bu cihazdaki ortak sözcüklere dayanır. İki fikir arasındaki destek, çelişki, açıklama, uygulama veya ilişkiyi sen belirlersin. Kaydettiğin bağlantıları görmek için yolları incele.'
       ],
       [
         'How do I continue a course?', 'Kursa nasıl devam ederim?',
@@ -73,8 +83,8 @@
       ],
       [
         'How do I move my work to another device?', 'Çalışmalarımı başka bir cihaza nasıl taşırım?',
-        'Save drafts to the library first. In Settings → Export or restore learning data, choose Export learning backup. Transfer the private JSON file. On the other device, choose Preview backup restore, check the changes and select Restore now. The file merges with existing data. The newer version of each matching article or card wins. Old backups can bring back deleted items.',
-        'Önce taslaklarını kitaplığa kaydet. Ayarlar → Öğrenme verilerini dışa aktar veya geri yükle bölümünde Öğrenme yedeğini dışa aktar’ı seç. JSON dosyasını gizli tutarak diğer cihaza aktar. Orada Yedeği geri yükle’yi seç, değişiklikleri kontrol et ve Şimdi geri yükle’ye dokun. Veriler birleştirilir. Eşleşen kart ve makalelerin en yeni sürümü kullanılır. Eski yedekler silinen kayıtları geri getirebilir.'
+        'Save drafts to the library first. In Settings → Export or restore learning data, choose Export learning backup. Transfer the private JSON file. On the other device, choose Preview backup restore, check the changes and select Restore now. The file merges with existing data. When the text matches, reading position and notes can merge separately. For matching items the latest edit wins, and this device keeps ties. Old backups can bring back deleted items.',
+        'Önce taslaklarını kitaplığa kaydet. Ayarlar → Öğrenme verilerini dışa aktar veya geri yükle bölümünde Öğrenme yedeğini dışa aktar’ı seç. JSON dosyasını gizli tutarak diğer cihaza aktar. Orada Yedeği geri yükle’yi seç, değişiklikleri kontrol et ve Şimdi geri yükle’ye dokun. Veriler birleştirilir. Metin aynıysa okuma konumu ve notlar ayrı ayrı birleştirilebilir. Eşleşen kayıtlarda son değişiklik, zamanlar eşitse bu cihazdaki sürüm korunur. Eski yedekler silinen kayıtları geri getirebilir.'
       ],
       [
         'Why is a reading missing from Progress?', 'Okumam neden İlerleme’de görünmüyor?',
@@ -90,8 +100,8 @@
     privacy: [
       [
         'In this browser', 'Bu tarayıcıda',
-        'You can read without an account. This browser stores your library, drafts, highlights, notes, cards, history and preferences. Anyone using the same browser profile may see them. Drafts and reading plans stay here and are excluded from backups and sync.',
-        'Hesap açmadan okuyabilirsin. Kitaplığın, taslakların, işaretlemelerin, notların, kartların, geçmişin ve tercihlerin bu tarayıcıda saklanır. Aynı tarayıcı profilini kullananlar bunları görebilir. Taslakların ve okuma planların burada kalır, yedeklemeye ve eşitlemeye dahil edilmez.'
+        'You can read without an account. This browser stores your library, drafts, highlights, notes, cards, history and preferences. Anyone using the same browser profile may see them. Drafts stay here and are excluded from backups and sync. Search runs on this device. It skips drafts and items saved only in your account.',
+        'Hesap açmadan okuyabilirsin. Kitaplığın, taslakların, işaretlemelerin, notların, kartların, geçmişin ve tercihlerin bu tarayıcıda saklanır. Aynı tarayıcı profilini kullananlar bunları görebilir. Taslaklar burada kalır, yedeklemeye ve eşitlemeye dahil edilmez. Arama bu cihazda çalışır. Taslakları ve yalnızca hesabında saklanan içerikleri atlar.'
       ],
       [
         'Public links and Android shares', 'Herkese açık bağlantılar ve Android paylaşımları',
@@ -112,6 +122,16 @@
         'Optional account and sync', 'İsteğe bağlı hesap ve eşitleme',
         'Email sign-in uses the website and its local mail service. A browser cookie and a tab-specific value keep you signed in for up to 12 hours. The service stores a keyed identifier for your email. Temporary code and rate-limit records expire. Hosting and mail logs may contain addresses. Preview sync reads your cloud copy. Merge uploads the changes you confirm in both languages. The account shelf is separate. Cloud copies are encrypted by the server, which can also decrypt them. Use a separate browser profile on shared devices.',
         'E-posta ile giriş için site ve yerel posta hizmeti kullanılır. Tarayıcı çerezi ve sekmeye özgü bir değer oturumunu en fazla 12 saat açık tutar. E-posta adresin için anahtarlı bir tanımlayıcı saklanır. Kodların ve istek sınırı kayıtlarının süresi dolar. Sunucu ve posta günlükleri adres içerebilir. Önizleme bulut kopyanı okur. Birleştirme, iki dilde onayladığın değişiklikleri yükler. Hesap rafı ayrıdır. Sunucu bulut kopyalarını şifreler ve şifreyi çözebilir. Ortak cihazda ayrı tarayıcı profili kullan.'
+      ],
+      [
+        'When does automatic sync run?', 'Otomatik eşitleme ne zaman çalışır?',
+        'Opt in separately in each signed-in tab under Library → Account & sync. Review the first merge carefully. While this tab is visible and online, later changes sync automatically in both languages. Sync waits during reading and editing. It pauses if incompatible edits or missing records need review. Check the status before closing the tab.',
+        'Kitaplık → Hesap ve eşitleme bölümünden giriş yaptığın her sekmede ayrı ayrı etkinleştir. İlk birleştirmeyi dikkatle incele. Sekme görünür ve çevrimiçiyken sonraki değişiklikler iki dilde otomatik olarak eşitlenir. Okurken ve düzenlerken eşitleme bekler. İncelemen gereken çakışmalar veya eksik kayıtlar varsa duraklar. Sekmeyi kapatmadan önce durumu kontrol et.'
+      ],
+      [
+        'Your account data', 'Hesap verilerin',
+        'In Account & sync, download your account archive to keep the Read Later shelf and last sync copy. Export a separate learning backup for unsynced data. To delete the account, review what will be removed and confirm with a fresh email code. This erases the account, shelf and sync copy and ends all sessions. Device data and downloads remain.',
+        'Hesap ve eşitleme bölümünden hesap arşivini indirerek Sonra Oku rafını ve son eşitleme kopyanı sakla. Eşitlenmemiş veriler için ayrıca öğrenme yedeği al. Hesabı silmek için silinecekleri inceleyip yeni bir e-posta koduyla onayla. Hesap, raf ve eşitleme kopyası silinir, tüm oturumlar sona erer. Cihazdaki veriler ve indirdiğin dosyalar kalır.'
       ],
       [
         'Removing copies', 'Kopyaları kaldırma',

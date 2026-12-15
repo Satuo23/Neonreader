@@ -41,7 +41,6 @@
 #gx-map { aspect-ratio: 1.26; min-height: 278px }
 #gx-map svg { position: absolute; inset: 0; width: 100%; height: 100% }
 #gx-map path { fill: none; stroke: var(--muted); stroke-width: 1px; vector-effect: non-scaling-stroke }
-#gx-map path.gx-direct { stroke: var(--cyan); stroke-width: 1.6px }
 #gx-map button {
   position: absolute;
   display: grid;
@@ -131,4 +130,107 @@
   #gx-map { max-height: 375px; width: 100%; min-height: 355px }
   #gx-map button span { font-size: .72rem; padding-inline: .18rem }
   .gx-filters { margin-top: .6rem }
+}
+
+/* A dash pattern and text accompany color for every kind of connection. */
+.gx-explains { --edge-color:var(--violet); --edge-style:6 3 }
+.gx-contrasts { --edge-color:var(--gold); --edge-style:3 4 }
+.gx-supports { --edge-color:var(--cyan); --edge-style:10 2 }
+.gx-applies { --edge-color:var(--pink); --edge-style:1 4 }
+.gx-related { --edge-color:var(--muted) }
+#gx-map svg path, #uv-plane svg path {
+  stroke:var(--edge-color);
+  stroke-dasharray:var(--edge-style,none);
+  stroke-linecap:round;
+}
+#gx-map svg path:not(.gx-direct) { opacity:.56 }
+#gx-map svg path.gx-direct { stroke-width:2.3 }
+.gx-tools, #gx-legend, .gx-relation-row {
+  display:flex;
+  gap:.55rem;
+  flex-wrap:wrap;
+}
+.gx-tools { margin-block:1rem .8rem }
+.gx-tools button { flex:1 1 auto; min-height:44px }
+#gx-path span { color:var(--gold); font-size:1.3em; line-height:0 }
+#gx-legend:not(:empty) { margin:.15rem 0 .9rem }
+.gx-kind {
+  display:inline-flex;
+  align-items:center;
+  gap:.44rem;
+  color:var(--edge-color);
+  font:700 .8rem/1.45 var(--ui);
+  letter-spacing:0;
+}
+.gx-kind::before { content:''; width:1.25rem; border-top:2px solid currentColor }
+.gx-kind:is(.gx-explains,.gx-contrasts,.gx-supports)::before { border-top-style:dashed }
+.gx-kind.gx-applies::before { border-top-style:dotted }
+#gx-layout > *, #gx-layout select, .gx-filters select, #gx-compare select, .gx-route select {
+  min-width:0;
+  width:100%;
+}
+#gx-detail, .gx-match, #gx-compare, .gx-route { overflow-wrap:anywhere }
+#gx-related > div {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:.22rem .6rem;
+  border-left:2px solid var(--line);
+  padding-left:.75rem;
+}
+#gx-related > div > :is(.gx-kind,.link) { grid-column:span 2 }
+#gx-related .link { text-align:start; line-height:1.35 }
+#gx-related button:not(.link), #gx-connect button, .gx-match button {
+  font-size:.85rem;
+  padding:.5rem .65rem;
+  min-height:44px;
+}
+#gx-connect label.field { flex-basis:100%; min-width:0 }
+#gx-connect button { flex:1 }
+.gx-match small, #gx-pair small, #gx-trail small { display:flex; font-size:.8rem; letter-spacing:0 }
+.gx-match small:first-child, #gx-trail small:not(.gx-kind) { color:var(--muted) }
+.gx-common { color:var(--cyan) }
+.gx-match .actions { margin-top:.7rem }
+.gx-match button { flex:1 1 auto }
+#gx-compare fieldset, #gx-compare article, #gx-compare label, .gx-route label { min-width:0 }
+#gx-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem }
+#gx-pair article {
+  padding:1rem;
+  border:1px solid var(--line);
+  border-top:3px solid var(--cyan);
+  border-radius:14px;
+  background:var(--surface);
+}
+#gx-pair article:nth-child(2) { border-top-color:var(--violet) }
+#gx-pair article:first-child small { color:var(--cyan) }
+#gx-pair article:nth-child(2) small { color:var(--violet) }
+#gx-pair h3, .gx-route h3 { font-size:1rem; margin:.5rem 0 }
+#gx-pair p { white-space:pre-wrap; margin:.45rem 0 0 }
+#gx-pair summary { color:var(--cyan); cursor:pointer; padding-block:.7rem }
+#gx-pair blockquote { margin:.2rem 0; color:var(--muted) }
+.gx-relation-row { align-items:end; margin-block:1.1rem .6rem }
+.gx-relation-row label.field { flex:1 1 160px }
+.gx-route label.field { margin-block:.9rem }
+#gx-trail { list-style:none; margin:1.1rem 0; padding:0 }
+#gx-trail li {
+  margin-left:.55rem;
+  padding-left:1.35rem;
+  box-shadow:inset 1px 0 var(--line);
+  position:relative;
+}
+#gx-trail li::before {
+  content:'';
+  position:absolute;
+  top:1rem;
+  left:-.28rem;
+  width:.62rem;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:var(--cyan);
+  box-shadow:0 0 .6rem var(--cyan);
+}
+#gx-trail .link { padding:0; text-align:start }
+#gx-trail small:last-child { padding-bottom:.9rem }
+@media(max-width:540px) {
+  #gx-pair { grid-template-columns:minmax(0,1fr) }
+  .gx-relation-row button { flex:1 1 auto }
 }

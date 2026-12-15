@@ -6,11 +6,11 @@ const LearningBackup = (() => {
   const maxBytes = 32 * 1024 * 1024;
   const keys = {
     cards: 'neon-reader-cards-v1', readings: 'neon-reader-history-v1',
-    reviews: 'neon-reader-reviews-v1', library: 'neon-reader-library',
+    reviews: 'neon-reader-reviews-v1', library: 'neon-reader-library', organizer: 'neon-reader-organizer-v1',
     language: 'neon-reader-language', theme: 'neon-reader-theme',
     typography: 'neon-reader-typography-v1', reminders: 'nr-notify'
   };
-  const collections = ['cards', 'readings', 'reviews', 'library'];
+  const collections = ['cards', 'readings', 'reviews', 'library', 'organizer'];
   const preferences = ['language', 'theme', 'typography', 'reminders'];
   const parts = [...collections, ...preferences];
   const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -50,6 +50,11 @@ const LearningBackup = (() => {
         rating, articleId:uuid, kind:oneOf('concept'), depth:int(1,5), studyType:oneOf('insight'),
         links:ids => Array.isArray(ids) && ids.length <= 12 && ids.every(uuid)
           && new Set(ids).size === ids.length && !ids.includes(v.id)}));
+    if (Object.hasOwn(v,'relations')) {
+      if (!isObject(v.relations) || !item.links || Object.keys(v.relations).some(k=>
+        !item.links.includes(k) || !oneOf('related','supports','contrasts','applies','explains')(v.relations[k]))) fail();
+      item.relations=Object.fromEntries(Object.entries(v.relations).sort(([a],[b])=>a.localeCompare(b)));
+    }
     if (item.kind === 'concept') {
       if (!item.depth || !item.language) fail();
     } else if (item.depth || item.links || item.studyType) fail();
@@ -76,11 +81,18 @@ const LearningBackup = (() => {
   };
   const passage = v => {
     const item = record(v, checked({id, title:str(120,true), body:str(80000), language:lang}), {
-      ...checked({url:articleURL, updated:time, favorite:bool, position:int(0,80000), finished:bool}),
+      ...checked({url:articleURL, updated:time, favorite:bool, position:int(0,80000), finished:bool,positionAt:time,detailsAt:time}),
+      bookmarks:list(b=>record(b,checked({id:uuid,position:int(0,79999),label:str(90,true),updated:time}))),
       highlights:list(h => record(h, checked({id:uuid, start:int(0,79999), end:int(1,80000)}), checked({note:str(500)})))
     });
     if (!item.body.trim() && !item.url) fail();
     if (item.position > item.body.length) fail();
+    if ((item.positionAt??0)>(item.updated??0) || (item.detailsAt??0)>(item.updated??0)) fail();
+    if (item.bookmarks) {
+      const list=item.bookmarks;
+      if (list.length>100 || list.some(b=>b.position>=item.body.length) ||
+          ['id','position'].some(key=>new Set(list.map(b=>b[key])).size!==list.length)) fail();
+    }
     const seen = new Set();
     for (const h of item.highlights || []) {
       if (h.start >= h.end || h.end > item.body.length || seen.has(h.id)) fail();
@@ -93,6 +105,11 @@ const LearningBackup = (() => {
     return v.map(check);
   };
   const validators = {
+    organizer:value=>{
+      const rows = list(organizerItem)(value);
+      if (new Set(rows.map(item=>item.id)).size!==rows.length) fail();
+      return rows;
+    },
     cards:list(card), readings:list(reading), reviews:list(review), library:list(passage),
     ...checked({language:lang, theme:oneOf('purple','arctic','matrix','black','paper'), reminders:bool}),
     typography:v => record(v, checked({size:int(0,2), spacing:int(0,2)}))
@@ -104,12 +121,14 @@ const LearningBackup = (() => {
     const raw = JSON.parse(source);
     if (raw?.format === keys.cards) return {kind:'deck', data:record(raw, {cards:validators.cards})};
     if (raw?.format !== format || raw.version !== 1 || !time(raw.exportedAt)) fail();
+    if (!Object.hasOwn(raw,'organizer')) raw.organizer=[];
     return {kind:'full', data:{
       ...record(raw, Object.fromEntries(collections.map(name => [name, validators[name]]))),
       preferences:record(raw.preferences, prefFields)
     }};
   }
   function snapshot(storage, names = parts) {
+    if (names.includes('organizer')) names=[...names,...Object.keys(mirrors)];
     return Object.fromEntries(names.map(name => [name, storage.getItem(keys[name])]));
   }
   function decode(raw, name) {
@@ -119,14 +138,136 @@ const LearningBackup = (() => {
   const encode = (name, value) => name === 'language' ? value : JSON.stringify(value);
   function exportData(storage, kind = 'full') {
     const raw = snapshot(storage, kind === 'deck' ? ['cards'] : parts);
-    const data = Object.fromEntries(Object.entries(raw).map(([name, value]) => [name, decode(value, name)]));
+    const data = Object.fromEntries(Object.keys(raw).filter(name=>!Object.hasOwn(mirrors,name))
+      .map(name=>[name,name==='organizer' ? readOrganizer(raw) : decode(raw[name],name)]));
     if (kind === 'deck') return JSON.stringify({format:keys.cards, cards:data.cards});
     const prefs = Object.fromEntries(preferences.map(name => [name, data[name]]));
     return JSON.stringify({format, version:1, exportedAt:Date.now(),
       ...Object.fromEntries(collections.map(name => [name, data[name]])), preferences:prefs});
   }
 
-  function merge(name, local, incoming) {
+  // The organizer uses a record for each independent assignment, rather than
+  // one timestamp for a whole language. Null values are intentional removals.
+  const prefixes = {plan:'neon-reader-plan-v1-',folder:'nr-collections-',bookmark:'nr-bookmark-',queue:'nr-queue-'};
+  const mirrors = {};
+  for (const language of ['en','tr']) {
+    for (const [kind,prefix] of Object.entries(prefixes)) {
+      const name = kind+'-'+language;
+      keys[name] = prefix + language;
+      mirrors[name] = {kind,language};
+    }
+  }
+  function organizerItem(row) {
+    if (!isObject(row) || !lang(row.language) || !time(row.updated) || typeof row.id!=='string') fail();
+    const {id,language,updated,value} = row;
+    const [kind] = id.split('-');
+    if (!Object.hasOwn(prefixes,kind)) fail();
+    const base = kind+'-'+language;
+    if (kind === 'folder' ? !id.startsWith(base+'-') || !uuid(id.slice(base.length+1)) : id !== base) fail();
+    let safe = value;
+    if (value !== null) {
+      if (kind === 'plan') safe = record(value,checked({goal:int(1,3),level:int(1,5),
+        topics:topics=>Array.isArray(topics) && topics.length<=3 && topics.every(str(120,true))}));
+      if (kind === 'bookmark') safe = record(value,checked({title:str(512,true),position:int(1,80000)}));
+      if (kind === 'queue') safe = record(value,checked({name:str(48,true),goal:int(1,20),
+        items:items=>Array.isArray(items) && items.length<=500 && items.every(uuid) && new Set(items).size===items.length}));
+      if (kind === 'folder' && !str(48,true)(value)) fail();
+    }
+    return {id,language,updated,value:safe};
+  }
+
+  function readOrganizer(raw) {
+    const entries = decode(raw.organizer,'organizer');
+    const known = new Set(entries.map(e=>e.id));
+    // Legacy data may predate sync. Import without changing storage or
+    // assigning a fresh timestamp which could displace a newer remote plan.
+    for (const [name,{kind,language}] of Object.entries(mirrors)) {
+      if (!raw[name]) continue;
+      const source = JSON.parse(raw[name]);
+      if (source === null || source === 'later' || (kind === 'bookmark' && !source.title)) continue;
+      const candidates = kind === 'folder' ? Object.entries(source).map(([key,val])=>[name+'-'+key,val]) : [[name,source]];
+      for (const [id,value] of candidates) {
+        if (!known.has(id)) entries.push(organizerItem({id,language,value,updated:0}));
+      }
+    }
+    return entries;
+  }
+
+  function stageOrganizer(expected, writes, entries) {
+    writes.organizer = JSON.stringify(entries);
+    const folders = {en:{},tr:{}};
+    for (const {id,value,language} of entries) {
+      if (id.startsWith('folder-')) {
+        if (value !== null) folders[language][id.slice(10)] = value;
+      } else {
+        if (id.startsWith('plan-') && value === null && expected[id] === '"later"') continue;
+        const next = value === null ? null : JSON.stringify(value);
+        if (next !== expected[id]) writes[id] = next;
+      }
+    }
+    for (const [language, map] of Object.entries(folders)) {
+      const name = 'folder-'+language;
+      if (expected[name] !== null || Object.keys(map).length) {
+        const next = JSON.stringify(map);
+        if (next !== expected[name]) writes[name] = next;
+      }
+    }
+  }
+
+  function saveOrganizer(storage, key, value) {
+    try {
+      const name = Object.keys(mirrors).find(k=>keys[k]===key);
+      if (!name) fail();
+      const {kind,language} = mirrors[name];
+      const expected = snapshot(storage, ['organizer']);
+      const writes = {};
+      const map = new Map(readOrganizer(expected).map(item=>[item.id,item]));
+      const change = (id,v) => {
+        const before = map.get(id);
+        if (JSON.stringify(before?.value) === JSON.stringify(v)) return;
+        const updated = Math.max(Date.now(), (before?.updated||0)+1);
+        map.set(id,organizerItem({id,language,updated,value:v}));
+      };
+      if (kind === 'folder') {
+        if (!isObject(value)) fail();
+        for (const id of map.keys()) {
+          if (id.startsWith(name+'-') && !Object.hasOwn(value,id.slice(name.length+1))) change(id,null);
+        }
+        for (const [id,folder] of Object.entries(value)) change(name+'-'+id,folder);
+      } else change(name,value);
+      stageOrganizer(expected,writes,[...map.values()]);
+      return restore(storage,{expected,writes});
+    } catch { return false; }
+  }
+  function mergeArticle(a,b,preferIncoming) {
+    // Read position and annotations can change independently on two devices.
+    // Never carry offsets across a changed body.
+    const same = a.body === b.body;
+    const details = x => (same ? x.detailsAt : null) ?? x.updated ?? 0;
+    const progress = x => x.positionAt ?? x.updated ?? 0;
+    const newer = clock => clock(b)>clock(a) || (preferIncoming && clock(a)===clock(b)) ? b : a;
+    const meta = x => {
+      const {position,finished,positionAt,updated,detailsAt,...data}=x;
+      return JSON.stringify(data);
+    };
+    const conflict = (details(a) === details(b) && meta(a)!==meta(b)) ||
+      (same && progress(a) === progress(b) && ((a.position||0)!==(b.position||0) || !!a.finished!==!!b.finished));
+    const result = {...newer(details)};
+    if(same) {
+      const reading = newer(progress);
+      for(const k of ['position','finished','positionAt']) {
+        if(Object.hasOwn(reading,k)) result[k]=reading[k];
+        else delete result[k];
+      }
+      const latest = Math.max(a.updated??-1,b.updated??-1);
+      if(latest>=0) result.updated=latest;
+      if(details(result)!==details(newer(details))) result.detailsAt=details(newer(details));
+      if(progress(result)!==progress(reading)) result.positionAt=progress(reading);
+    }
+    return {result:passage(result),conflict};
+  }
+
+  function merge(name, local, incoming, preferIncoming) {
     const result = [...local];
     const counts = {added:0, updated:0, skipped:0};
     const event = name === 'readings' || name === 'reviews';
@@ -155,8 +296,14 @@ const LearningBackup = (() => {
         }
       } else if (indexes.has(key)) {
         const index = indexes.get(key);
-        if ((name === 'cards' || name === 'library') && item.updated > (result[index].updated ?? -1)) {
-          result[index] = item;
+        const prior=result[index];
+        if (event) { counts.skipped++; continue; }
+        const {result:next,conflict} = name === 'library' ? mergeArticle(prior,item,preferIncoming) :
+          {result:item.updated > prior.updated || (preferIncoming && item.updated===prior.updated) ? item : prior,
+           conflict:item.updated===prior.updated && JSON.stringify(prior)!==JSON.stringify(item)};
+        if (conflict) counts.conflicts=(counts.conflicts||0)+1;
+        if (JSON.stringify(next)!==JSON.stringify(prior)) {
+          result[index]=next;
           counts.updated++;
         } else counts.skipped++;
         continue;
@@ -168,16 +315,19 @@ const LearningBackup = (() => {
     return {result, counts};
   }
 
-  function preview(storage, backup, includePreferences = true) {
+  function preview(storage, backup, includePreferences = true, preferIncoming = false) {
     const full = backup.kind === 'full';
     const names = full ? collections : ['cards'];
     const expected = snapshot(storage, full && includePreferences ? parts : names);
     const writes = {};
     const summary = {};
     for (const name of names) {
-      const {result, counts} = merge(name, decode(expected[name], name), backup.data[name]);
+      const {result, counts} = merge(name, name==='organizer' ? readOrganizer(expected) : decode(expected[name], name), backup.data[name], preferIncoming);
       summary[name] = counts;
-      if (counts.added || counts.updated) writes[name] = JSON.stringify(result);
+      if (counts.added || counts.updated) {
+        if (name==='organizer') stageOrganizer(expected,writes,result);
+        else writes[name] = JSON.stringify(result);
+      }
     }
     const changes = {};
     if (full && includePreferences) {
@@ -200,7 +350,8 @@ const LearningBackup = (() => {
     const written = [];
     try {
       for (const [name, value] of Object.entries(plan.writes)) {
-        storage.setItem(keys[name], value);
+        if (value===null) storage.removeItem(keys[name]);
+        else storage.setItem(keys[name], value);
         written.push(name);
       }
     } catch (error) {
@@ -216,7 +367,7 @@ const LearningBackup = (() => {
     }
     return true;
   }
-  return {keys, maxBytes, parse, exportData, preview, restore};
+  return {keys, maxBytes, parse, exportData, preview, restore, saveOrganizer};
 })();
 
 if (typeof module !== 'undefined') module.exports = LearningBackup;

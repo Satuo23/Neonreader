@@ -81,7 +81,13 @@ const ConceptCards = (() => {
     };
     if (scope) card.articleId = scope;
     if (studyType === 'insight') card.studyType = 'insight';
-    if (linkedId) card.links = [linkedId];
+    if (linkedId) {
+      card.links = [linkedId];
+      if (input.relation && input.relation !== 'related') {
+        if (!['supports','contrasts','applies','explains'].includes(input.relation)) return {error:'invalid'};
+        card.relations = {[linkedId]:input.relation};
+      }
+    }
     if (source) card.source = source;
     if (context) card.context = excerpt(context,1600);
     if (sourceURL) {
@@ -125,6 +131,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
     <label class="field" ${candidates.length ? '' : 'hidden'}>${text('Connect to another idea (optional)','Başka bir fikirle ilişkilendir (isteğe bağlı)')}
       <select id="concept-link"><option value="">${text('No connection','Bağlantı yok')}</option></select>
     </label>
+    ${field('concept-relation',text('This new idea → selected idea','Yeni fikir → seçili fikir'),galaxyTypes(),'related')}
     <p id="concept-feedback" role="alert"></p>
     <div class="actions">
       <button class="primary" id="concept-submit">${text('Save idea','Fikri kaydet')}</button>
@@ -144,6 +151,9 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
   if (Number.isInteger(depth) && depth >= 1 && depth <= 5) level.value = String(depth);
   for (const card of candidates) link.add(new Option(card.term,card.id));
   if (candidates.some(card => card.id === linkedId)) link.value = linkedId;
+  const relation = $('concept-relation');
+  link.onchange = () => { relation.parentElement.hidden = !link.value; };
+  link.onchange();
 
   // Changing depth revises a suggested question, never the reader's own wording.
   const examples = text(
@@ -177,7 +187,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
     if (submit.disabled) return;
     submit.disabled = true;
     feedback.textContent = '';
-    const input = {source, sourceURL, articleId, context, studyType, language:lang, linkedId:link.value,
+    const input = {source, sourceURL, articleId, context, studyType, language:lang, linkedId:link.value, relation:relation.value,
       term:question.value, answer:answer.value, depth:Number(level.value)};
     function commit() {
       if (!modal.open || !form.isConnected) return;

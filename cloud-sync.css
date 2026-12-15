@@ -30,3 +30,23 @@
 .cloud-sync td, .cloud-sync th { padding:.5rem .3rem; border-bottom:1px solid var(--line); text-align:end }
 .cloud-sync th:first-child { text-align:start }
 .cloud-sync td { color:var(--cyan); font:600 .9rem var(--mono) }
+.cloud-auto {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.4rem .7rem;
+  padding:.8rem .9rem; margin:.75rem 0 1rem; border:1px solid var(--line); border-radius:12px;
+  background:color-mix(in srgb,var(--cyan) 4%,var(--surface))
+}
+.cloud-auto strong { grid-column:1; line-height:1.25 }
+.cloud-auto [role=status] { font-size:.85rem; color:var(--muted); grid-column:1 }
+.cloud-auto:is([data-state=on],[data-state=working]) [role=status] { color:var(--cyan) }
+.cloud-auto:is([data-state=error],[data-state=conflict],[data-state=large]) [role=status] { color:var(--pink) }
+.cloud-auto .hint { grid-column:1/-1 }
+.cloud-auto .actions { grid-row:1/3; grid-column:2; margin:0; justify-content:end }
+.cloud-auto button { min-height:44px; font-size:.88rem; padding:.55rem .7rem }
+.cloud-auto button[hidden] { display:none }
+@media(max-width:640px) {
+  .cloud-auto { grid-template-columns:minmax(0,1fr) }
+  .cloud-auto .actions { grid-column:1; grid-row:auto; justify-content:start }
+  .cloud-sync { padding:.65rem }
+  .cloud-sync table { table-layout:fixed; overflow-wrap:anywhere; font-size:.83rem }
+  .cloud-sync th:first-child { width:44% }
+}

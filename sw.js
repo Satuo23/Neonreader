@@ -1,7 +1,8 @@
-const cacheName = 'neon-reader-v5.3-ventra-1';
+const cacheName = 'neon-reader-v6.5-ventra-1';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [
+  'organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
   'studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',
   'courses/psychology.js','courses/economics.js','courses/neuroscience.js','courses/philosophy.js','courses/systems.js','courses/catalog.js',
   'immersion.js','immersion.css','insights.js','courses.js','learning.css',

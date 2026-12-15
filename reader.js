@@ -37,10 +37,10 @@ function readerSelect(setting, label, options) {
   </select></label>`;
 }
 
-function read(passage,index,sourceURL,articleId) {
+function read(passage,index,sourceURL,articleId,jumpTo) {
   const [domain,title,original] = passage;
   const article = articleId && savedTexts().find(a=>a.id === articleId && a.body === original);
-  const offset = Annotations.resume(article);
+  const offset = Annotations.resume(article,jumpTo);
   const body = original.slice(offset);
   const labels = readerCopy[language];
   const words = count(body);
@@ -75,6 +75,7 @@ function read(passage,index,sourceURL,articleId) {
           <button id="idea-from-text">${text('Idea card','Fikir kartı')}</button>` : ''}
         <button id="bookmark">${text('Bookmark','İşaretle')}</button>
         <button id="save-exit">${cancel}</button>
+        <button id="reader-places" aria-haspopup="dialog" hidden></button>
         <small id="reader-status" role="status">${paced ? text('Switch to Classic to highlight.','Vurgulamak için Klasik modunu seç.') :
           text('Select text or tap a section.','Metin seç veya bir bölüme dokun.')}</small>
       </div>` : ''}
@@ -98,8 +99,11 @@ function read(passage,index,sourceURL,articleId) {
     }
     area.append(fragment);
   }
-  const offsets = [0];
-  for (const chunk of chunks) offsets.push(offsets.at(-1)+Math.max(1,count(chunk))*60000/pace);
+  const offsets = [0], positions = [0];
+  for (const chunk of chunks) {
+    offsets.push(offsets.at(-1)+Math.max(1,count(chunk))*60000/pace);
+    positions.push(positions.at(-1)+chunk.length);
+  }
   let timer;
   let active = -1;
   let complete = false;
@@ -138,9 +142,14 @@ function read(passage,index,sourceURL,articleId) {
     $('position').value = (active+1)/chunks.length;
     timer = setTimeout(advance, Math.max(0,offsets[active+1]-time()));
   }
-  const tracking = article && trackArticle(area,article,offset,paced ?
-    () => chunks.slice(0,Math.max(0,active)).join('').length : null);
+  const tracking = article && trackArticle(area,article,offset,
+    paced ? () => positions[Math.max(0,active)] : null,openDialog,at=>{
+      // A jump starts a fresh interval. Count and time only the new text.
+      finish(false,true);
+      read(passage,index,sourceURL,articleId,at);
+    });
   function openDialog(open) {
+    clearTimeout(timer);
     elapsed = time();
     tools?.pause(true,true);
     paused = true;
@@ -150,6 +159,7 @@ function read(passage,index,sourceURL,articleId) {
       start = performance.now();
       paused = false;
       if (document.hidden) toggleSettings();
+      else if (paced && !complete) advance();
       else tools?.pause(false,true);
     },{once:true});
   }

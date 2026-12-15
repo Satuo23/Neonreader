@@ -1,0 +1,21 @@
+#account-area .account-data {
+  margin:1.25rem 0 .5rem;
+  padding:.7rem 1rem;
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:12px;
+}
+.account-data > summary { font-weight:650; color:var(--cyan); min-height:44px; line-height:1.4; padding:.6rem 0 }
+#account-area .account-data .hint { max-width:70ch; margin:.5rem 0 .7rem }
+.account-data .actions { margin:.8rem 0; gap:.5rem }
+.account-data button { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere }
+.account-data [role=status] { font-size:.92rem; line-height:1.5; color:var(--cyan); margin:.9rem 0 }
+.account-data .account-removal { border-block-start:1px solid var(--line); margin-block-start:1rem; padding-top:.65rem }
+.account-data [data-delete=review] { color:var(--pink); text-align:start; padding-inline:0 }
+.account-data .account-summary { color:var(--muted); font-size:.95rem }
+#account-area .account-removal form { grid-template-columns:minmax(0,1fr); max-width:28rem }
+#account-area .account-removal [hidden] { display:none }
+.account-data .consent { display:flex; align-items:flex-start; gap:.75rem; line-height:1.5; font-size:.95rem }
+.account-data .consent input { flex:none; width:1.25rem; height:1.25rem; margin:.15rem 0 0; accent-color:var(--pink) }
+#account-area .account-data .account-erase { margin:0; color:var(--pink); border-color:color-mix(in srgb,var(--pink) 50%,var(--line)) }
+.account-data .account-erase:not(:disabled) { background:color-mix(in srgb,var(--pink) 12%,var(--surface)) }

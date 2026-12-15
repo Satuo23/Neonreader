@@ -175,6 +175,158 @@ function accountForm(root,account,status) {
     <p><a href="./cards/index.html#transfer">${text('New site · Preview restore','Yeni site · Geri yüklemeyi önizle')}</a></p>`;
   root.append(moving);
 }
+function bindAccountData(root,account,current) {
+  const panel = document.createElement('details');
+  panel.className = 'account-data';
+  panel.innerHTML = `<summary>${text('Your account data','Hesap verilerin')}</summary>
+    <p class="hint">${text('Download everything stored in your account, including both languages, the Read Later shelf and your last sync. Keep this unencrypted JSON file private.',
+      'Her iki dildeki Sonra Oku rafın ve son eşitlemen dahil tüm hesap verilerini indir. Şifrelenmemiş bu JSON dosyasını gizli tut.')}</p>
+    <div class="actions">
+      <button type="button" data-export="all">${text('Download account','Hesap verilerini indir')}</button>
+      <button type="button" data-export="backup">${text('Download sync backup','Eşitleme yedeğini indir')}</button>
+    </div>
+    <p class="hint">${text('The sync backup is a separate, restorable copy of your last sync. Unsynced changes stay on this device.',
+      'Eşitleme yedeği, son eşitlemenin ayrıca geri yüklenebilen kopyasıdır. Eşitlenmemiş değişiklikler bu cihazda kalır.')}
+      <a href="./cards/index.html#transfer">${text('Export or restore device data','Cihaz verilerini dışa aktar veya geri yükle')}</a>
+    </p>
+    <p class="account-export-status" role="status"></p>
+    <div class="account-removal">
+      <button type="button" class="link" data-delete="review">${text('Review account deletion','Hesabı silme adımlarını gör')}</button>
+      <div class="account-scope" hidden>
+        <strong>${text('Delete this account?','Bu hesap silinsin mi?')}</strong>
+        <p class="account-summary"></p>
+        <p class="hint">${text('This permanently removes your account, its Read Later shelf and its sync copy. All sessions end. Local data, drafts and downloaded files stay on each device.',
+          'Hesabın, Sonra Oku rafın ve eşitleme kopyan kalıcı olarak silinir. Tüm oturumlar kapanır. Yerel veriler, taslaklar ve indirilen dosyalar cihazlarda kalır.')}</p>
+        <p class="hint">${text('Requesting a deletion code turns off automatic sync here. If you cancel, you can enable it again through Preview sync.',
+          'Silme kodu istediğinde burada otomatik eşitleme kapanır. Vazgeçersen eşitleme önizlemesinden yeniden açabilirsin.')}</p>
+        <form hidden>
+          <label class="field">${text('Deletion code','Silme kodu')}
+            <input required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" dir="ltr">
+          </label>
+          <label class="consent">
+            <input type="checkbox" required>
+            <span>${text('I understand that account deletion cannot be undone.','Hesabımı silersem geri alamayacağımı anlıyorum.')}</span>
+          </label>
+          <button type="submit" disabled class="account-erase">${text('Delete permanently','Kalıcı olarak sil')}</button>
+        </form>
+        <div class="actions">
+          <button type="button" data-delete="cancel">${text('Cancel','Vazgeç')}</button>
+          <button type="button" data-delete="send">${text('Email a deletion code','Silme kodu gönder')}</button>
+        </div>
+      </div>
+      <p class="account-delete-status" role="status"></p>
+    </div>`;
+  root.append(panel);
+  const get = selector=>panel.querySelector(selector);
+  const exports = panel.querySelectorAll('[data-export]');
+  const exporting = get('.account-export-status');
+  const review = get('[data-delete=review]');
+  const cancel = get('[data-delete=cancel]');
+  const send = get('[data-delete=send]');
+  const scope = get('.account-scope');
+  const summary = get('.account-summary');
+  const status = get('.account-delete-status');
+  const form = get('form');
+  const [code,consent] = form.querySelectorAll('input');
+  const erase = get('.account-erase');
+  let busy = false, info = null;
+  function refresh() {
+    for (const b of [...exports,review,send,cancel,consent,code]) b.disabled = busy;
+    erase.disabled = busy || !consent.checked || !/^[0-9]{8}$/.test(code.value);
+  }
+  function reset() {
+    info = null;
+    form.reset();
+    scope.hidden = form.hidden = true;
+    review.hidden = false;
+    send.textContent = text('Email a deletion code','Silme kodu gönder');
+    status.textContent = '';
+    refresh();
+  }
+  code.oninput = consent.onchange = refresh;
+  cancel.onclick = () => { reset(); review.focus(); };
+  panel.ontoggle = () => {
+    if (!panel.open && !busy) reset();
+  };
+  async function run(destination,progress,work) {
+    if (busy || !current()) return;
+    busy = true;
+    refresh();
+    destination.textContent = progress;
+    try { await work(); }
+    catch (err) {
+      if (!root.isConnected) return;
+      if (!account.email()) { accountExpired(); return; }
+      if (!current()) return;
+      if (err.status===409) {
+        reset();
+        destination.textContent = text('Your account data changed. Review the latest data and try again.',
+          'Hesap verilerin değişti. Son verileri kontrol edip yeniden dene.');
+      } else if (err.code==='empty') {
+        destination.textContent = text('There is no sync backup yet. Preview and complete your first sync to create one.',
+          'Henüz eşitleme yedeğin yok. Yedek oluşturmak için ilk eşitlemeni önizleyip tamamla.');
+      } else if (err.code==='code') {
+        requestAnimationFrame(()=>{ if (current() && panel.open) { code.focus(); code.select(); } });
+        destination.textContent = text('That deletion code is wrong or expired. Check the latest code or request another.',
+          'Silme kodu yanlış veya süresi dolmuş. Son kodu kontrol et ya da yenisini iste.');
+      } else {
+        destination.textContent = accountMessage(err);
+      }
+    } finally {
+      busy = false;
+      refresh();
+      if (!panel.open) reset();
+    }
+  }
+  for (const button of exports) {
+    button.onclick = () => run(exporting,text('Preparing your download…','Dosyan hazırlanıyor…'),async()=>{
+      const backup = button.dataset.export==='backup';
+      const blob = await account.exportData(backup,current);
+      if (!current()) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'neon-reader-' + (backup?'sync':'account') + '-' + new Date().toISOString().slice(0,10) + '.json';
+      panel.append(link);
+      try { link.click(); }
+      finally { link.remove(); setTimeout(()=>URL.revokeObjectURL(link.href),60000); }
+      exporting.textContent = text('Download requested. Check your downloads.','İndirme başlatıldı. İndirilenleri kontrol et.');
+    });
+  }
+  review.onclick = () => run(status,text('Checking your account…','Hesabın kontrol ediliyor…'),async()=>{
+    info = await account.accountInfo();
+    if (!current()) return;
+    summary.textContent = account.email() + ' · ' +
+      text('Read Later items','Sonra Oku öğeleri') + ' ' + info.count + ' · ' +
+      (info.revision ? text('One sync copy','Bir eşitleme kopyası') : text('No sync copy','Eşitleme kopyası yok'));
+    status.textContent = '';
+    scope.hidden = false;
+    review.hidden = true;
+  });
+  send.onclick = () => run(status,text('Sending deletion code…','Silme kodu gönderiliyor…'),async()=>{
+    globalThis.dispatchEvent(new Event('neon-account-delete-start'));
+    await account.sendDeleteCode(info.state);
+    if (!current()) return;
+    form.reset();
+    form.hidden = false;
+    send.textContent = text('Send a new code','Yeni kod gönder');
+    status.textContent = text('Enter the eight-digit deletion code from your email within ten minutes.',
+      'E-postana gelen sekiz haneli silme kodunu on dakika içinde gir.');
+    requestAnimationFrame(()=>{ if (current() && panel.open) code.focus(); });
+  });
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (erase.disabled || form.hidden || !info || !consent.checked) return;
+    run(status,text('Deleting your account…','Hesabın siliniyor…'),async()=>{
+      await account.deleteAccount(info.state,code.value,consent.checked);
+      if (!root.isConnected || account.email()) return;
+      library(false);
+      $('account-tools').open = true;
+      $('account-status').textContent = text('Account deleted. Your local data and drafts are still here.',
+        'Hesap silindi. Yerel verilerin ve taslakların burada kaldı.');
+    });
+  };
+}
+
 function bindReadLater(root) {
   if (!articleAccount) return null;
   const account = articleAccount;
@@ -226,6 +378,7 @@ function bindReadLater(root) {
   const sync = document.createElement('div');
   root.append(signedIn,note,sync,heading,reload,status,loading,list,next);
   bindCloudSync(sync,account);
+  bindAccountData(root,account,current);
   let revision = 0;
   async function load(from) {
     if (!current()) return;

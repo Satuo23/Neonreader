@@ -206,8 +206,10 @@ function lobby(focus) {
   heading.append($('panel-title'));
   heading.insertAdjacentHTML('beforeend',`<div class="reading-options"><button id="open-courses" aria-haspopup="dialog">
     ${glyph('map',17)}${text('Courses','Kurslar')}</button>
+    <button id="search-home" aria-haspopup="dialog">${glyph('search',17)}${text('Search all','Tümünde ara')}</button>
     <button id="browse-readings" aria-haspopup="dialog">
     ${glyph('book',17)}${text(`Browse ${bank().length} readings`,`${bank().length} metne göz at`)}</button></div>`);
+  $('search-home').onclick = () => openLibrarySearch();
   $('browse-readings').onclick = () => browseReadings();
   $('open-courses').onclick = () => openCourses();
   function showLength() {
@@ -368,6 +370,13 @@ window.addEventListener('popstate', event => {
     }
     if (page !== view || inSession()) navigate(page);
   } finally { restoringPage = false; }
+});
+// Keep ongoing reading, text entry and the account panel intact during sync.
+window.addEventListener('neon-sync-received', () => {
+  records = readRecords();
+  if (inSession()) return;
+  if (view === 'library') $('shelf')?.dispatchEvent(new Event('refresh-library'));
+  else if (!modal.open && !document.activeElement.matches('input,textarea,select,[contenteditable]')) navigate(view,false);
 });
 window.addEventListener('pageshow', e => {
   if (!e.persisted || inSession()) return;

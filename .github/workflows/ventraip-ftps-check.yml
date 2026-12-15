@@ -14,6 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Check subdomain HTTPS independently
+        run: |
+          python3 - <<'PY'
+          import http.client
+          c = http.client.HTTPSConnection("neon.23transfer.com", timeout=15)
+          try:
+              c.request("GET", "/")
+              print("Public HTTPS response", c.getresponse().status)
+          except Exception as e:
+              print("FAILED HTTPS check", type(e).__name__)
+          finally:
+              c.close()
+          PY
       - name: Verify encrypted FTP access (read-only)
         shell: bash
         env:
@@ -61,10 +74,14 @@ jobs:
                   ftp.retrlines("LIST", lambda _: None)
                   print("Current directory is accessible; encrypted directory listing succeeded.")
                   print("No files were uploaded, modified, or deleted.")
-                  print("Confirm the FTP account root is the Neon Reader document root in cPanel before any deployment.")
+                  print("The installer will verify the separate Neon Reader subfolder before publishing.")
                   return 0
-              except ssl.SSLCertVerificationError:
-                  print("FAILED: TLS certificate validation. Set FTP_SERVER to the certificate-matching hostname shown in cPanel. Do not disable verification.")
+              except ssl.SSLCertVerificationError as error:
+                  # Only report the standard verification category, never hostnames or raw exceptions.
+                  reasons = {9: "not yet valid", 10: "expired", 18: "self-signed",
+                             19: "self-signed chain", 20: "issuer not trusted", 21: "incomplete chain",
+                             23: "revoked", 62: "hostname mismatch", 64: "IP address mismatch"}
+                  print("FAILED: certificate verification", error.verify_code, reasons.get(error.verify_code, "other"))
               except ssl.SSLError:
                   print("FAILED: encrypted FTP negotiation; check explicit FTPS support on port 21.")
               except socket.gaierror:

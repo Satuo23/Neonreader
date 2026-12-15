@@ -25,7 +25,7 @@ const CloudSync = (() => {
     const memory = temporaryStorage();
     if (row === null) return memory;
     const source = JSON.stringify(row.payload);
-    if (!source || new TextEncoder().encode(source).length > codec.maxBytes) fail('invalid');
+    if (!source || new TextEncoder().encode(source).length > 8 * 1024 * 1024) fail('invalid');
     const backup = codec.parse(source);
     if (backup.kind !== 'full') fail('invalid');
     const {format,version,exportedAt,...data} = row.payload;
@@ -59,7 +59,7 @@ const CloudSync = (() => {
     }
     codec.restore(memory, send);
     const merged = codec.exportData(memory);
-    if (new TextEncoder().encode(merged).length > codec.maxBytes) fail('large');
+    if (new TextEncoder().encode(merged).length > 8 * 1024 * 1024) fail('large');
     return {...plan, send, receive, revision:row?.revision ?? null,
       upload:changed(send), download:changed(receive), payload:JSON.parse(merged)};
   }
@@ -172,8 +172,8 @@ function bindCloudSync(container, account) {
       } else if (error.code === 'storage') {
         status.textContent = text('Couldn’t save the changes. Check browser storage and preview again.',
           'Değişiklikler kaydedilemedi. Tarayıcı depolama alanını kontrol edip yeniden önizle.');
-      } else if (error.code === 'large') {
-        status.textContent = text('The merged copy exceeds 32 MiB.', 'Birleştirilen kopya 32 MiB sınırını aşıyor.');
+      } else if (error.code === 'large' || error.status === 413) {
+        status.textContent = text('This account copy exceeds 8 MiB. Your local library is unchanged. Use a file backup.', 'Hesap kopyası 8 MiB sınırını aşıyor. Yerel kitaplığın değişmedi. Dosya yedeği kullan.');
       } else if (error.code === 'newer') {
         status.textContent = text('Your account contains newer data. Update the app before syncing.',
           'Hesabında daha yeni veriler var. Eşitlemeden önce uygulamayı güncelle.');

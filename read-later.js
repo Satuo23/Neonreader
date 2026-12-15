@@ -35,6 +35,16 @@ function accountMessage(error, action) {
     return text('You’re offline. Reconnect to try again. Your local library is available.',
       'Çevrimdışısın. Yeniden denemek için bağlan. Yerel kitaplığını kullanabilirsin.');
   }
+  if (error.code === 'setup') return text('Account service unavailable. You can keep reading offline.',
+    'Hesap hizmeti kullanılamıyor. Çevrimdışı okumaya devam edebilirsin.');
+  if (error.code === 'registration') return text('Registration is currently by invitation. Existing readers can still sign in.',
+    'Yeni kayıtlar şu anda davetle açılıyor. Mevcut kullanıcılar giriş yapabilir.');
+  if (error.code === 'signup') return text('No account yet. Choose Start over, then Create account.',
+    'Henüz hesabın yok. Baştan başla ve ardından Hesap oluştur seçeneğini seç.');
+  if (error.code === 'delivery') return text('Email delivery failed. Wait a minute and request a fresh code.',
+    'E-posta gönderilemedi. Bir dakika bekleyip yeni kod iste.');
+  if (error.code === 'shelf') return text('Your account shelf is full. Local articles are safe.',
+    'Hesaptaki rafın dolu. Yerel makalelerin korunuyor.');
   if (error.status === 429) return text('Too many requests. Wait a little before trying again.',
     'Çok fazla istek gönderildi. Biraz bekleyip yeniden dene.');
   if (error.name === 'TimeoutError') return text('The request timed out. Check your connection and try again.',
@@ -82,15 +92,15 @@ function accountForm(root,account,status) {
       <input required type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false">
     </label>
     <label class="field" hidden>${text('Email code','E-posta kodu')}
-      <input autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" dir="ltr" disabled>
+      <input autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" dir="ltr" disabled>
     </label>
     <button type="submit" class="primary"></button>
     <div class="actions" hidden>
       <button type="button" class="link">${text('Send another code','Yeni kod gönder')}</button>
       <button type="button" class="link">${text('Start over','Baştan başla')}</button>
     </div>
-    <p class="hint">${text('When you request a code, Supabase receives your email address. Your articles stay on this device until you choose to copy or sync them.',
-      'Kod istediğinde e-posta adresin Supabase’e gönderilir. Kopyalamayı veya eşitlemeyi seçene kadar makalelerin bu cihazda kalır.')}</p>`;
+    <p class="hint">${text('Neon Reader uses your email to send an eight-digit code. Your articles stay on this device until you choose to copy or sync them.',
+      'Neon Reader e-posta adresine sekiz haneli bir kod gönderir. Kopyalamayı veya eşitlemeyi seçene kadar makalelerin bu cihazda kalır.')}</p>`;
   const choice = form.querySelector('.account-choice');
   const [signIn,create,submit,resend,reset] = form.querySelectorAll('button');
   const [email,code] = form.querySelectorAll('input');
@@ -132,8 +142,8 @@ function accountForm(root,account,status) {
       choice.hidden = code.required = true;
       code.disabled = code.parentElement.hidden = resend.parentElement.hidden = false;
       code.value = '';
-      hint.textContent = text('Check your inbox and spam folder. Use the most recent code.',
-        'Gelen kutunu ve spam klasörünü kontrol et. Son gelen kodu kullan.');
+      hint.textContent = text('Enter the latest eight-digit code within 10 minutes. Check spam too.',
+        'Son gelen sekiz haneli kodu 10 dakika içinde gir. Spam klasörüne de bak.');
       submit.textContent = register ? text('Verify email','E-postayı doğrula') : text('Sign in','Giriş yap');
       status.textContent = text('Code requested.','Kod istendi.');
       code.readOnly = false;
@@ -158,6 +168,12 @@ function accountForm(root,account,status) {
   mode(false);
   form.querySelector('button.primary').before(status);
   root.append(form);
+  const moving = document.createElement('details');
+  moving.innerHTML = `<summary>${text('Moving from Render?','Render’dan mı geliyorsun?')}</summary>
+    <p class="hint">${text('Save your drafts as articles on the old site and export a full backup. Restore it here before your first merge. Your old data stays on the old site.','Eski sitede taslaklarını makale olarak kaydet ve tam yedek al. İlk eşitlemeden önce burada geri yükle. Eski verilerin eski sitede kalır.')}</p>
+    <p><a href="https://neonreader.onrender.com/cards/index.html#transfer" target="_blank" rel="noopener noreferrer">${text('Old site · Export backup','Eski site · Yedeği dışa aktar')}</a></p>
+    <p><a href="./cards/index.html#transfer">${text('New site · Preview restore','Yeni site · Geri yüklemeyi önizle')}</a></p>`;
+  root.append(moving);
 }
 function bindReadLater(root) {
   if (!articleAccount) return null;

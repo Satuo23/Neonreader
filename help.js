@@ -104,14 +104,14 @@
         'Tam metni al, herkese açık bağlantıyı Neon Reader’ın metin alma hizmetine gönderir. Hizmet, sayfayı yayıncıdaki oturumunu kullanmadan ister. Bu hizmeti kullanmayan kurulumlarda sayfa doğrudan yayıncıdan istenir. Özel veya imzalı bağlantılar kullanma. Metin yapıştırma ve dosya açma cihazında gerçekleşir. Özgün bağlantı kitaplıkta ve dışa aktarılan dosyalarda kalabilir.'
       ],
       [
-        'Words and study prompts', 'Kelimeler ve çalışma komutları',
-        'The built-in glossary works offline. Choosing Look up for a missing word sends it to Free Dictionary for English or TDK for Turkish. The AI question prompt copies to your clipboard and can include article text if you opt in. Only paste it into a service you trust.',
-        'Yerleşik sözlük çevrimdışı çalışır. Bulunamayan bir kelime için Sözlük’ü seçersen kelime İngilizcede Free Dictionary’ye, Türkçede TDK’ye gönderilir. Yapay zekâ soru komutu panoya kopyalanır ve istersen makale metnini de içerir. Yalnızca güvendiğin bir hizmete yapıştır.'
+        'Dictionary and questions', 'Sözlük ve sorular',
+        'The built-in glossary works offline. Online word lookup sends the word to Free Dictionary for English or TDK for Turkish. Questions are manual. This site has no AI connection.',
+        'Yerleşik sözlük çevrimdışı çalışır. Çevrimiçi arama kelimeyi İngilizce için Free Dictionary, Türkçe için TDK hizmetine gönderir. Sorular elle yazılır. Bu sitede yapay zekâ bağlantısı yoktur.'
       ],
       [
         'Optional account and sync', 'İsteğe bağlı hesap ve eşitleme',
-        'Where enabled, Settings → Account & sync uses Supabase and an email code to sign you in for this tab. Saving one article to Read Later copies that article to your account. Preview sync checks your account copy. Confirming the merge can upload articles, notes, cards, readings and reviews in both languages. Preferences are optional. Check the account address before confirming.',
-        'Hesap özelliği etkinse Ayarlar → Hesap ve eşitleme bölümünde Supabase ve e-posta kodu ile bu sekmede oturum açabilirsin. Sonra Oku rafına bir makale kaydettiğinde o makale hesabına kopyalanır. Eşitlemeyi önizle, hesabındaki kopyayı kontrol eder. Birleştirmeyi onayladığında iki dildeki makaleler, notlar, kartlar, okumalar ve tekrarlar yüklenebilir. Tercihler isteğe bağlıdır. Onaylamadan önce hesap adresini kontrol et.'
+        'Email sign-in uses the website and its local mail service. A browser cookie and a tab-specific value keep you signed in for up to 12 hours. The service stores a keyed identifier for your email. Temporary code and rate-limit records expire. Hosting and mail logs may contain addresses. Preview sync reads your cloud copy. Merge uploads the changes you confirm in both languages. The account shelf is separate. Cloud copies are encrypted by the server, which can also decrypt them. Use a separate browser profile on shared devices.',
+        'E-posta ile giriş için site ve yerel posta hizmeti kullanılır. Tarayıcı çerezi ve sekmeye özgü bir değer oturumunu en fazla 12 saat açık tutar. E-posta adresin için anahtarlı bir tanımlayıcı saklanır. Kodların ve istek sınırı kayıtlarının süresi dolar. Sunucu ve posta günlükleri adres içerebilir. Önizleme bulut kopyanı okur. Birleştirme, iki dilde onayladığın değişiklikleri yükler. Hesap rafı ayrıdır. Sunucu bulut kopyalarını şifreler ve şifreyi çözebilir. Ortak cihazda ayrı tarayıcı profili kullan.'
       ],
       [
         'Removing copies', 'Kopyaları kaldırma',

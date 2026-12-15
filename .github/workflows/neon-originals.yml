@@ -1,0 +1,33 @@
+name: Release Neon Originals episode one
+on:
+  push:
+    branches: [ventraip-release]
+    paths: ['.github/workflows/neon-originals.yml']
+permissions: {}
+concurrency:
+  group: neonreader-ventra-release
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.repository == 'Satuo23/Neonreader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify the release and test rollback without credentials
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/Satuo23/Neonreader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum --check --quiet .github/ventraip/site.sha256
+          node --check sw.js
+          node --check studio.js
+          python3 -B .github/ventraip/test_publish.py
+          python3 -B .github/ventraip/test_originals.py
+      - name: Install and verify only the five approved public files
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: python3 -uB .github/ventraip/originals.py

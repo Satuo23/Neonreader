@@ -161,6 +161,14 @@ const Studio = (() => {
       <button id="surprise">${glyph('sparkles',20)}${text('Surprise me','Beni şaşırt')}</button>
       ${found<0?'':`<button id="resume-passage">${glyph('bookmark',18)}${text('Continue','Devam et')} · ${esc(current.title)}</button>`}
     </div>`);
+    $('overview').insertAdjacentHTML('beforeend',`<a id="neon-original" href="./originals-1.html?lang=${language}" referrerpolicy="no-referrer">
+      <span class="original-copy">
+        <span class="original-label">NEON ORIGINALS · ${text('Episode 1','1. Bölüm')}</span>
+        <strong>${text('The Prediction Machine','Kehanet Makinesi')}</strong>
+        <span class="original-meta">${text('Interactive mystery · 6 min','Etkileşimli gizem · 6 dk')}</span>
+      </span>
+      <span class="original-start">${text('Play episode','Bölümü oyna')}<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1 15 8 3 15Z"/></svg></span>
+    </a>`);
     $('discover').onclick=()=>explore();
     $('weekly-challenge').onclick=()=>explore('week');
     $('surprise').onclick=()=>{

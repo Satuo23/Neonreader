@@ -1,8 +1,8 @@
-const cacheName = 'neon-reader-v6.5-ventra-1';
+const cacheName = 'neon-reader-v6.5-originals-1';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [
-  'organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
+  'originals-1.webp','organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
   'studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',
   'courses/psychology.js','courses/economics.js','courses/neuroscience.js','courses/philosophy.js','courses/systems.js','courses/catalog.js',
   'immersion.js','immersion.css','insights.js','courses.js','learning.css',
@@ -33,10 +33,57 @@ self.addEventListener('activate',event=>{
     await self.clients.claim();
   })());
 });
+// Never put the optional episode in the atomic app installation. Cache only
+// an exact public release, with a single canonical key for both languages.
+const episode = local('originals-1.html');
+const bookCache = 'neon-originals-1';
+const episodeSha = '37266c6b052e530be8edbcf17a08f47306df9827de2c64aead17f208c936626c';
+let pendingStory;
+async function loadStory() {
+  let cache;
+  try {
+    cache = await caches.open(bookCache);
+    const previous = await cache.match(episode);
+    if (previous) return previous;
+  } catch {}
+  const response = await fetch(episode,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if (cache && response.status===200 && response.headers.get('Content-Type')?.includes('text/html')) {
+    try {
+      const bytes = await response.clone().arrayBuffer();
+      const sum = await crypto.subtle.digest('SHA-256',bytes);
+      const hex = [...new Uint8Array(sum)].map(x=>x.toString(16).padStart(2,'0')).join('');
+      if (hex===episodeSha) await cache.put(episode,response.clone());
+    } catch {} // A quota error must not interrupt online reading.
+  }
+  return response;
+}
+function story() {
+  if (!pendingStory) pendingStory=loadStory().finally(()=>{pendingStory=null});
+  return pendingStory.then(response=>response.clone());
+}
+self.addEventListener('message',event=>{
+  if (event.data==='cache-originals-1' && event.source?.url &&
+      new URL(event.source.url).pathname===new URL(episode).pathname)
+    event.waitUntil(story().catch(()=>{}));
+});
+function firstVisit(tr){
+  const note=tr?'Bu bölümü ilk kez açmak için internete bağlan.':'Connect to the internet to open this episode for the first time.';
+  const label=tr?'Neon Reader’a dön':'Back to Neon Reader';
+  return new Response(`<!doctype html><html lang="${tr?'tr':'en'}"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Originals</title>
+    <body style="max-width:31rem;margin:20vh auto;padding:24px;font:18px/1.6 system-ui;background:#07131e;color:#eee">
+    <h1 style="font:2rem Georgia;color:#ffd18b">Neon Originals</h1><p>${note}</p>
+    <a style="color:#79e6ed" href="./index.html">${label}</a></body></html>`,
+    {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+}
 self.addEventListener('fetch',event=>{
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname===new URL(episode).pathname && event.request.mode==='navigate') {
+    event.respondWith(story().catch(()=>firstVisit(url.searchParams.get('lang')==='tr')));
+    return;
+  }
   if (url.pathname.endsWith('/')) url.pathname += 'index.html';
   url.search = '';
   url.hash = '';

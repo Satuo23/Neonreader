@@ -145,3 +145,32 @@ body:has(#dialog[open] :is(.parallel,#parallel-start,#capture)) #passage {visibi
   .month-grid b {font-size:.94rem}
   .universe-filters select {flex-basis:45%}
 }
+
+/* The small poster is part of Today. The full story loads on demand. */
+#neon-original {
+  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;overflow:hidden;margin-top:var(--space);padding:20px clamp(18px,3vw,32px);
+  background:#081623;color:#fff4de;text-decoration:none;border:1px solid #495065;border-radius:17px;
+}
+#neon-original::before {
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#081623 0%,#081623ed 27%,#08162322 72%,#08162360),
+    url("originals-1.webp") right 42% / auto max(100%,29vw) no-repeat;
+}
+.original-copy {display:grid;gap:4px;min-width:0}
+.original-label {font:800 .75rem/1.55 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#ffd18b}
+.original-copy strong {font:400 clamp(1.55rem,3vw,2rem)/1.17 Georgia,serif;letter-spacing:-.026em;text-wrap:balance}
+.original-meta {font-size:.9rem;color:#dce4ec}
+.original-start {display:inline-flex;align-items:center;gap:9px;border:1px solid #fcdb99;padding:.7rem 1rem;
+  border-radius:24px;font-weight:800;font-size:.9rem;color:#24190f;background:#ffd18b;flex-shrink:0}
+#neon-original:is(:hover,:focus-visible) {border-color:#ffd18b}
+#neon-original:hover .original-start {background:#ffdda5}
+@media(max-width:690px) {
+  #neon-original {display:block;padding:17px}
+  #neon-original::before {background:linear-gradient(90deg,#081623 1%,#081623e8 36%,#08162333 76%,#08162300),
+    url("originals-1.webp") right 46% / auto max(100%,42vw) no-repeat}
+  .original-copy {width:77%;gap:6px}
+  .original-label{letter-spacing:.045em}
+  .original-start {margin-top:13px;padding:0;border:0;border-radius:0;color:#ffd18b;background:none}
+  #neon-original:hover .original-start {background:none;color:#fff}
+}

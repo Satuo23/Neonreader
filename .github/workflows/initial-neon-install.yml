@@ -9,34 +9,57 @@ permissions: {}
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Check reader, account availability and importer origins without credentials
+      - name: Verify the public release manifest
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/Satuo23/Neonreader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum --check --quiet .github/ventraip/site.sha256
+          python3 -B .github/ventraip/test_publish.py
+      - name: Check the full offline installation, accounts and both importer origins
         run: |
           python3 - <<'PY'
-          import http.client, json
+          import http.client, json, hashlib, re, time, secrets
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
           domain = "neon.23transfer.com"
           origin = "https://" + domain
           def fetch(host, path, method="GET", headers=None, body=None):
               conn = http.client.HTTPSConnection(host, timeout=90)
               try:
-                  conn.request(method, path, body=body, headers={"User-Agent":"NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)", "Accept":"*/*", **(headers or {})})
+                  conn.request(method, path, body=body, headers={"User-Agent":"NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)", "Accept":"*/*","Accept-Encoding":"identity", **(headers or {})})
                   res = conn.getresponse()
-                  return res.status, res.getheader("Access-Control-Allow-Origin"), res.read(500000)
+                  return res.status, res.getheader("Access-Control-Allow-Origin"), res.read(2*1024*1024)
               finally:
                   conn.close()
-          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v5.3-ventra-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
+          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v6.5-ventra-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
               code, _, body = fetch(domain, "/"+name)
               print("HTTPS response",code,name or "home")
               assert code==200 and token in body
-          print("PASS Reader and offline files are served over HTTPS.")
+          hashes={p:h for h,p in (line.split("  ") for line in Path(".github/ventraip/site.sha256").read_text().splitlines())}
+          worker=Path("sw.js").read_text()
+          assets=re.findall(r"'([A-Za-z0-9_./-]+)'",worker.split("const assets = [",1)[1].split("];",1)[0])
+          assert len(set(assets))==len(assets)==79 and 'account.php' not in assets
+          def verify(name):
+              for attempt in range(3):
+                  try:
+                      code, _, value=fetch(domain,"/"+name+"?verify="+secrets.token_hex(6))
+                      if code==200 and hashlib.sha256(value).hexdigest()==hashes[name or 'index.html']: return
+                  except OSError: pass
+                  time.sleep(2)
+              raise AssertionError("HTTPS digest mismatch for "+name)
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              list(pool.map(verify,assets+['sw.js','','neon-reader-chrome.zip']))
+          print("PASS all 79 offline assets, worker, homepage and Chrome archive match the release.")
           code, _, data = fetch(domain, "/account.php", "POST",
               {"Origin":origin, "X-Neon-Request":"1", "Content-Type":"application/json"}, b'{"action":"read"}')
-          if code == 503:
-              print("Account setup pending. No credentials or email used.")
-          else:
-              print("Account response", code)
-              assert code == 401 and json.loads(data).get("error") == "session"
+          print("Account response",code)
+          assert code==401 and json.loads(data).get('error')=='session'
+          print("PASS private service requires a valid signed-in session.")
           for site in (origin, "https://neonreader.onrender.com"):
               code, allowed, _ = fetch("neonreader-import.onrender.com", "/v1/article", "OPTIONS",
                    {"Origin":site,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"})

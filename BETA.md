@@ -1,4 +1,4 @@
-# Neon Reader 4.3 beta
+# Neon Reader 4.6 beta
 
 Share `/welcome.html` for a first visit. Installed readers and shared articles enter through `/index.html`. Leave both account fields empty for a local beta. [Account setup](SETUP.md) is optional.
 
@@ -25,6 +25,9 @@ The static site deploys automatically from `main`. The [import service](importer
 
 - **Android Chrome** — Install, share a public article from Substack, cancel an import and retry it. Back should keep a draft recoverable. Check large text in Turkish.
 - **iPhone Safari** — Add to Home Screen, open from the icon, switch languages and try a file import. Confirm the keyboard leaves Save and Close reachable.
+- **Courses** — Try both languages offline. Finish a new lesson, reopen Today, export a full backup and check that the same next lesson appears after restore. Check the five long readings per language.
+- **Audio** — In Classic, check Focus and Listen on a real device with local English and Turkish voices. Try a word, pause, change speed, switch sections and background the app. Confirm a listening quiz earns no XP or course credit. Without an installed voice the text should remain usable.
+- **Progress** — Check vocabulary, first reads, recall, subject comparisons and weekly dates in each language. Review the PNG before sharing.
 - **Both** — Wait for offline readiness, switch to airplane mode and reopen. Read, make an idea card, resume a draft and check progress after reopening. Restore a sample backup in a separate browser profile. Confirm a second restore adds no duplicates.
 
 ## Optional domain move

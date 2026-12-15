@@ -17,7 +17,7 @@ const skills = {
 };
 
 function addReading(lang, domain, level, title, body, pair, first, second, notes) {
-  banks[lang].push([banks[lang][domain][0], title, body, ...first, ...second]);
+  banks[lang].push([typeof domain === 'string' ? domain : banks[lang][domain][0], title, body, ...first, ...second]);
   explanationBank[lang].push(notes);
   skills[lang].push(pair);
   difficulty[lang].push(level);
@@ -45,7 +45,6 @@ addReading('tr', 5, 5, 'Gözlem ile varlık arasındaki mesafe',
 
 // Preserve the bank order for earlier releases. Domain indices refer to
 // the original fifteen subjects used by the skill tree, in each language.
-const newReadingStart = {en:banks.en.length, tr:banks.tr.length};
 
 addReading('en', 3, 1, "The other half of the song",
   "On her first night in the new flat, Jo sat on a box and played her flute. She knew half a song. At the same place every time, she ran out of notes. After her third try, someone tapped on the wall. Jo put the flute away. Then a low voice sang the rest of the song, right through the wall. Jo held her breath until the last note faded. She opened the case again. This time she played her half just once. At the usual spot she stopped and held up one hand, like a conductor.",
@@ -292,3 +291,12 @@ addReading('tr', 8, 5, "Söz hakkının kurası",
   'MV', ["İki kura yönteminin karşılaştırılması hangi sorunu öne çıkarıyor?", "Eşitliğin hangi zaman aralığında aranacağını", "Kurada kaç kişinin adının okunması gerektiğini", "Toplantı için hangi salonun seçileceğini"],
   ["Metindeki “güvenceye almaz” ifadesi ne anlama geliyor?", "Kesin olarak sağlamaz", "Bütünüyle engeller", "Gereksiz yere erteler"],
   ["Her toplantıda eşit şans tanımak ile on toplantı sonunda herkese söz vermek farklı zaman aralıklarını temel alır.", "Bir kez konuşma hakkı tanımak, katılımcının tam istediği gündem maddesi görüşülürken söz alacağını garanti etmez."]);
+
+const newReadingStart = {en:banks.en.length, tr:banks.tr.length};
+for (const course of Courses.all) {
+  for (const lang of ['en','tr']) {
+    course[lang].forEach(({title,body,skills,quiz,notes},i) => {
+      addReading(lang,course.name[lang],course.levels[i],title,body,skills,quiz[0],quiz[1],notes);
+    });
+  }
+}

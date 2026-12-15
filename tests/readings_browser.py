@@ -19,16 +19,16 @@ def check_readings(browser, base):
     page.clock.install()
     page.goto(base+'index.html#readings')
     page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'")
-    expect(page.locator('#browse-results .reading-item')).to_have_count(40)
+    expect(page.locator('#browse-results .reading-item')).to_have_count(100)
     page.keyboard.press('Escape')
     device.set_offline(True)
 
-    for lang, added, topic, title in [('en', 18, 'Computer Science', 'The last seat on the coach'),
-                                      ('tr', 23, 'PSİKOLOJİ', 'Emin olmanın ölçüsü')]:
+    for lang, added, topic, title in [('en', 60, 'Computer Science', 'The last seat on the coach'),
+                                      ('tr', 60, 'PSİKOLOJİ', 'Emin olmanın ölçüsü')]:
         page.select_option('#language', lang)
         page.click('#browse-readings')
         results = page.locator('.reading-item')
-        expect(results).to_have_count(40)
+        expect(results).to_have_count(100)
         assert page.evaluate("""() => {
           const d=document.getElementById('dialog');
           return d.scrollWidth <= d.clientWidth + 1 &&
@@ -39,11 +39,13 @@ def check_readings(browser, base):
         page.click('[data-browse=all]')
         for level in range(1, 6):
             page.select_option('#browse-level', str(level))
-            expect(results).to_have_count(8)
+            expect(results).to_have_count(20)
         page.fill('#browse-query', 'not-a-title')
         expect(results).to_have_count(0)
         expect(page.locator('#browse-results .hint')).to_be_visible()
         page.fill('#browse-query', topic)
+        expect(results.filter(has_text=title)).to_have_count(1)
+        page.fill('#browse-query', title)
         expect(results).to_have_count(1)
         expect(results).to_contain_text(title)
         results.click()
@@ -66,7 +68,7 @@ def check_readings(browser, base):
         page.click('#choose')
         page.click('#browse-readings')
         page.click('[data-browse=unread]')
-        expect(results).to_have_count(39)
+        expect(results).to_have_count(99)
         page.fill('#browse-query', title)
         expect(results).to_have_count(0)
         page.click('[data-browse=all]')
@@ -81,7 +83,7 @@ def check_readings(browser, base):
     expect(page.locator('#dialog')).not_to_be_visible()
     assert not errors, errors
     device.close()
-    print('PASS 80 readings, offline search, difficulty, unread history, quiz, idea cards and shares')
+    print('PASS 200 readings, offline search, difficulty, unread history, quiz, idea cards and shares')
 
 
 if __name__ == '__main__':

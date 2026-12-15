@@ -51,7 +51,12 @@ function read(passage,index,sourceURL,articleId) {
   const cancel = article ? text('Save & exit','Kaydet ve çık') : text('Cancel run','İptal et');
   screen(title, `
     <div class="reader-heading"><p class="meta">${esc(domain)} · ${words} ${text('words','kelime')}</p>
-      <button id="reader-settings" aria-controls="reader-options" aria-expanded="false">${labels.settings}</button>
+      <div class="reader-actions">
+        ${paced ? '' : Immersion.tools()}
+        <button id="reader-settings" aria-controls="reader-options" aria-expanded="false" aria-label="${labels.settings}" title="${labels.settings}">
+          ${glyph('sliders',18)}<span>${labels.settings}</span>
+        </button>
+      </div>
     </div>
     <section id="reader-options" hidden>
       <h3 id="paused-title" tabindex="-1">${labels.paused}</h3>
@@ -62,7 +67,8 @@ function read(passage,index,sourceURL,articleId) {
       <button id="stop">${cancel}</button>
     </section>
     <div id="reading-content">
-      ${offset ? `<p class="resume-note">${text('Resumed · Only the remaining text is timed.','Kaldığın yerden · Yalnızca kalan metnin süresi ölçülür.')}
+      <p id="listening-note" class="meta" hidden>${text('Listening practice · Untimed','Dinleme alıştırması · Süresiz')}</p>
+      ${offset ? `<p class="resume-note"><span id="resume-message">${text('Resumed · Only the remaining text is timed.','Kaldığın yerden · Yalnızca kalan metnin süresi ölçülür.')}</span>
         <button id="restart" class="link">${text('Start over','Baştan başla')}</button></p>` : ''}
       ${article ? `<div class="reading-tools">
         ${!paced ? `<button id="mark-text">${text('Highlight','Vurgula')}</button>
@@ -98,6 +104,7 @@ function read(passage,index,sourceURL,articleId) {
   let active = -1;
   let complete = false;
   let paused = false;
+  let listened = false;
   let elapsed = 0;
   let start = performance.now();
   let scrollPosition = 0;
@@ -131,6 +138,24 @@ function read(passage,index,sourceURL,articleId) {
   }
   const tracking = article && trackArticle(area,article,offset,paced ?
     () => chunks.slice(0,Math.max(0,active)).join('').length : null);
+  function openDialog(open) {
+    elapsed = time();
+    paused = true;
+    open();
+    modal.addEventListener('close',()=>{
+      if (!area.isConnected) return;
+      start = performance.now();
+      paused = false;
+      if (document.hidden) toggleSettings();
+    },{once:true});
+  }
+  const immersion = !paced && Immersion.mount(body,openDialog,()=>{
+    listened = true;
+    $('listening-note').hidden = false;
+    if (offset) $('resume-message').hidden = true;
+    $('paused-title').textContent = labels.settings;
+    $('done').textContent = text('Finish practice','Alıştırmayı bitir')+' →';
+  });
   if (article) {
     $('save-exit').onclick = () => $('cancel').click();
     if (offset) $('restart').onclick = () => {
@@ -139,14 +164,7 @@ function read(passage,index,sourceURL,articleId) {
       read(passage,index,sourceURL,articleId);
     };
     area.addEventListener('idea-request', event=>{
-      elapsed = time();
-      paused = true;
-      newConcept({source:title,sourceURL,articleId,context:event.detail});
-      modal.addEventListener('close',()=>{
-        start = performance.now();
-        paused = false;
-        if (document.hidden) toggleSettings();
-      },{once:true});
+      openDialog(()=>newConcept({source:title,sourceURL,articleId,context:event.detail}));
     });
   }
   if (paced) {
@@ -164,9 +182,10 @@ function read(passage,index,sourceURL,articleId) {
     $('reader-options').hidden = !paused;
     $('reading-content').hidden = paused;
     $('reader-settings').setAttribute('aria-expanded', String(paused));
+    if (immersion) immersion.pause(paused);
     if (paused) $('paused-title').focus();
     else {
-      $('reader-settings').focus({preventScroll:true});
+      (document.body.classList.contains('focus-reader') ? $('reader-focus') : $('reader-settings')).focus({preventScroll:true});
       window.scrollTo(0,scrollPosition);
       if (paced && !complete) advance();
     }
@@ -184,6 +203,7 @@ function read(passage,index,sourceURL,articleId) {
   };
   function finish(completed = false, restarting = false) {
     if (tracking && !tracking.finish(completed,restarting)) return false;
+    if (immersion) immersion.dispose();
     clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);
     return true;
@@ -194,7 +214,8 @@ function read(passage,index,sourceURL,articleId) {
   $('done').onclick = () => {
     const seconds = Math.max(time()/1000,1);
     if (!finish(true)) return;
-    const run = {language,mode,words,seconds,wpm:Math.round(words*60/seconds)};
+    const run = listened ? {language,mode,words,listened:true} :
+      {language,mode,words,seconds,wpm:Math.round(words*60/seconds)};
     if (paced) run.target = pace;
     document.body.className = 'session';
     if (index === null) {
@@ -221,7 +242,10 @@ function quiz(run,passage,index) {
       ${order.map(j=>`<label class="option"><input type="radio" name="answer${i}" value="${j}" required>${esc(answers[j])}</label>`).join('')}</fieldset>`;
   });
   screen(text('Comprehension check','Anlama kontrolü'), `
-    <p class="hint">${LearningMetrics.valid(run)
+    <p class="hint">${run.listened
+      ? text('Try the quiz for practice or restart for a timed reading.',
+        'Alıştırma için testi çöz veya süreli okuma için yeniden başla.')
+      : LearningMetrics.valid(run)
       ? text('The timer has stopped. Answer both questions.', 'Süre durdu. İki soruyu da yanıtla.')
       : text('This reading was too short to measure. Try the quiz for practice or restart the timer.',
         'Okuma süresi ölçüm için çok kısaydı. Alıştırma için testi çöz veya süreyi yeniden başlat.')}</p>
@@ -292,9 +316,9 @@ async function completeRun(run,passage,checks,sourceURL) {
   run.at = Date.now();
   run.id = crypto.randomUUID();
   run.xp = run.practice ? 0 : 10 + 20*run.score;
-  // Short personal articles can still be finished and studied. Accidental
-  // finishes on built-in quizzes earn no XP and create no reading record.
-  if (!run.practice && !LearningMetrics.valid(run)) {
+  // Listening is practice only, including for personal articles. Short
+  // timed personal articles can still be finished and studied.
+  if (run.listened || (!run.practice && !LearningMetrics.valid(run))) {
     run.xp = 0;
   } else if (!await storeSession(run)) {
     if (!heading.isConnected) return;
@@ -336,7 +360,7 @@ async function completeRun(run,passage,checks,sourceURL) {
 
 function readingReport(run,passage,checks,sourceURL) {
   const timed = LearningMetrics.valid(run);
-  document.querySelector('footer').textContent = timed || run.practice ?
+  document.querySelector('footer').textContent = timed || (run.practice && !run.listened) ?
     text('Progress saved in this browser','İlerlemen bu tarayıcıda saklanır') : '';
   const title = run.baseline ? text('Your starting point','Başlangıç noktan') : text('Reading report','Okuma raporu');
   const result = run.practice ? text('Practice','Alıştırma') : run.score + '/2 ' + text('correct','doğru') +
@@ -345,7 +369,10 @@ function readingReport(run,passage,checks,sourceURL) {
   const attempt = repeat ? text('Reread','Tekrar okuma') : text('First read','İlk okuma');
   screen(title,`
     ${timed ? `<p class="metric">${run.wpm} <small>${unit()}</small></p>` :
-      `<p class="baseline" id="unmeasured">${run.practice
+      `<p class="baseline" id="unmeasured">${run.listened
+        ? text('Listening practice. No speed, history or XP recorded.',
+          'Dinleme alıştırması. Hız, geçmiş veya XP kaydı yapılmadı.')
+        : run.practice
         ? text('Practice saved. There was too little time to estimate a pace.','Alıştırma kaydedildi. Hızı hesaplamak için süre çok kısaydı.')
         : text('Practice only. This short attempt was excluded from your history, speed and XP.',
           'Yalnızca alıştırma. Bu kısa deneme geçmişe, hız ölçümüne ve XP puanına eklenmedi.')}</p>`}
@@ -378,9 +405,13 @@ function readingReport(run,passage,checks,sourceURL) {
     articleId:run.articleId, context:passage[2]});
   if (!run.practice) {
     $('next').onclick = () => timed ? choose(recommend()) : read(passage,bank().indexOf(passage));
-    $('domain-next').onclick = () => choose((domains().indexOf(run.domain)+1)%domains().length);
+    $('domain-next').onclick = () => {
+      const name = domains()[(domains().indexOf(run.domain)+1)%domains().length];
+      choose(bank().findIndex(row=>row[0]===name));
+    };
   }
   $('choose').onclick = () => navigate(run.practice ? 'library' : view);
+  if (!run.practice && timed) courseFollowUp(passage);
   const wordsPanel = panel.querySelector('.review-words');
   wordsPanel.ontoggle = () => {
     if (wordsPanel.open && !$('vocabulary').hasChildNodes()) addWords(passage,sourceURL);

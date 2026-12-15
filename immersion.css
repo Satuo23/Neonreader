@@ -1,0 +1,70 @@
+/* Classic reading */
+body:is(.reading,.session) #missions:not(:empty) { display:none }
+.reader-actions,.listen-heading,.listen-heading h2,.listen-position,.listen-controls {
+  display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+}
+.reader-actions button { font-size:.875rem; padding:.55rem .82rem; gap:.42rem }
+#reader-listen .glyph,#reader-focus[aria-pressed=true],#listen-title .glyph { color:var(--cyan) }
+.focus-reader :is(#panel-title,.reader-heading .meta,#reader-settings,.reading-tools,.resume-note) { display:none }
+.focus-reader .reader-heading {
+  position:sticky; top:0; z-index:2; background:var(--bg); padding-block:.4rem;
+}
+.focus-reader .reader-actions { width:100%; justify-content:space-between }
+.focus-reader .reader-actions button { background:transparent; border-color:transparent; padding-inline:0 }
+.focus-reader .reader-actions button:hover { color:var(--cyan) }
+.focus-reader #passage { margin-block:clamp(1.2rem,5dvh,4rem) }
+body.focus-reader #panel { padding-top:max(.25rem,env(safe-area-inset-top)) }
+@media(max-width:640px) {
+  .reader-actions:has(#reader-focus) #reader-settings span { display:none }
+  .reader-actions button { padding-inline:.65rem }
+  .reader-actions { gap:.35rem }
+  .reader-heading .meta { margin:.2rem 0 }
+}
+
+/* Keep the source private and out of sight while the timer is paused. */
+body:has(#dialog[open] #listen-title) { overflow:hidden }
+body:has(#dialog[open] #listen-title) #passage { visibility:hidden }
+#dialog:has(#listen-title) {
+  width:min(610px,94vw); overscroll-behavior:contain; max-height:94dvh;
+}
+#dialog:has(#listen-title)::backdrop { background:color-mix(in srgb,var(--bg) 94%,transparent) }
+.listen-heading { flex-wrap:nowrap; justify-content:space-between; margin-bottom:1rem }
+#listen-title { font-size:clamp(1.1rem,4.7vw,1.45rem); margin:0; flex-wrap:nowrap; outline:none }
+#listen-title .glyph { width:22px; height:22px }
+#listen-close,.listen-controls button[aria-label] { padding:.55rem; min-width:44px }
+.listen-options { display:grid; grid-template-columns:minmax(0,1fr) minmax(5.8rem,23%); gap:.75rem }
+.listen-options .field { min-width:0 }
+.listen-options select { padding-inline:.5rem }
+.listen-position { margin-top:1.2rem; flex-wrap:nowrap; gap:.85rem }
+.listen-position small { color:var(--cyan); font-variant-numeric:tabular-nums; flex:none }
+#listen-progress { flex:1; min-width:0; height:5px }
+#listen-text {
+  margin:.8rem 0 0; max-height:40dvh; overflow:auto; padding:.35rem .65rem .35rem .35rem;
+  overscroll-behavior:contain; scrollbar-width:thin;
+}
+#listen-text button {
+  display:inline; background:transparent; font:inherit; color:inherit; min-height:0; padding:0;
+  border:0; border-radius:4px; overflow-wrap:anywhere; vertical-align:baseline;
+}
+#listen-text .speaking {
+  background:color-mix(in srgb,var(--cyan) 15%,var(--panel)); border-radius:4px;
+  box-decoration-break:clone; -webkit-box-decoration-break:clone;
+}
+#listen-text button.speaking,#listen-text button:focus-visible {
+  background:var(--cyan); color:var(--on-accent);
+}
+@media(hover:hover) {
+  #listen-text button:hover:not(:disabled) { text-decoration:underline; text-underline-offset:.22em }
+}
+#listen-status { margin:.85rem 0 0; font-size:.9rem }
+#listen-status:empty { display:none }
+.listen-controls { margin-top:1.1rem }
+.listen-controls button { flex:1 1 auto; min-height:46px }
+.listen-controls button[aria-label] { flex:none }
+@media(max-width:420px) {
+  #dialog:has(#listen-title) { padding:1rem .85rem }
+  .listen-options,.listen-controls { gap:.4rem }
+  #listen-title { font-size:1.05rem }
+  .listen-controls button { font-size:.875rem; padding-inline:.45rem; gap:.3rem }
+  #listen-text { max-height:33dvh }
+}

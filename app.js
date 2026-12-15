@@ -178,6 +178,7 @@ function lobby(focus) {
   const past = qualifiedRuns();
   const rec = recommend();
   todayOverview(rec);
+  courseResume();
   renderPlanPrompt();
   const available = bank().map((_,i)=>i).filter(i=>!level || difficulty[language][i] === level);
   const names = [...new Set(available.map(i => bank()[i][0]))];
@@ -192,6 +193,7 @@ function lobby(focus) {
     </div>
     <div class="session-choice"><span id="length"></span>
     <button id="recommend" class="link">${text('Suggested','Önerilen')} · ${levels()[difficulty[language][rec]]} · ${bank()[rec][1]} →</button></div>
+    <div id="lesson-goal" hidden></div>
     <div class="session-mode">${text('Reading mode','Okuma modu')}</div>
     ${trainingControls()}
     <button class="primary" id="start">${glyph('timer',18)}${text('Start timed read','Süreli okumaya başla')}</button>
@@ -201,11 +203,23 @@ function lobby(focus) {
   heading.className = 'reading-heading';
   $('panel-title').before(heading);
   heading.append($('panel-title'));
-  heading.insertAdjacentHTML('beforeend',`<button id="browse-readings" aria-haspopup="dialog">
-    ${glyph('book',17)}${text(`Browse ${bank().length} readings`,`${bank().length} metne göz at`)}</button>`);
-  $('browse-readings').onclick = browseReadings;
+  heading.insertAdjacentHTML('beforeend',`<div class="reading-options"><button id="open-courses" aria-haspopup="dialog">
+    ${glyph('map',17)}${text('Courses','Kurslar')}</button>
+    <button id="browse-readings" aria-haspopup="dialog">
+    ${glyph('book',17)}${text(`Browse ${bank().length} readings`,`${bank().length} metne göz at`)}</button></div>`);
+  $('browse-readings').onclick = () => browseReadings();
+  $('open-courses').onclick = () => openCourses();
   function showLength() {
     $('recommend').hidden = selected === rec;
+    const goal = $('lesson-goal');
+    const path = coursePaths().find(p=>p.lessons.some(l=>l.title===bank()[selected][1]));
+    goal.hidden = !path;
+    if (path) {
+      const lesson = path.lessons.find(l=>l.title===bank()[selected][1]);
+      goal.innerHTML = `<button class="link" aria-haspopup="dialog">${glyph(path.icon,18)}${path.name} · ${lesson.number}/${path.lessons.length}</button>
+        <span>${esc(lesson.objective)}</span>`;
+      goal.firstElementChild.onclick = () => openCourses(path.id);
+    }
     $('length').textContent = levels()[difficulty[language][selected]] + ' · ' + count(bank()[selected][2]) + text(' words',' kelime');
   }
   showLength();
@@ -237,7 +251,7 @@ function choose(index) {
 
 // Keep the existing bank order and history IDs. Only the browsing list puts
 // recent additions first. Picking a result still lets the reader choose a mode.
-function browseReadings() {
+function browseReadings(category = 'all') {
   const completed = new Set(qualifiedRuns().map(run => run.title));
   const first = newReadingStart[language];
   const readings = bank().map(([domain,title,body],index) => ({
@@ -246,7 +260,8 @@ function browseReadings() {
     search:(title+' '+domain).toLocaleLowerCase(language)
   })).sort((a,b) => b.added - a.added || a.level - b.level);
   const filters = [
-    ['all',text('All','Tümü')],['new',text('New','Yeni')],['unread',text('Unread','Okunmamış')]
+    ['all',text('All','Tümü')],['new',text('New','Yeni')],['unread',text('Unread','Okunmamış')],
+    ['long',text('Long reads','Uzun metinler')]
   ];
   const search = text('Search by title or topic','Başlık veya konu ara');
   modal.onclose = null;
@@ -263,20 +278,21 @@ function browseReadings() {
     <span id="browse-count" role="status"></span>
   </div>
   <div id="browse-results"></div>`;
-  let category = 'all';
+  const wpm = Math.max(1,speedEstimate());
   const buttons = [...modal.querySelectorAll('[data-browse]')];
   const list = $('browse-results');
+  const matches = {all:()=>true, new:r=>r.added, unread:r=>!r.read, long:r=>r.words>=500};
   function draw() {
     const query = $('browse-query').value.trim().toLocaleLowerCase(language);
     const target = Number($('browse-level').value);
     const visible = readings.filter(r =>
       (!target || r.level === target) && r.search.includes(query) &&
-      (category === 'all' || (category === 'new' ? r.added : !r.read)));
+      matches[category](r));
     for (const button of buttons) button.setAttribute('aria-pressed',button.dataset.browse === category);
     $('browse-count').textContent = visible.length+' / '+readings.length;
     list.innerHTML = visible.map(r=>`<button class="reading-item" data-passage="${r.index}">
       <span><strong>${esc(r.title)}</strong>
-        <small>${esc(r.domain)} · ${levels()[r.level]} · ${r.words} ${text('words','kelime')}</small></span>
+        <small>${esc(r.domain)} · ${levels()[r.level]} · ${r.words} ${text('words','kelime')} · ~${Math.ceil(r.words/wpm)}${text(' min',' dk')}</small></span>
       ${r.read ? `<b>${text('Read','Okundu')}</b>` : r.added ? `<b>${text('New','Yeni')}</b>` : ''}
       ${glyph('next',17)}</button>`).join('') ||
       `<p class="hint">${text('No matches. Try another level or search term.','Sonuç bulunamadı. Başka bir seviye veya kelime dene.')}</p>`;
@@ -294,7 +310,7 @@ function browseReadings() {
   draw();
   modal.setAttribute('aria-labelledby','browse-title');
   modal.addEventListener('close',()=>modal.removeAttribute('aria-labelledby'),{once:true});
-  modal.showModal();
+  if (!modal.open) modal.showModal();
   $('browse-title').focus({preventScroll:true});
 }
 
@@ -371,6 +387,8 @@ function receiveSharedArticle() {
   const fields = ['title','text','url'];
   if (!fields.some(k=>clean.searchParams.has('share_'+k))) {
     if (initialView === 'readings') browseReadings();
+    if (initialView === 'courses') openCourses();
+    if (initialView === 'longreads') browseReadings('long');
     if (initialView === 'setup') openReadingPlan();
     if (initialView === 'install') {
       settingsDialog();

@@ -784,4 +784,9 @@ const conceptQuestions = {
   }
 };
 
+for (const course of (typeof module === 'undefined' ? Courses : require('./courses/catalog')).all) {
+  for (const lang of ['en','tr']) {
+    for (const lesson of course[lang]) conceptQuestions[lang][lesson.title] = lesson.prompts;
+  }
+}
 if (typeof module !== 'undefined') module.exports = ConceptCards;

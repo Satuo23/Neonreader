@@ -103,7 +103,7 @@ test('adaptive choices favour weak skills on unseen texts, then rotate through t
 test('both shipped curricula support promotion from each level and a return to level one', () => {
   const source = ['passages','extra','explanations','curriculum']
     .map(name => readFileSync(join(__dirname,'..',name + '.js'),'utf8')).join('\n');
-  const {banks,difficulty,skills} = vm.runInNewContext(source + '\n;({banks,difficulty,skills})');
+  const {banks,difficulty,skills} = vm.runInNewContext(source + '\n;({banks,difficulty,skills})', {Courses:require('../courses/catalog')});
   for (const language of ['en','tr']) {
     const history = [];
     const play = score => {

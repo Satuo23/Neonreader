@@ -73,7 +73,7 @@ test('all built-in readings have five distinct, self-contained prompts in their 
   const {runInNewContext} = require('node:vm');
   const code = ['passages.js','extra.js','explanations.js','curriculum.js']
     .map(file => readFileSync(join(__dirname,'..',file),'utf8')).join('\n');
-  const banks = runInNewContext(code+'\nbanks');
+  const banks = runInNewContext(code+'\nbanks', {Courses:require('../courses/catalog')});
   for (const [lang,bank] of Object.entries(banks)) {
     const seen = new Set();
     for (const [,title] of bank) {

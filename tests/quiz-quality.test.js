@@ -8,7 +8,7 @@ const {runInNewContext} = require('node:vm');
 const source = ['passages.js','extra.js','explanations.js','curriculum.js']
   .map(file => readFileSync(join(__dirname,'..',file),'utf8')).join('\n');
 const {banks,skills,difficulty,explanationBank,newReadingStart} =
-  runInNewContext(source + '\n({banks,skills,difficulty,explanationBank,newReadingStart})');
+  runInNewContext(source + '\n({banks,skills,difficulty,explanationBank,newReadingStart})', {Courses:require('../courses/catalog')});
 
 // Distinguishing phrases from the reviewed answer key, in passage order.
 // The UI shuffles the options but still grades the first source option as correct.
@@ -42,7 +42,67 @@ const keyPhrases = {
     ["resemblance", "area blocked"],
     ["period", "fortnight"],
     ["certainty", "brother’s"],
-    ["Sole", "share"]
+    ["Sole", "share"],
+    ["red hats", "one colour"],
+    ["Notes", "vivid"],
+    ["bear", "both"],
+    ["empty", "booked"],
+    ["Ten", "obvious"],
+    ["links", "edge"],
+    ["missing", "real props"],
+    ["smell", "confuse"],
+    ["Choosing", "material"],
+    ["emptied", "section"],
+    ["independently", "Ordinary"],
+    ["attention", "managed"],
+    ["neighbour", "taking photos"],
+    ["claimed back", "reward"],
+    ["design", "green"],
+    ["Twelve", "Packing"],
+    ["pressures", "sold"],
+    ["larger share", "half"],
+    ["burden", "studio"],
+    ["Eight", "gives up"],
+    ["together", "stacks"],
+    ["out of turn", "lengthy"],
+    ["same decision", "decide later"],
+    ["hold each place", "stayed home"],
+    ["model", "water"],
+    ["air", "hand"],
+    ["awareness", "where"],
+    ["left", "as the words"],
+    ["volunteering", "Silence"],
+    ["written", "undamaged"],
+    ["group", "Mixing"],
+    ["ticket seller", "outlast"],
+    ["already", "chance"],
+    ["Ten", "guesses"],
+    ["several", "Familiarity"],
+    ["shaped", "report"],
+    ["cold", "sun"],
+    ["Many", "rules out"],
+    ["different part", "evening"],
+    ["Needed", "another"],
+    ["meanings", "coat"],
+    ["reach", "substitute"],
+    ["leaving", "Printing"],
+    ["Equal blame", "additional"],
+    ["burdens", "homes"],
+    ["shape", "image"],
+    ["doubts", "votes"],
+    ["greeting", "memory"],
+    ["Six", "given moment"],
+    ["Sixteen", "left than"],
+    ["more requests", "sunny spots"],
+    ["missing", "more clay"],
+    ["Twenty", "Adding names"],
+    ["already covered", "Three days"],
+    ["zero", "total wait"],
+    ["practice time", "strained"],
+    ["Drivers", "exceeded"],
+    ["influence", "crowd"],
+    ["lots", "clean"],
+    ["Scarcity", "families"]
   ],
   tr: [
     ['adınızı','az dikkat'], ['kaseyi','Kaseyi'],
@@ -76,24 +136,87 @@ const keyPhrases = {
     ["sitemi", "anlatıcının sesinden"],
     ["yapılan ziyaret", "bitişik alanda"],
     ["Alıcılar", "düzenlenme amacıyla"],
-    ["hangi zaman", "Kesin"]
+    ["hangi zaman", "Kesin"],
+    ["şapkalı", "renge"],
+    ["notu", "sık"],
+    ["Ayıya", "iki"],
+    ["boş", "Satışların"],
+    ["On", "Sonucu"],
+    ["geçişleri", "önünde"],
+    ["unuttuğu", "Gerçek"],
+    ["hatırlatması", "karıştırabileceği"],
+    ["seçmeyi", "tarif"],
+    ["üstten", "göz"],
+    ["bağımsız", "Ek prova"],
+    ["Dikkati", "tamamladı"],
+    ["Komşusu", "fotoğraf"],
+    ["Geri", "İade"],
+    ["tasarım", "Yeşil"],
+    ["On iki", "paketlenmesi"],
+    ["farklı", "Satılmaları"],
+    ["payı", "Yarıya"],
+    ["üstlenmek", "stüdyonun"],
+    ["Sekiz", "vazgeçiyor"],
+    ["birlikte", "üst üste"],
+    ["Sırası gelmeden", "uzun"],
+    ["aynı karara", "erteleme"],
+    ["on dakika", "gelmeyen"],
+    ["maketi", "dalgalandırdı"],
+    ["Havanın", "Elini"],
+    ["temas", "uygulandığı"],
+    ["soluna", "aynı anda"],
+    ["kendiliğinden", "Susmanın"],
+    ["dökülmüş", "hasarsız"],
+    ["grubunu", "karıştırmak"],
+    ["biletçi", "kaynağını"],
+    ["önceden", "şansa"],
+    ["On", "artabilir"],
+    ["işlev", "tanıdık"],
+    ["etkilemiş", "anlattıklarına"],
+    ["Soğuk", "güneş"],
+    ["Birçok", "elemeyi"],
+    ["farklı", "akşam"],
+    ["gereklidir", "ek bir"],
+    ["anlamını", "Paltosunu"],
+    ["kapsamını", "almamak"],
+    ["düzeltmeden", "Baskı"],
+    ["Kusur", "ek bir ceza"],
+    ["yükünün", "evlerin"],
+    ["biçiminin", "reklamda"],
+    ["birer", "oylayacağı"],
+    ["sondaki", "anısını"],
+    ["Altı", "Belli"],
+    ["On altı", "Kaldırılan"],
+    ["yeni saksının", "Güneşli"],
+    ["eksik", "sipariş"],
+    ["Yirmi", "isim yazma"],
+    ["eksiğin", "Üç"],
+    ["Yeni süre", "toplam"],
+    ["alıştırma", "Büyüme"],
+    ["Sürücü", "aşması"],
+    ["geniş etki", "Kalabalık"],
+    ["Kura", "Temiz"],
+    ["kaygısıyla", "ailelere"]
   ]
 };
 
 for (const [lang,bank] of Object.entries(banks)) {
-  test(lang+' expands every subject and offers eight readings at each difficulty', () => {
+  test(lang+' retains the original subjects and offers twenty readings at each difficulty', () => {
     const first = newReadingStart[lang];
-    assert.equal(first,lang === 'en' ? 22 : 17);
-    assert.equal(bank.length,40);
+    assert.equal(first,40);
+    assert.equal(bank.length,100);
     assert.equal(new Set(bank.map(row=>row[1])).size,bank.length,'titles identify past reads');
     assert.equal(new Set(bank.map(row=>row[2])).size,bank.length);
     const subjects = rows => new Set(rows.map(row=>row[0]));
-    assert.equal(subjects(bank).size,15);
-    assert.deepEqual(subjects(bank.slice(first)),subjects(bank.slice(0,first)));
+    assert.equal(subjects(bank).size,16);
+    const old = bank.slice(0,first);
+    assert.equal(subjects(old).size,15);
+    assert.deepEqual(subjects(old.slice(lang === 'en' ? 22 : 17)),subjects(old));
+    assert.equal(subjects(bank.slice(first)).size,5);
     for (const level of [1,2,3,4,5]) {
-      assert.equal(difficulty[lang].filter(n=>n===level).length,8,'level '+level);
+      assert.equal(difficulty[lang].filter(n=>n===level).length,20,'level '+level);
     }
-    for (const [,title,body] of bank.slice(first)) {
+    for (const [,title,body] of bank.slice(lang === 'en' ? 22 : 17)) {
       assert.ok(body.trim().split(/\s+/u).length>=70,title);
       assert.equal(body,body.trim());
     }

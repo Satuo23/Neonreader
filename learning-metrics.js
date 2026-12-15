@@ -45,12 +45,13 @@ const LearningMetrics = (() => {
       first.push(run);
       if (!levelKnown(run.level)) continue;
       if (mode !== 'classic' && !(Number.isInteger(run.target) && run.target >= 80 && run.target <= 600)) continue;
-      const key = mode === 'classic' ? run.level : run.level + '/' + run.target;
+      const length = run.words >= 500 ? 'long' : 'short';
+      const key = [length,run.level,mode === 'classic' ? '' : run.target].join('/');
       if (!groups.has(key)) groups.set(key, []);
       const group = groups.get(key);
       group.push(run);
       // Use the most recently completed comparison, with equal sample sizes.
-      // Some levels currently have only two titles. Surface the actual counts.
+      // A single pair is shown as an observation, never a trend.
       const n = Math.min(3, Math.floor(group.length / 2));
       if (n) comparison = {
         level:run.level, before:group.slice(-2 * n, -n), after:group.slice(-n)

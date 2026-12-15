@@ -1,6 +1,6 @@
-# Neon Reader 4.3 beta
+# Neon Reader 4.6 beta
 
-A bilingual speed reading game with 40 English and 40 original Turkish passages across 15 domains per language. Run `python3 -m http.server 3000` and visit `http://localhost:3000/`. Deploy the repository root as a static site over HTTPS.
+A bilingual speed reading game with 100 English and 100 Turkish passages across 16 domains per language. Run `python3 -m http.server 3000` and visit `http://localhost:3000/`. Deploy the repository root as a static site over HTTPS.
 
 ## First visit
 
@@ -14,7 +14,7 @@ See the [beta checklist](BETA.md) for release checks, device testing and moving 
 
 ## Finding your way around
 
-Open [Browse readings](index.html#readings) or use **Today → Browse 40 readings**. Each language has eight passages at each of five difficulty levels. Search by title or topic, filter by level or choose **New** or **Unread**. New shows the 18 English or 23 Turkish additions in this release. Unread uses your timed reading history in the selected language. Choose a passage to see its word count and choose a mode before the timer starts.
+Open [Browse readings](index.html#readings) or use **Today → Browse 100 readings**. Each language has 20 passages at each of five levels. Search by title or topic, filter by level or choose **New**, **Unread** or **Long reads**. New shows the 60 course lessons in your current language. Unread uses your timed reading history in the selected language. Choose a passage to see its word count and choose a mode before the timer starts.
 
 Use the bottom bar on phones or the top bar on desktop. **Today** puts the next reading or review first. Tap a count to open its section, or choose the difficulty, domain, passage and reading mode below. **Progress** has three views. Overview shows rank, recall and reading history. Skills breaks down comprehension, domains and languages. This week makes a report you can download or share.
 
@@ -22,12 +22,27 @@ The artwork, Manrope fonts and selected Lucide icons load from the site and are 
 
 Back and Forward move between app sections. A reading, quiz and report share a single temporary history entry. Leaving a saved article attempts to record the position. If a bookmark cannot be saved, you can stay in the reader. Explicit reloads open Today.
 
+## Courses and immersive reading
+
+Open [Courses](index.html#courses) or choose **Today → Courses**. Psychology, Economics, Neuroscience, Philosophy and Systems Thinking each have 12 lessons in English and Turkish. Each course ends in a [long read](index.html#longreads) of 500–1,500 words. The two languages cover the same new concepts through localised readings. Estimated minutes cover reading time only.
+
+Pick any lesson, review its objective, then choose your mode. Finish a timed reading and submit both quiz answers to complete the lesson, regardless of the score. Each title counts once in its language. Today offers the first unfinished lesson of the most recently studied incomplete course. Progress is reconstructed from saved quiz history, including restored backups.
+
+In Classic, choose **Focus** to hide distractions. Choose **Listen** for the new player. It requires a matching speech voice that the browser identifies as local. Play or Practice words turns this reading into untimed practice. Tap a word and repeat it aloud. There is no microphone or speech grading. Resume repeats the current short phrase. Listening and practice quizzes add no speed, XP, timed history, placement or course credit. Article bookmarks and saved idea cards remain available.
+
+## Progress reports
+
+- **Overview** pairs speed and accuracy for comparable groups. First reads under 500 words and longer readings are compared separately. Earlier records with no word count are treated as short. Percentage points are the change in the displayed quiz percentages.
+- **Words and ideas** shows 7 days, 4 weeks or 12 weeks ending today. Select a bar for exact dates and counts. Vocabulary counts distinct terms in the current deck, grouped by creation date in the selected language. Deleted cards drop out. Undated terms count only in the total. Idea recall uses self-ratings following at least 24 hours away from the card.
+- **Skills** shows correct answers by subject across levels and modes. Highlights require at least two subjects with three distinct first readings apiece and different accuracy. The next step prioritises due ideas, then unseen practice at your current level in a lower-scoring subject when available.
+- **This week** compares the latest seven local calendar days with the preceding seven in your current language. The downloadable PNG summarises activity across both languages, including rereads, with no titles, words or article content. Reports are generated on this device.
+
 ## Learning from articles
 
 - **Today** suggests a reading, resumes the latest unfinished article or brings up due reviews. Estimated minutes use up to five recent perfect Classic first reads in the active language, with 200 WPM as the fallback. Quiz accuracy covers the current day and six preceding calendar days.
 - **Library** saves links, imports and pasted articles separately per language. Search article text and notes, star favourites, filter by reading status, and resume unfinished text. Selecting **Finish reading** after resuming measures the remaining words and time only.
 - In **Classic** mode, select a phrase or tap a section. Choose **Highlight**, **Bookmark** or **Idea card**. Use **Library → Highlights** to attach a note. Flow and Pulse keep a position in the text, and **Start over** returns to the beginning.
-- **Idea cards** are available after any reading and from saved passages or highlights. Choose recognition, comprehension, inference, application or critical thinking, then answer in your own words. All 80 built-in readings have five individual writing prompts. Personal articles use editable templates. These are open questions that you rate yourself. The original two-question quiz keeps its separate score.
+- **Idea cards** are available after any reading and from saved passages or highlights. Choose recognition, comprehension, inference, application or critical thinking, then answer in your own words. All 200 built-in readings have five individual writing prompts. Personal articles use editable templates. These are open questions that you rate yourself. The original two-question quiz keeps its separate score.
 - **Study article** opens from the Library or a personal reading report. Add your own comprehension questions and key insights, then retrieve the answer before revealing it. This ungraded practice does not affect reading XP, quiz scores or scheduled reviews.
 - The article workspace includes a reusable English or Turkish **AI question prompt**. Copy the template as-is or opt in to include the article text. Neon Reader never sends it to an AI service. If you run it elsewhere, verify the output against the reading and add the questions you want to keep.
 - **Daily review** on Today opens due cards for the active language. An article's own due-review link limits the queue to that article. Key insights use the same spaced schedule, reveal-first self-rating and backup format as idea cards.

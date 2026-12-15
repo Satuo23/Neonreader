@@ -27,6 +27,21 @@
         'İnternete bağlıyken okuyucuyu aç ve Ayarlar → Neon Reader’ı yükle bölümünü kontrol et. Kurulum başarısız olursa Çevrimdışı kurulumu yeniden dene’ye dokun. Tarayıcı menüsünde Yükle’yi, iPhone’da Safari → Paylaş → Ana Ekrana Ekle’yi seç. Hazır metinler, kaydettiğin metinler ve kartlar çevrimdışı çalışır. Yalnızca bağlantıyı kaydettiysen internet gerekir.'
       ],
       [
+        'How do I continue a course?', 'Kursa nasıl devam ederim?',
+        'Choose Today → Courses. Start any lesson or open Long reads from Browse readings. Finish a timed reading and answer both questions to complete the lesson. Today offers your next lesson. English and Turkish progress are separate.',
+        'Bugün → Kurslar bölümünden istediğin derse başla. Uzun metinleri görmek için metin listesinde Uzun metinler’i seç. Dersi tamamlamak için süreli okumayı bitirip iki soruyu da yanıtla. Sonraki ders Bugün ekranında görünür. İngilizce ve Türkçe ilerlemen ayrı tutulur.'
+      ],
+      [
+        'Can I listen and practise pronunciation?', 'Dinleyip telaffuz çalışabilir miyim?',
+        'Start a Classic reading. Focus hides distractions. Listen uses an installed local voice in the selected language. Choose Play or Practice words to stop timing. Tap a word and repeat it aloud. No microphone is used. Listening quizzes do not add XP, speed data or course credit.',
+        'Klasik okumaya başla. Odaklan ile ekrandaki ayrıntıları gizle. Dinle, seçtiğin dilde cihazda yüklü bir ses kullanır. Oynat veya Kelime çalış ile süre ölçümü biter. Bir kelimeye dokun ve sesli tekrarla. Mikrofon kullanılmaz. Dinleme testleri XP, hız ölçümü veya ders ilerlemesi sağlamaz.'
+      ],
+      [
+        'What does Progress measure?', 'İlerleme neyi ölçer?',
+        'Compare first reads of similar length at the same level and pace setting. Words counts distinct saved terms in your current deck. Select a bar to see the dates. Skills compares subjects after three different readings in each. This week compares two seven-day periods in the current language. The downloadable picture combines both languages.',
+        'Aynı seviye ve hız ayarında, benzer uzunluktaki ilk okumalarını karşılaştır. Kelime sayısı destendeki farklı kelimeleri gösterir. Tarihleri görmek için çubuğa dokun. Beceriler her konudan üç farklı metin okuduğunda konuları karşılaştırır. Bu hafta, seçili dilde yedişer günlük iki dönemi karşılaştırır. İndirilen görsel iki dili birleştirir.'
+      ],
+      [
         'How do I turn a link into an article?', 'Bir bağlantının tam metnini nasıl kaydederim?',
         'On Android, share a public link to the installed app, or paste it in Library → Save article. Choose Import full text, check the start and end of the preview, then Save to library. For a saved excerpt, check Manage. Save a copy keeps the original with its notes.',
         'Android’de herkese açık bağlantıyı yüklü uygulamayla paylaş veya Kitaplık → Makale kaydet bölümüne yapıştır. Tam metni al’a dokun, önizlemenin başını ve sonunu kontrol et ve Kitaplığa kaydet’i seç. Kayıtlı bir alıntı için Yönet menüsüne bak. Kopya kaydet seçeneği özgün metni notlarıyla birlikte korur.'

@@ -150,3 +150,27 @@ test('abandoning a queued import removes it before a worker becomes available',a
   await Promise.all(jobs);
   assert.equal(count,2);
 });
+
+test('accepts exactly the two public reader origins during migration', async t=>{
+  const next='https://neon.23transfer.com';
+  let loads=0;
+  const path=await start(t,{load:async()=>{loads++;throw Error('offline fixture');}})+'/v1/article';
+  for (const domain of [origin,next]) {
+    for (const method of ['OPTIONS','POST']) {
+      const res=await fetch(path,{...request,method,headers:{...headers,Origin:domain},
+        body:method==='POST'?request.body:undefined});
+      assert.equal(res.status,method==='POST'?422:204);
+      assert.equal(res.headers.get('access-control-allow-origin'),domain);
+      assert.equal(res.headers.get('vary'),'Origin');
+      assert.equal(res.headers.get('access-control-allow-credentials'),null);
+    }
+  }
+  for(const domain of ['null','https://23transfer.com','http://neon.23transfer.com',next+'.example.org',next+':8443']) {
+    const res=await fetch(path,{...request,headers:{...headers,Origin:domain}});
+    assert.equal(res.status,403);
+    assert.equal(res.headers.get('access-control-allow-origin'),null);
+  }
+  assert.equal(loads,2);
+  const custom=await start(t,{origin:next});
+  assert.equal((await fetch(custom+'/v1/article',{method:'OPTIONS',headers})).status,403);
+});

@@ -38,8 +38,11 @@ async function readLink(request) {
 
 // No account, tokens, storage or URL logging. CORS limits browser access only.
 // A service-wide ceiling also bounds work from clients that forge Origin.
-export function articleServer({origin = 'https://neonreader.onrender.com', load = fetchArticle, parse = parsePage,
+const readerOrigins = ['https://neonreader.onrender.com', 'https://neon.23transfer.com'];
+
+export function articleServer({origin = readerOrigins, load = fetchArticle, parse = parsePage,
   queueTimeout = 12000} = {}) {
+  const allowed = new Set(Array.isArray(origin) ? origin : [origin]);
   let active = 0;
   const recent = [];
   const waiting = [];
@@ -91,8 +94,8 @@ export function articleServer({origin = 'https://neonreader.onrender.com', load 
     res.setHeader('Vary', 'Origin');
     if (req.url === '/health' && req.method === 'GET') return reply(200, {ok:true});
     if (req.url !== '/v1/article') return reply(404);
-    if (req.headers.origin !== origin) return reply(403);
-    res.setHeader('Access-Control-Allow-Origin', origin);
+    if (!req.headers.origin || !allowed.has(req.headers.origin)) return reply(403);
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
     res.setHeader('Access-Control-Expose-Headers','Retry-After');
     if (req.method === 'OPTIONS') {
       res.setHeader('Access-Control-Allow-Methods', 'POST');

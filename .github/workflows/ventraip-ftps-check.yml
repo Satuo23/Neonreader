@@ -93,6 +93,12 @@ jobs:
                   print("Selected folder is", "a child" if len(choices)==1 else "unconfirmed FTP home")
                   remaining = set(target)-{".well-known","cgi-bin",".ftpquota","error_log"}
                   print("Content category:", "empty" if not remaining else "server configuration only" if remaining=={".htaccess"} else "reader files" if {"account-api.js","sw.js","index.html"}<=remaining else "existing content")
+                  if len(choices)==1:
+                      standard={".htaccess",".ftpquota",".ftpaccess",".htpasswd",".lastlogin",".DS_Store",".user.ini","cgi-bin","error_log",".well-known","logs","etc","tmp","mail","ssl","public_ftp","public_html","neon-reader-site","neon.23transfer.com"}
+                      print("Destination category counts:",len(remaining),"nonstandard:",len(remaining-standard),"directories:",sum(target[n]=="dir" for n in remaining))
+                      print("Destination flags: hosting config", ".htaccess" in target, "nested site",bool(set(target)&set(allowed)), "public_html","public_html" in target,"web index",bool({"index.php","index.html","index.htm","default.html"} & set(target)))
+                      print("Destination hidden only:",all(n.startswith(".") for n in remaining),"archive present:",any(n.lower().endswith(".zip") for n in remaining))
+                      print("Destination permissions: direct mapping",choices[0].endswith("neon.23transfer.com"),"under web parent",choices[0].startswith("public_html/"))
                   print("Shared parent indicators:", bool(set(root) & {"public_html","wp-admin","index.php","wp-content","wp-config.php","mail","etc","www"}))
                   print("Subdomain DNS matches FTP address:", ftp.sock.getpeername()[0] in {item[4][0] for item in socket.getaddrinfo("neon.23transfer.com",443)})
                   print("Current directory is accessible; encrypted directory listing succeeded.")

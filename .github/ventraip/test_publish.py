@@ -185,6 +185,15 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(len(self.srv.writes), 1)  # Only a temporary mapping check
         self.assertTrue(self.srv.writes[0].startswith('neon-check-'))
 
+    def test_preserve_hosting_configuration(self):
+        self.srv.entries[self.srv.target + '/.htaccess'] = b'hosting rules'
+        self.srv.entries[self.srv.target + '/other.txt'] = b'keep'
+        before = self.srv.entries.copy()
+        p.run('publish')
+        for key, value in before.items():
+            self.assertEqual(self.srv.entries[key], value)
+        self.assertNotIn('.htaccess', self.srv.writes)
+
     def test_direct_child(self):
         self.srv.entries.pop(self.srv.target)
         self.srv.target = p.DOMAIN

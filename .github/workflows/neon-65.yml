@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   install:
-    if: github.repository == 'Satuo23/Neonreader' && github.event.before == '0014bf015241f2684aa098a31dac9b122f309bce' && github.run_attempt == 1
+    if: github.repository == 'Satuo23/Neonreader' && github.event.before == '19e20af91c37ac2d398a68f61e162b624c67f7ef' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -31,6 +31,21 @@ jobs:
           sha256sum --quiet -c .github/ventraip/site.sha256
           python3 .github/ventraip/test_publish.py
           php -l account.php
+      - name: Check production API readiness without sending an email
+        run: |
+          python3 - <<'PY'
+          import http.client,json
+          domain='neon.23transfer.com'
+          conn=http.client.HTTPSConnection(domain,timeout=35)
+          conn.request('POST','/account.php',body=b'{"action":"read"}',headers={
+            'User-Agent':'NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)',
+            'Origin':'https://'+domain,'Accept':'*/*','Content-Type':'application/json','X-Neon-Request':'1'})
+          r=conn.getresponse()
+          print('Account response',r.status)
+          body=r.read(256)
+          print('Account check result', {b'{"error":"session"}':'session required', b'{"error":"setup"}':'setup incomplete', b'{"error":"origin"}':'origin rejected'}.get(body,'other'))
+          assert r.status==401 and json.loads(body).get('error')=='session'
+          PY
       - name: Prepare a single-use public encryption key for the two PHP modules
         id: receiver
         run: |
@@ -175,8 +190,9 @@ jobs:
               try:
                   conn.request('POST','/account.php',b'{"action":"read"}',{'Origin':'https://'+PUBLIC,
                       'User-Agent':'NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)',
-                      'Content-Type':'application/json','X-Neon-Request':'1'})
+                      'Content-Type':'application/json','Accept':'*/*','X-Neon-Request':'1'})
                   r=conn.getresponse()
+                  print('Account response',r.status)
                   check(r.status==401 and json.loads(r.read(256)).get('error')=='session')
               finally:conn.close()
           

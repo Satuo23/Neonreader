@@ -73,7 +73,7 @@ def web(host, path):
     # Direct connections only. Do not follow a redirect to another domain.
     conn = HTTPSConnection(host, timeout=18, context=ssl.create_default_context())
     try:
-        conn.request('GET', '/' + path, headers={'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity'})
+        conn.request('GET', '/' + path, headers={"User-Agent":"NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)", "Accept":"text/html, */*", 'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity'})
         response = conn.getresponse()
         return response.status, response.read(512 * 1024)
     finally:
@@ -111,6 +111,19 @@ def check_existing(ftp, files):
             if not prefix and name in IGNORED:
                 continue
             path = prefix + '/' + name if prefix else name
+            # Preserve cPanel-managed directives and any unrelated files.
+            # Never read their contents or include them in the public build.
+            if path == '.htaccess':
+                require(kind == 'file', 'Unexpected configuration link.')
+                pending.discard(path)
+                print('PASS Preserving existing cPanel web configuration.')
+                continue
+            if path not in directories and path not in files:
+                require(not (name.lower().startswith(('index.', 'default.', 'wp-'))
+                             or name.lower() in {'.git', 'neon-reader-private', 'config.php'}
+                             or path.lower() in files or path.lower() in directories),
+                        'Unexpected content in destination. Review the web root.')
+                continue
             if path in directories and kind == 'dir':
                 missing.remove(path)
                 visit(path)
@@ -127,7 +140,7 @@ def check_existing(ftp, files):
         except error_perm as error:
             require(str(error).startswith('550'), 'Unable to check server configuration.')
         else:
-            verify_remote(ftp, '.htaccess', files['.htaccess'], 'Existing server configuration needs manual review.')
+            print('PASS Preserving existing hidden web configuration.')
             pending.remove('.htaccess')
     return pending, missing
 
@@ -172,7 +185,7 @@ def install(ftp, files, pending, missing):
         except Exception:
             ftp.delete(temp)
             raise
-    print('PASS All public files verified. Uploaded', len(pending), 'and kept', len(files)-len(pending), 'matching files.')
+    print('PASS Upload checks completed. Uploaded', len(pending), 'and preserved', len(files)-len(pending), 'existing files.')
 
 
 def smoke(files):

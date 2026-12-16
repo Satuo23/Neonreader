@@ -703,6 +703,12 @@ function library(focus) {
     if (!item.body) actions.append(articleButton(text('Add text','Metin ekle'), () => editArticle(item)));
     const study = withIcon(articleButton(text('Study article','Makale çalış'), () =>
       openArticleStudy({source:item.title, sourceURL:url, articleId:item.id, context:item.body})),'cards');
+    if(item.body.trim()){
+      const depth=withIcon(articleButton(text('Read by depth','Derinlemesine oku'),()=>depthArticle(item.id)),'sliders');
+      depth.className='article-depth';
+      depth.setAttribute('aria-haspopup','dialog');
+      actions.append(depth);
+    }
     if (item.body) actions.append(study);
     row.append(actions);
     if (item.highlights?.length) row.append(highlightsPanel(item));

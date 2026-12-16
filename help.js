@@ -27,6 +27,16 @@
         'İnternete bağlıyken okuyucuyu aç ve Ayarlar → Neon Reader’ı yükle bölümünü kontrol et. Kurulum başarısız olursa Çevrimdışı kurulumu yeniden dene’ye dokun. Tarayıcı menüsünde Yükle’yi, iPhone’da Safari → Paylaş → Ana Ekrana Ekle’yi seç. Hazır metinler, kaydettiğin metinler ve kartlar çevrimdışı çalışır. Yalnızca bağlantıyı kaydettiysen internet gerekir.'
       ],
       [
+        'How does Read by depth work?', 'Derinlemesine oku nasıl çalışır?',
+        'Choose a passage on Today or open a saved text in Library. Select Read by depth and choose a percentage. Your device selects original sentences using paragraph position and repeated words. Tap … to see what was omitted. Short extracts can miss context, so choose 100% to check the source. Select a sentence to make an idea card. This preview leaves your place and scores unchanged.',
+        'Bugün ekranından bir metin seç veya Kitaplık’ta kayıtlı bir yazıyı aç. Derinlemesine oku seçeneğine dokun ve bir yüzde seç. Cihazın paragraf konumuna ve tekrarlanan sözcüklere göre özgün cümleleri seçer. Atlanan yerler için … işaretine dokun. Kısa seçkiler bağlamı eksik bırakabilir. Metnin tamamı için %100’ü seç. Fikir kartı oluşturmak için bir cümle seç. Önizleme puanlarını ve kaldığın yeri değiştirmez.'
+      ],
+      [
+        'How do I keep something from a story?', 'Bir hikâyeden nasıl fikir kaydedebilirim?',
+        'Open each Original online once before travelling offline. In The Memory Ferry, switch voices, choose a depth and carry a sentence. Some lines change the possible endings. After an ending, choose Review in Neon Reader, write your thoughts and save an idea card for tomorrow. Story progress stays in this browser and is separate from learning backups and sync. Saved idea cards use the same sync and backup settings as your other cards.',
+        'Çevrimdışı okumak için önce her hikâyeyi internet bağlantısıyla bir kez aç. Hatıra Vapuru’nda anlatıcıyı değiştir, derinliği seç ve bir cümle taşı. Bazı cümleler sonu değiştirir. Hikâye bitince Neon Reader’da incele seçeneğini aç, düşüncelerini yaz ve yarın için bir fikir kartı kaydet. Hikâyedeki ilerlemen bu tarayıcıda kalır, eşitleme ve öğrenme yedeğine girmez. Kaydettiğin fikir kartları diğer kartlarla aynı eşitleme ve yedekleme ayarlarını kullanır.'
+      ],
+      [
         'Where can I find a short lesson?', 'Kısa dersleri nerede bulabilirim?',
         'Open Today → Discovery. Pick a journey, think through the question, then reveal the explanation. Open the other language, save the idea to Galaxy or try the weekly challenge. Each ten-lesson stage ends with a real-life example. Your weekly answers are self-ratings. They never change quiz scores or XP.',
         'Bugün → Keşfet bölümünde bir yolculuk seç. Soruyu düşün ve açıklamayı aç. Diğer dilde okuyabilir, fikri Galaksi’ye kaydedebilir veya haftalık sınavı deneyebilirsin. Her on dersin sonunda günlük hayattan bir örnek var. Haftalık yanıtlarını kendin değerlendirirsin. Test puanların ve XP değerlerin değişmez.'

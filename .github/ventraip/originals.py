@@ -1,6 +1,6 @@
-"""One bounded, idempotent public update from the verified Neon Reader 6.5 build."""
+"""Bounded upgrade from the verified first Originals release to Neon Reader 7."""
 from hashlib import sha256
-from http.client import HTTPSConnection
+from http.client import HTTPSConnection, HTTPException
 from io import BytesIO
 import os
 import re
@@ -13,10 +13,16 @@ import publish as p
 # Order matters. The reader cannot link to an incomplete episode and the
 # replacement service worker can install only after its dependencies exist.
 prior = {
-    'originals-1.html': None, 'originals-1.webp': None,
-    'studio.css': 'f530daee674706192625c40465b34eb8168871b59aa837661a4cf36f646277ce',
-    'studio.js': '156d3ebfa373be9edb7f4c8b5b939c88d0ca68ffa42564bc8fddb625b0cc2240',
-    'sw.js': '33f5484ff81903b4297833227ad8f18a14f813b653b24212416708c62f9ee1d0'
+    'memory-ferry.html': None, 'ferry.webp': None,
+    'studio.css': 'f9d945d23bc20759153deaaa0b9cb6445bae2f152fbe9a5bb8621c6f333330de',
+    'studio.js': '5570a61d18573dd9cfb7bb0b8ea224aacb7f93523209188bd10cee3dc74f2cae',
+    'library.js': '308f8e1b5697e40ce2df3db42e1eeed896f444d07247a542bb3bf49ca74699cb',
+    'onboarding.js': 'a69b9282fcbf475e0a4b55005eb6429c3bf6292a2d9f2038ed72f524d71c2515',
+    'help.js': '72c09c852593081eeb88dd6805f25f5499cbbc29b324c37c3d9c4ca996118738',
+    'help.html': '23006bd060089b710009c57fabf71491569029176ba08e07e7f7df90dd254622',
+    'welcome.html': '983348f9a3a0ce5e9af8aaf6c9ffaad142eff4fc400f36ca9b453f412c39db95',
+    'app.js': 'e29ce98b94814bddf56d4c0016831773d704915c09be8ce7be9a3821d8bf88e9',
+    'sw.js': '269478c0a36094f1b9eebb79b87a9400017944adada3d823dc8e8169d5bcfc44'
 }
 
 def check(ok):
@@ -24,12 +30,14 @@ def check(ok):
 
 def connect():
     host = os.environ['FTP_SERVER'].strip()
+    user, password = os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD']
     check(re.fullmatch(r'[a-zA-Z0-9.-]+',host))
+    check(user and password and not any(c in user+password for c in '\r\n'))
     ftp = p.SecureFTP(context=ssl.create_default_context(), timeout=45)
     try:
         ftp.connect(host,21)
         ftp.auth()
-        ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+        ftp.login(user,password)
         ftp.prot_p()
         check(p.list_types(ftp).get(p.DOMAIN)=='dir')
         home=ftp.pwd()
@@ -76,7 +84,7 @@ def web(name,data):
             if res.status==200 and res.read(len(data)+1)==data:
                 print('PASS HTTPS',name or 'home',len(data),'bytes')
                 return
-        except OSError:
+        except (OSError,HTTPException):
             pass
         finally:
             conn.close()
@@ -84,6 +92,8 @@ def web(name,data):
     raise p.Stop('HTTPS verification failed')
 
 def deploy(files):
+    # The same bound is enforced by current() during recovery.
+    check(all(0<len(files[n])<=4*1024**2 for n in prior))
     original,temps,attempted={},{},[]
     print('Checking verified FTPS and isolated Neon Reader directory')
     ftp=connect()
@@ -110,14 +120,15 @@ def deploy(files):
                 del temps[name]
             web(name,files[name])
         web('',files['index.html'])
-        print('PASS Episode 1, Today and offline reader verified')
+        print('PASS The Memory Ferry, reader and offline worker verified')
     except Exception:
         if attempted:
             print('Restoring the verified pre-release files')
             ftp.close()
             ftp=connect()
             failed=0
-            for name in attempted:
+            # Remove new links before removing the files they reference.
+            for name in reversed(attempted):
                 try:
                     now=current(ftp,name)
                     if now==original[name]: continue
@@ -125,6 +136,7 @@ def deploy(files):
                     if original[name] is None: ftp.delete(name)
                     else:
                         temps[name]=stage(ftp,original[name])
+                        check(current(ftp,name)==files[name])
                         ftp.rename(temps[name],name)
                         del temps[name]
                     check(current(ftp,name)==original[name])

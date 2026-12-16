@@ -1,8 +1,8 @@
-const cacheName = 'neon-reader-v6.5-originals-1';
+const cacheName = 'neon-reader-v7.0-ferry-1';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [
-  'originals-1.webp','organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
+  'originals-1.webp','ferry.webp','organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
   'studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',
   'courses/psychology.js','courses/economics.js','courses/neuroscience.js','courses/philosophy.js','courses/systems.js','courses/catalog.js',
   'immersion.js','immersion.css','insights.js','courses.js','learning.css',
@@ -33,38 +33,46 @@ self.addEventListener('activate',event=>{
     await self.clients.claim();
   })());
 });
-// Never put the optional episode in the atomic app installation. Cache only
-// an exact public release, with a single canonical key for both languages.
-const episode = local('originals-1.html');
+// Leave the previous episode's cache intact across shell upgrades. Each
+// bilingual story has just one public key and an independent in-flight read.
 const bookCache = 'neon-originals-1';
-const episodeSha = '37266c6b052e530be8edbcf17a08f47306df9827de2c64aead17f208c936626c';
-let pendingStory;
-async function loadStory() {
+const editions = [
+  {url:local('originals-1.html'), message:'cache-originals-1',
+    sha:'37266c6b052e530be8edbcf17a08f47306df9827de2c64aead17f208c936626c'},
+  {url:local('memory-ferry.html'), message:'cache-memory-ferry',
+    sha:'ef8236d5928a1d78488c904e3b58379cb2993a59dcdfa547e7e7ae8813839286'}
+];
+function editionFor(url) {
+  if (url.origin!==self.location.origin || (url.search && !/^\?lang=(en|tr)$/.test(url.search))) return;
+  return editions.find(item=>item.url===url.origin+url.pathname);
+}
+async function exactEdition(response,sha) {
+  if (response?.status!==200 || !/^text\/html(?:;|$)/i.test(response.headers.get('Content-Type'))) return false;
+  const bytes = await response.clone().arrayBuffer();
+  const sum = await crypto.subtle.digest('SHA-256',bytes);
+  return [...new Uint8Array(sum)].map(x=>x.toString(16).padStart(2,'0')).join('')===sha;
+}
+async function loadStory({url,sha}) {
   let cache;
   try {
     cache = await caches.open(bookCache);
-    const previous = await cache.match(episode);
-    if (previous) return previous;
+    const previous = await cache.match(url);
+    if (await exactEdition(previous,sha)) return previous;
   } catch {}
-  const response = await fetch(episode,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  if (cache && response.status===200 && response.headers.get('Content-Type')?.includes('text/html')) {
-    try {
-      const bytes = await response.clone().arrayBuffer();
-      const sum = await crypto.subtle.digest('SHA-256',bytes);
-      const hex = [...new Uint8Array(sum)].map(x=>x.toString(16).padStart(2,'0')).join('');
-      if (hex===episodeSha) await cache.put(episode,response.clone());
-    } catch {} // A quota error must not interrupt online reading.
-  }
+  const response = await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  try {
+    if (cache && await exactEdition(response,sha)) await cache.put(url,response.clone());
+  } catch {} // A quota error must not interrupt online reading.
   return response;
 }
-function story() {
-  if (!pendingStory) pendingStory=loadStory().finally(()=>{pendingStory=null});
-  return pendingStory.then(response=>response.clone());
+function story(item) {
+  if (!item.pending) item.pending=loadStory(item).finally(()=>{item.pending=null});
+  return item.pending.then(response=>response.clone());
 }
 self.addEventListener('message',event=>{
-  if (event.data==='cache-originals-1' && event.source?.url &&
-      new URL(event.source.url).pathname===new URL(episode).pathname)
-    event.waitUntil(story().catch(()=>{}));
+  if (!event.source?.url) return;
+  const item=editionFor(new URL(event.source.url));
+  if (item && event.data===item.message) event.waitUntil(story(item).catch(()=>{}));
 });
 function firstVisit(tr){
   const note=tr?'Bu bölümü ilk kez açmak için internete bağlan.':'Connect to the internet to open this episode for the first time.';
@@ -80,8 +88,9 @@ self.addEventListener('fetch',event=>{
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname===new URL(episode).pathname && event.request.mode==='navigate') {
-    event.respondWith(story().catch(()=>firstVisit(url.searchParams.get('lang')==='tr')));
+  const item=editionFor(url);
+  if (item && event.request.mode==='navigate') {
+    event.respondWith(story(item).catch(()=>firstVisit(url.searchParams.get('lang')==='tr')));
     return;
   }
   if (url.pathname.endsWith('/')) url.pathname += 'index.html';

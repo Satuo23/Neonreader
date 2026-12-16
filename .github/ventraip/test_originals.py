@@ -2,13 +2,15 @@
 from hashlib import sha256
 import contextlib
 import io
+import os
+import ssl
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import originals as release
 import publish as p
 from test_publish import Server
 
-class EpisodeTests(unittest.TestCase):
+class FerryTests(unittest.TestCase):
     def setUp(self):
         s=self.s=Server()
         s.work=s.target
@@ -17,6 +19,8 @@ class EpisodeTests(unittest.TestCase):
         self.key=lambda name:s.target+'/'+name
         s.entries[self.key('index.html')]=self.files['index.html']
         s.entries[self.key('.htaccess')]=b'preserve this'
+        s.entries[self.key('originals-1.html')]=b'keep episode one'
+        s.entries[self.key('account.php')]=b'keep account bridge'
         self.enterContext(patch.dict(release.prior,{}))
         for name,h in release.prior.items():
             if h is not None:
@@ -26,13 +30,15 @@ class EpisodeTests(unittest.TestCase):
         self.before=s.entries.copy()
         self.enterContext(patch.object(release,'connect',return_value=s))
         self.enterContext(patch.object(p,'web',side_effect=s.web))
+        self.moves=[]
         def move(a,b):
             assert b in release.prior
+            self.moves.append(b)
             s.entries[self.key(b)]=s.entries.pop(self.key(a))
         s.rename=move
         delete_temp=s.delete
         def remove(name):
-            if name in ('originals-1.html','originals-1.webp'):
+            if name in ('memory-ferry.html','ferry.webp'):
                 self.assertNotIn(self.key(name),self.before)
                 self.assertEqual(s.entries.pop(self.key(name)),self.files[name])
             else: delete_temp(name)
@@ -48,6 +54,9 @@ class EpisodeTests(unittest.TestCase):
         expected=self.before.copy()
         expected.update({self.key(n):value for n,value in self.files.items()})
         self.assertEqual(self.s.entries,expected)
+        self.assertEqual(self.moves, ['memory-ferry.html','ferry.webp','studio.css',
+                                      'studio.js','library.js','onboarding.js','help.js',
+                                      'help.html','welcome.html','app.js','sw.js'])
         self.assertEqual(self.web.call_args_list[-2].args[0],'sw.js')
         self.s.writes.clear()
         release.deploy(self.files)
@@ -59,6 +68,53 @@ class EpisodeTests(unittest.TestCase):
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertEqual(self.s.entries,self.before)
+        self.assertEqual(self.moves[-9:], ['sw.js','app.js','welcome.html','help.html',
+                                           'help.js','onboarding.js','library.js','studio.js',
+                                           'studio.css'])
+
+    def test_resume_preserves_a_verified_prior_step(self):
+        self.s.entries[self.key('memory-ferry.html')]=self.files['memory-ferry.html']
+        before=self.s.entries.copy()
+        def fail(name,data):
+            if name=='app.js': raise p.Stop()
+        self.web.side_effect=fail
+        with self.assertRaises(p.Stop): release.deploy(self.files)
+        self.assertNotIn('memory-ferry.html',self.moves)
+        self.assertNotIn('sw.js',self.moves)
+        self.assertEqual(self.s.entries,before)
+
+    def test_missing_or_conflicting_files(self):
+        for name in release.prior:
+            with self.subTest(name=name):
+                self.s.entries=self.before.copy()
+                if release.prior[name] is None:
+                    self.s.entries[self.key(name)]=b'unrelated file'
+                else:
+                    del self.s.entries[self.key(name)]
+                with self.assertRaises(p.Stop): release.deploy(self.files)
+                self.assertFalse(self.s.writes)
+
+    def test_change_during_rollback_is_preserved(self):
+        def fail(name,data):
+            if name=='app.js':
+                self.s.entries[self.key('studio.js')]=b'external edit'
+                raise p.Stop()
+        self.web.side_effect=fail
+        with self.assertRaises(p.Stop): release.deploy(self.files)
+        self.before[self.key('studio.js')]=b'external edit'
+        self.assertEqual(self.s.entries,self.before)
+
+    def test_corrupt_transfer_does_not_activate(self):
+        send=self.s.storbinary
+        def corrupt(cmd,infile):
+            send(cmd,infile)
+            if cmd.endswith('.part'):
+                self.s.entries[self.key(cmd[5:])]+=b'!'
+        self.s.storbinary=corrupt
+        with self.assertRaises(p.Stop): release.deploy(self.files)
+        self.assertTrue(any(name.endswith('.part') for name in self.s.writes))
+        self.assertFalse(self.moves)
+        self.assertEqual(self.s.entries,self.before)
 
     def test_conflict(self):
         self.s.entries[self.key('studio.js')]=b'external edit'
@@ -69,5 +125,49 @@ class EpisodeTests(unittest.TestCase):
         self.s.shared=True
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertEqual(self.s.entries,self.before)
+
+
+class TransportTests(unittest.TestCase):
+    def setUp(self):
+        self.server=Server()
+        self.enterContext(patch.dict(os.environ,FTP_SERVER='ftp.example.test',
+                                     FTP_USERNAME='fixture',FTP_PASSWORD='dummy'))
+        self.ftp=self.enterContext(patch.object(p,'SecureFTP',return_value=self.server))
+
+    def test_no_shared_root_or_nested_fallback(self):
+        with self.assertRaises(p.Stop): release.connect()
+        self.assertEqual(self.server.work,'')
+        self.assertFalse(self.server.writes)
+        self.assertTrue(self.server.closed)
+
+    def test_ftps_directory(self):
+        self.server.entries[p.DOMAIN]=None
+        self.assertIs(release.connect(),self.server)
+        self.assertTrue(self.server.secure)
+        self.assertEqual(self.server.work,p.DOMAIN)
+        ctx=self.ftp.call_args.kwargs['context']
+        self.assertEqual(ctx.verify_mode,ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+
+    def test_invalid_certificate(self):
+        self.server.bad_cert=True
+        with self.assertRaises(ssl.SSLCertVerificationError): release.connect()
+        self.assertFalse(self.server.logged_in)
+        self.assertFalse(self.server.writes)
+
+    @patch.object(release.time,'sleep')
+    @patch.object(release,'HTTPSConnection')
+    def test_exact_https_response(self,https,sleep):
+        response=Mock(status=200)
+        response.read.return_value=b'expected!'
+        https.return_value.getresponse.return_value=response
+        with self.assertRaises(p.Stop): release.web('app.js',b'expected')
+        self.assertEqual(https.call_count,3)
+        self.assertEqual(https.call_args.args[0],p.DOMAIN)
+        response.read.return_value=b'expected'
+        response.status=302
+        with self.assertRaises(p.Stop): release.web('app.js',b'expected')
+        response.status=200
+        release.web('app.js',b'expected')
 
 if __name__=='__main__': unittest.main()

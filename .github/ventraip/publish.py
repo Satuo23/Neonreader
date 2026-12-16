@@ -50,9 +50,12 @@ def package():
         require(path.resolve() == path and path.is_file(), 'Release file missing or linked.')
         files[name] = path.read_bytes()
         require(sha256(files[name]).hexdigest() == digest, 'Public file checksum mismatch.')
-    require(len(files) == 88 and set(PRIORITY) <= files.keys(), 'Incomplete public package.')
+    required = set(PRIORITY) | {'originals-1.html', 'originals-1.webp', 'memory-ferry.html',
+                                'ferry.webp', 'studio.css', 'studio.js', 'library.js',
+                                'onboarding.js', 'help.js', 'app.js'}
+    require(len(files) == 90 and required <= files.keys(), 'Incomplete public package.')
     require(b'https://neon.23transfer.com' in files['account-config.js'], 'Wrong account host.')
-    print('PASS 88 approved public files verified. No private service or database files included.')
+    print('PASS 90 approved public files verified. No private service or database files included.')
     return files
 
 

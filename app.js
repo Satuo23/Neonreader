@@ -101,9 +101,10 @@ function navigate(page, focus = true) {
   view = page;
   document.documentElement.lang = language;
   document.body.className = page;
-  document.title = text('Neon Reader — Speed & Comprehension','Neon Reader — Hız ve Anlama');
+  document.title = text('Neon Reader — Read, explore, remember','Neon Reader — Oku, keşfet, hatırla');
   $('language').value = language;
   readerHeader(language,page,due());
+  quickButton();
   $('nav').onclick = e => {
     const tab = e.target.closest('[data-view]');
     if (tab) {
@@ -197,7 +198,8 @@ function lobby(focus) {
     <div id="lesson-goal" hidden></div>
     <div class="session-mode">${text('Reading mode','Okuma modu')}</div>
     ${trainingControls()}
-    <button class="primary" id="start">${glyph('timer',18)}${text('Start timed read','Süreli okumaya başla')}</button>
+    <div class="practice-actions"><button class="primary" id="start">${glyph('timer',18)}${text('Start timed read','Süreli okumaya başla')}</button>
+    <button id="depth-start" aria-haspopup="dialog">${glyph('sliders',18)}${text('Read by depth','Derinlemesine oku')}</button></div>
     <p class="hint baseline" id="mode-baseline" hidden></p>`,focus);
   $('panel-title').insertAdjacentHTML('afterbegin',glyph('sliders',21));
   const heading = document.createElement('div');
@@ -240,6 +242,7 @@ function lobby(focus) {
   $('text').onchange = e => { selected = Number(e.target.value); showLength(); };
   $('recommend').onclick = () => choose(rec);
   bindControls();
+  $('depth-start').onclick = () => depthPassage(selected);
   $('start').onclick = () => read(bank()[selected], selected);
   dailyMissions();
   renderBackupReminder();
@@ -397,6 +400,7 @@ function receiveSharedArticle() {
   const clean = new URL(location.href);
   const fields = ['title','text','url'];
   if (!fields.some(k=>clean.searchParams.has('share_'+k))) {
+    if (initialView.startsWith('ferry-')) storyReflection(initialView);
     if (initialView === 'readings') browseReadings();
     if (initialView === 'discovery') explore();
     if (initialView === 'challenge') explore('week');

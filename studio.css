@@ -146,31 +146,180 @@ body:has(#dialog[open] :is(.parallel,#parallel-start,#capture)) #passage {visibi
   .universe-filters select {flex-basis:45%}
 }
 
-/* The small poster is part of Today. The full story loads on demand. */
-#neon-original {
-  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;
-  gap:12px;overflow:hidden;margin-top:var(--space);padding:20px clamp(18px,3vw,32px);
-  background:#081623;color:#fff4de;text-decoration:none;border:1px solid #495065;border-radius:17px;
+/* Neon Reader 7. Keep the controls for the timed reader on their own scale. */
+:root:where(:not([data-theme]),[data-theme=purple]){
+  --bg:#071016;--surface:#0a151c;--panel:#0f1c25;--line:#243741;--ink:#f6f8f6;
+  --muted:#abbec7;--cyan:#82e4d6;--glow:#173f48;--gold:#ffcf84;--violet:#c8b5ef;
 }
-#neon-original::before {
+:root {--story-type:Georgia,'Times New Roman',serif}
+body:is(.train,.library,.map,.progress,.galaxy) .top{background:color-mix(in srgb,var(--bg) 92%,var(--panel))}
+#quick-access{background:none;padding:0;width:41px;min-height:41px;border:1px solid var(--line);color:var(--muted);border-radius:50%}
+#quick-access:hover{color:var(--cyan);border-color:var(--cyan)}
+#nav [aria-current=page]{border-radius:24px}
+#language,#settings{border-radius:24px}
+body:not(.reading,.session) dialog{border-radius:20px;border-color:var(--line);box-shadow:0 25px 110px #0006}
+body:not(.reading,.session) dialog::backdrop{backdrop-filter:blur(8px);background:#020914ad}
+body:not(.reading,.session) button:not(.node,.link):hover{box-shadow:none}
+body:is(.library,.map,.galaxy,.progress) #panel-title{
+  font:normal clamp(2.1rem,4vw,3rem)/1.08 var(--story-type);letter-spacing:-.045em
+}
+body:is(.library,.map,.galaxy,.progress) .console{background:linear-gradient(145deg,color-mix(in srgb,var(--cyan) 3%,var(--panel)),var(--panel) 34rem)}
+body.library #shelf .shelf-article{border-radius:15px}
+body.library .shelf-article .article-depth{color:var(--cyan)}
+body.library .shelf-article .shelf-head h3{font:normal 1.5rem/1.22 var(--story-type);letter-spacing:-.02em}
+.splash,.more-reading{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);gap:var(--space)}
+.splash>*{min-width:0}
+#ferry-feature,#neon-original{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-decoration:none;
+  isolation:isolate;position:relative;overflow:hidden;color:#fff7e7;background:#061b1d;outline-offset:4px;
+  border:1px solid #456061;border-radius:22px;min-height:clamp(335px,30vw,394px);padding:clamp(24px,3vw,42px)
+}
+#ferry-feature:before,#neon-original:before{
   content:'';position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(90deg,#081623 0%,#081623ed 27%,#08162322 72%,#08162360),
-    url("originals-1.webp") right 42% / auto max(100%,29vw) no-repeat;
+  background:linear-gradient(90deg,#03161b9e,#06181a80 36%,#02181900 68%),linear-gradient(0deg,#01161680,transparent 42%),url('ferry.webp') 66% center/cover no-repeat;
+  transition:transform .7s ease
 }
-.original-copy {display:grid;gap:4px;min-width:0}
-.original-label {font:800 .75rem/1.55 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#ffd18b}
-.original-copy strong {font:400 clamp(1.55rem,3vw,2rem)/1.17 Georgia,serif;letter-spacing:-.026em;text-wrap:balance}
-.original-meta {font-size:.9rem;color:#dce4ec}
-.original-start {display:inline-flex;align-items:center;gap:9px;border:1px solid #fcdb99;padding:.7rem 1rem;
-  border-radius:24px;font-weight:800;font-size:.9rem;color:#24190f;background:#ffd18b;flex-shrink:0}
-#neon-original:is(:hover,:focus-visible) {border-color:#ffd18b}
-#neon-original:hover .original-start {background:#ffdda5}
-@media(max-width:690px) {
-  #neon-original {display:block;padding:17px}
-  #neon-original::before {background:linear-gradient(90deg,#081623 1%,#081623e8 36%,#08162333 76%,#08162300),
-    url("originals-1.webp") right 46% / auto max(100%,42vw) no-repeat}
-  .original-copy {width:77%;gap:6px}
-  .original-label{letter-spacing:.045em}
-  .original-start {margin-top:13px;padding:0;border:0;border-radius:0;color:#ffd18b;background:none}
-  #neon-original:hover .original-start {background:none;color:#fff}
+#ferry-feature:hover:before,#neon-original:hover:before{transform:scale(1.025)}
+#ferry-feature:is(:hover,:focus-visible),#neon-original:is(:hover,:focus-visible){border-color:#f7cd87}
+.ferry-kicker,.original-label{display:flex;align-items:center;gap:9px;color:#ffda96;font:800 .765rem/1.4 var(--ui);text-transform:uppercase;letter-spacing:.15em}
+#ferry-feature strong{font:400 clamp(3rem,4.95vw,4.2rem)/.99 var(--story-type);letter-spacing:-.05em;margin:20px 0 14px;text-shadow:0 2px 18px #030e19a0}
+#ferry-feature em{display:block;color:#f8d292}
+.ferry-hook{font:550 clamp(.92rem,1.08vw,1rem)/1.55 var(--ui);max-width:min(20.5em,54%);text-wrap:pretty;text-shadow:0 2px 12px #000}
+.ferry-base{display:flex;flex-wrap:wrap;align-items:center;gap:15px;margin-top:22px;letter-spacing:.005em;color:#fff9e9;font-size:.83rem;font-weight:600}
+.ferry-start{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(105deg,#ffe4ae,#f5c271);color:#211c13;min-height:46px;padding:10px 20px;border-radius:32px;font-size:.94rem;font-weight:800}
+.splash .today{align-items:flex-end;padding:clamp(18px,2vw,30px);min-height:0}
+.splash .today:before{top:-3%;right:-6%;width:166%;height:64%;background-position:right center;mask-image:linear-gradient(#000 42%,transparent 96%)}
+.splash .today:after{background:linear-gradient(0deg,#101832 14%,transparent 72%)}
+.splash .today-next{width:100%;padding-top:134px}
+.splash .today-label{max-width:none;font-size:.74rem;letter-spacing:.1em}
+.splash #today-title{font:400 clamp(1.8rem,2.65vw,2.3rem)/1.09 var(--story-type);letter-spacing:-.032em;margin:12px 0}
+.splash #today-title.long-title{font-size:1.63rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.splash .today-meta{font-size:.82rem}
+.splash .today-meta span+span:before{margin:0 3px 0 10px}
+.splash .today .actions{margin-top:21px;gap:9px}
+.splash .today .actions :is(a,button){font-size:.885rem;padding:10px 14px;border-radius:50px;min-height:44px;gap:7px;flex:1 1 auto}
+.splash #today-go{background:#8ceadd;border:0;box-shadow:none}
+.splash #today-go:hover{background:#bafff2}
+#resume-passage{display:flex;width:100%;margin-top:14px}
+#overview .today-totals{
+  background:color-mix(in srgb,var(--panel) 55%,transparent);border-radius:17px;gap:0;border:1px solid var(--line);
+  padding:4px;margin-block:var(--space);
+}
+#overview .today-totals button{margin:0;padding:14px 15px;gap:12px;border:1px solid transparent;border-radius:13px;background:none;min-height:72px}
+#overview .today-totals button:hover{background:var(--panel);border-color:var(--line)}
+#overview .metric-icon{width:38px;height:38px;border-radius:50%}
+#overview .metric-icon svg{width:20px}
+#overview .metric-copy{gap:2px}
+#overview .metric-copy strong{font-size:1.3rem}
+.more-reading{grid-template-columns:minmax(310px,1fr) minmax(0,1.45fr)}
+#neon-original{min-height:136px;padding:22px 24px;background:#081623;border-color:#394457;border-radius:17px}
+#neon-original:before{background:linear-gradient(90deg,#081623 0%,#081623f2 30%,#081623aa 58%,#08162300 86%),url('originals-1.webp') right 43%/auto 175% no-repeat}
+.original-copy{display:grid;gap:7px;max-width:81%}
+.original-label{font-size:.69rem}
+.original-copy strong{font:normal clamp(1.45rem,2vw,1.75rem)/1.06 var(--story-type);letter-spacing:-.03em;text-wrap:balance}
+.original-meta{color:#dce4ed;font-size:.85rem}
+.more-reading .discovery-strip{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+.more-reading .discovery-strip button{display:flex;flex-direction:column;gap:12px;padding:14px 7px;text-align:center;justify-content:center;font-size:.925rem;line-height:1.35}
+.more-reading .discovery-strip button small{color:var(--muted);margin-top:2px}
+.more-reading .discovery-strip .glyph{width:24px;height:24px}
+.practice-actions,.depth-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.practice-actions button,.depth-tools button{min-height:46px;flex:1 1 auto;border-radius:24px}
+#depth-start{color:var(--cyan)}
+#dialog[open]:has(#quick-query){width:min(490px,94vw)}
+.quick-input{display:flex;gap:13px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:3px 14px;position:sticky;top:0;z-index:1;color:var(--cyan)}
+#quick-query{width:100%;background:none;border:0;color:var(--ink);font:500 1rem var(--ui);padding:0}
+#quick-results{margin-top:10px}
+#quick-results :is(a,button):not([hidden]),#quick-full:not([hidden]){text-align:left;display:flex;gap:13px;align-items:center;justify-content:start;min-height:48px;
+ width:100%;padding:10px;border:0;background:none;border-radius:10px;font:700 .98rem/1.45 var(--ui);color:var(--ink);text-decoration:none}
+#quick-results :is(a,button):hover,#quick-full:hover{background:var(--surface);color:var(--cyan)}
+#quick-results .glyph,#quick-full .glyph{color:var(--cyan)}
+#quick-results a[href*="ferry"] .glyph,#quick-results a[href*="originals"] .glyph{color:var(--gold)}
+#dialog[open]:has(#depth-view){width:min(765px,96vw);padding:clamp(15px,3.2vw,32px);max-height:94dvh}
+#dialog:has(#depth-view) #sheet-title{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dialog:has(#depth-view) .sheet-content{display:flex;flex-direction:column}
+#depth-view{display:flex;flex-direction:column;min-height:min(340px,73vh)}
+#depth-steps{display:flex;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:30px;padding:3px}
+#depth-steps button{border-radius:30px;min-height:39px;padding:6px;min-width:0;flex:1;background:transparent;border:0;font-size:.91rem}
+#depth-steps [aria-pressed=true]{background:var(--cyan);color:var(--on-accent)}
+#depth-count{color:var(--muted);font-size:.88rem;margin:12px 0 7px}
+#depth-text{overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;padding:11px 9px 18px 3px;min-height:95px;
+ font:normal clamp(1.16rem,2.1vw,1.35rem)/1.83 var(--story-type);overflow-wrap:anywhere;touch-action:pan-y;scroll-padding:8px}
+#depth-text [data-sentence]{cursor:pointer;border-radius:3px}
+#depth-text [data-sentence]:hover{background:color-mix(in srgb,var(--cyan) 8%,transparent)}
+#depth-text [aria-pressed=true]{background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);text-decoration:underline;text-underline-offset:.25em}
+#depth-text [data-gap]{display:inline;vertical-align:middle;color:var(--cyan);background:var(--surface);padding:0 .38em .3em;font-size:1rem;border-radius:8px;min-height:0;line-height:1}
+.depth-tools{border-top:1px solid var(--line);padding-top:13px;margin-top:4px}
+#dialog:has(#concept-form) #concept-context[open]{padding:12px 15px;background:var(--surface);border-radius:13px}
+#concept-context[open] blockquote{padding:0;margin:10px 0;color:var(--ink);font:1.13rem/1.6 var(--story-type)}
+@media(min-width:921px) and (max-width:1170px){
+  #nav>:is(button,a){padding-inline:8px;gap:5px;font-size:.84rem}
+  .tools{gap:6px}
+}
+@media(min-width:921px) and (max-width:1030px){
+  #nav>:is(button,a) .glyph{display:none}
+  .top .brand{font-size:1.1rem}
+}
+@media(max-width:1000px){
+  .splash .today .actions :is(button,a){font-size:.83rem;padding-inline:9px}
+  .ferry-base{gap:12px}
+  .ferry-start{padding-inline:16px}
+}
+@media(max-width:840px){
+  .splash,.more-reading{grid-template-columns:1fr}
+  #ferry-feature{min-height:324px}
+  .splash .today{align-items:center}
+  .splash .today-next{width:min(67%,420px);padding:0}
+  .splash .today:before{height:100%;top:0;right:-4%;width:108%;mask-image:none}
+  .splash .today:after{background:linear-gradient(90deg,#101936 4%,#101936c9 38%,#1019360a 93%)}
+  .splash #today-title{font-size:2.1rem}
+  .splash .today .actions :is(button,a){padding-inline:13px;flex:0 1 auto}
+  #overview .today-totals button{padding:12px 8px}
+  .more-reading .discovery-strip button{min-height:100px}
+  #neon-original{min-height:123px}
+}
+@media(max-width:600px){
+  .splash .today-next{width:100%}
+  .splash .today:before{right:-8%;width:126%;height:78%}
+  .splash .today:after{background:linear-gradient(90deg,#101936 6%,#101936cb 34%,transparent 98%),linear-gradient(0deg,#101936 24%,transparent 89%)}
+  .splash #today-title{max-width:88%;margin:16px 0}
+  .splash .today-label{font-size:.67rem;letter-spacing:.085em;max-width:70%}
+  .splash .today .actions{margin-top:17px}
+  .splash .today .actions :is(button,a){flex:1 0 auto;font-size:.85rem;padding:9px 8px}
+  .splash .today-meta{font-size:.78rem}
+  #ferry-feature{min-height:298px;padding:20px;justify-content:flex-end}
+  #ferry-feature:before{background:linear-gradient(0deg,#02161dfc,#031719bc 23%,transparent 57%),linear-gradient(90deg,#031920e0,#0319207a 50%,transparent 80%),url('ferry.webp') 68% center/cover no-repeat}
+  #ferry-feature strong{font-size:clamp(2.2rem,9.1vw,3rem);margin:26px 0 12px}
+  .ferry-hook{max-width:68%;font-size:.88rem;line-height:1.5}
+  .ferry-kicker{font-size:.72rem;letter-spacing:.13em}
+  .ferry-base{margin-top:17px;gap:10px;font-size:.76rem}
+  .ferry-start{min-height:44px;font-size:.87rem;padding:8px 14px;gap:7px}
+  #overview .today-totals button{min-height:64px;gap:8px}
+  #overview .today-totals button>.glyph{display:none}
+  #overview .metric-copy strong{font-size:1.12rem}
+  #overview .metric-copy span{font-size:.76rem}
+  #overview .metric-icon{width:31px;height:31px}
+  #neon-original{padding:16px 20px}
+  .original-copy{max-width:69%}
+  .more-reading .discovery-strip button{font-size:.83rem;gap:8px}
+  .more-reading .discovery-strip button small{font-size:.72rem}
+  .depth-tools{gap:6px}
+  #depth-steps button{font-size:.84rem;padding:5px 0}
+  .depth-tools button{font-size:.86rem;padding:8px}
+}
+@media(max-width:405px){
+  .top-inner .brand{font-size:1rem;gap:6px}
+  .top-inner .emblem{width:29px;height:29px}
+  .tools{gap:5px}
+  #language-icon{display:none}
+  #language{width:54px;padding-left:8px}
+  .splash .today,#ferry-feature{padding:17px}
+}
+@media(max-width:355px){
+  .top-inner .brand{font-size:.94rem}
+  #quick-access,#settings{width:36px}
+  .ferry-base{font-size:.7rem}
+  .ferry-start{padding:9px 13px}
+  .ferry-start svg{display:none}
+  #overview .metric-icon{display:none}
+  .splash .today .actions :is(button,a){font-size:.79rem}
 }

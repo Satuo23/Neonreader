@@ -20,6 +20,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           sha256sum --check --quiet .github/ventraip/site.sha256
           python3 -B .github/ventraip/test_publish.py
+          python3 -B .github/ventraip/test_originals.py
+          node .github/ventraip/test_story_cache.cjs
+          node .github/ventraip/test_depth.cjs
       - name: Check the full offline installation, accounts and both importer origins
         run: |
           python3 - <<'PY'
@@ -36,14 +39,14 @@ jobs:
                   return res.status, res.getheader("Access-Control-Allow-Origin"), res.read(4*1024*1024)
               finally:
                   conn.close()
-          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v6.5-originals-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
+          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v7.0-ferry-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
               code, _, body = fetch(domain, "/"+name)
               print("HTTPS response",code,name or "home")
               assert code==200 and token in body
           hashes={p:h for h,p in (line.split("  ") for line in Path(".github/ventraip/site.sha256").read_text().splitlines())}
           worker=Path("sw.js").read_text()
           assets=re.findall(r"'([A-Za-z0-9_./-]+)'",worker.split("const assets = [",1)[1].split("];",1)[0])
-          assert len(set(assets))==len(assets)==80 and 'account.php' not in assets
+          assert len(set(assets))==len(assets)==81 and 'account.php' not in assets
           def verify(name):
               for attempt in range(3):
                   try:
@@ -53,13 +56,15 @@ jobs:
                   time.sleep(2)
               raise AssertionError("HTTPS digest mismatch for "+name)
           with ThreadPoolExecutor(max_workers=3) as pool:
-              list(pool.map(verify,assets+['sw.js','','neon-reader-chrome.zip','originals-1.html']))
-          assert hashes['originals-1.html'] in worker and 'originals-1.html' not in assets
-          assert 'originals-1.html?lang=' in Path("studio.js").read_text()
-          for lang in ('en','tr'):
-              code,_,episode=fetch(domain,'/originals-1.html?lang='+lang)
-              assert code==200 and hashlib.sha256(episode).hexdigest()==hashes['originals-1.html']
-          print("PASS 80 offline assets, worker, homepage, Chrome archive and on-demand episode match.")
+              list(pool.map(verify,assets+['sw.js','','neon-reader-chrome.zip','originals-1.html','memory-ferry.html']))
+          for story in ['originals-1.html','memory-ferry.html']:
+              assert hashes[story] in worker and story not in assets
+              assert story+'?lang=' in Path("studio.js").read_text()
+              for lang in ('en','tr'):
+                  code,_,episode=fetch(domain,'/'+story+'?lang='+lang)
+                  assert code==200 and hashlib.sha256(episode).hexdigest()==hashes[story]
+              print("PASS English and Turkish URLs for",story)
+          print("PASS 81 offline assets, worker, homepage, Chrome archive and both Originals match.")
           code, _, data = fetch(domain, "/account.php", "POST",
               {"Origin":origin, "X-Neon-Request":"1", "Content-Type":"application/json"}, b'{"action":"read"}')
           print("Account response",code)

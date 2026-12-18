@@ -1,4 +1,4 @@
-name: Neon Reader 8.3 · Bind owner with existing expiry storage
+name: Neon Reader 8.3 · Check model availability with a public example
 on:
   push:
     branches: [ventraip-release]
@@ -51,37 +51,7 @@ jobs:
               need(strlen($config['master_key'])>=48,'master');
               $out=$root.'/collision83.json';
               $tmp=$root.'/.nr83-b26a6febf4997917c8cb61c4ad92e0bd.box';
-              need(!file_exists($out) && !is_link($out),'exists');
-              need(is_file($tmp) && !is_link($tmp) && (fileperms($tmp)&0777)===0600 && filemtime($tmp)>time()-7200,'recipient');
-              $phase='open';
-              $kp=file_get_contents($tmp);
-              need(hash_equals('da7ab990ab34193e716ca480c403c87982094d8650a10523063f4538fcc49656',bin2hex(sodium_crypto_box_publickey($kp))),'wrong');
-              $phase='unseal';
-              $payload=sodium_crypto_box_seal_open(base64_decode('FJHmXXLYzX2FXKZ73dVBFVsPs3KLIruQqlrGS6DM/1J7Lv0LGll6RDEp2eILYu63VvFJ65yMuDbN/QfFFLb/D7zGq7L5HXABZOqOWcAIntNEMTTs4LpAi0/7l6d3NsT0iPaoDO/zmaWUDCB9TYCrABH9gX4gRy8L2ImV5KgHYZcq05dSjXMV0UTC5cuzwyM6Zcw9n+9zJalvblUx6llgur/ZphLMbcJlgXrQN+h3OA/wLeDtzf+eoxg8/QbhqHfqrjcPxZfBrtcJGwGQwRdo4jkydOAr0+qzQvyYk4/1z7LpCPRTf9ArhwH/3w8gNuieFhN4HhqKmcJcSoGq1AEU73GSJ4Ie0avDOPXW7g5Zu0oQAJkZ+YssZwSpu6WCWm8Lkmarb5kd/Hh2nP2K+NmiIFAWG6yLay3zY+rVrvp26A==',true),$kp);
-              need(is_string($payload),'decrypt');
-              $values=json_decode($payload,true,5,JSON_THROW_ON_ERROR);
-              need($values['target']==='neon.23transfer.com/b26a6febf4997917c8cb61c4ad92e0bd' && preg_match('/^sk-[A-Za-z0-9_-]{32,}$/D',$values['api_key']),'target');
-              $master=$config['master_key'];
-              $hash=hash_hmac('sha256',"address\0".$values['email'],$master);
-              $phase='connection';
-              $db=new PDO('mysql:host=localhost;charset=utf8mb4;dbname='.$config['database'],$config['user'],$config['password'],[
-                  PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_TIMEOUT=>5,
-              ]);
-              $phase='member';
-              $q=$db->prepare('SELECT id FROM nr_users WHERE address_hash=?');
-              $q->execute([$hash]);
-              $owner=(int)$q->fetchColumn();
-              need($owner>0,'owner');
-              $phase='verifyexpiry';
-              $db->query('SELECT bucket,hits,expires FROM nr_limits LIMIT 0');
-              $db->query('SELECT digest,owner_id,expires FROM nr_sessions LIMIT 0');
-              $cfg=['owner_id'=>$owner,'address_hash'=>$hash,'api_key'=>$values['api_key'],'enabled'=>true];
-              $phase='config';
-              $nonce=random_bytes(24);
-              $file=base64_encode($nonce.sodium_crypto_secretbox(json_encode($cfg,JSON_THROW_ON_ERROR),$nonce,hash_hkdf('sha256',$master,32,'neon-reader/collision83')));
-              $phase='save';
-              $handle=fopen($out,'xb');
-              need($handle && fwrite($handle,$file)===strlen($file) && fclose($handle),'storage');
+              need(is_file($out) && !is_link($out) && !file_exists($tmp),'private');
               final class Failure extends \RuntimeException {
               public function __construct(public int $status, string $code) { parent::__construct($code); }
           }
@@ -112,8 +82,19 @@ jobs:
               ]);
               $data=curl_exec($ch);
               $code=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
+              $err=json_decode((string)$data,true)['error']??[];
               $GLOBALS['apiStatus']=$code;
-              $GLOBALS['creditError']=($code===429 && (json_decode((string)$data,true)['error']['code']??'')==='insufficient_quota');
+              $GLOBALS['category']=match($err['code']??$err['type']??''){
+                  'credit_balance_exhausted','insufficient_quota'=>'CREDIT',
+                  'organization_spend_limit_exceeded'=>'ORGSPEND',
+                  'organization_usage_limit_exceeded'=>'ORGUSAGE',
+                  'project_spend_limit_exceeded'=>'PROJECTSPEND',
+                  'api_key_spend_limit_exceeded'=>'KEYSPEND',
+                  'rate_limit_exceeded','rate_limit_error'=>'RATE',
+                  'billing_not_active','billing_hard_limit_reached'=>'BILLING',
+                  'model_not_found'=>'MODEL',
+                  default=>preg_match('/(quota|credit|billing)/i',$err['message']??'')?'QUOTA':(preg_match('/(rate limit|too many requests)/i',$err['message']??'')?'RATELIMIT':'OTHER')
+              };
               ensure($code===200 && is_string($data) && strlen($data)<=120000,503,$code===429?'busy':'provider');
               $result=json_decode($data,true,32);
               ensure(is_array($result),503,'provider');
@@ -152,18 +133,19 @@ jobs:
           }
           
           
-              $phase='reload';
-              need(settings($out,$master)===$cfg,'readback');
-              need(unlink($tmp),'cleanup');
-              sodium_memzero($kp);
-              $result='PENDING';
+              $cfg=settings($out,$config['master_key']);
+              $db=new PDO('mysql:host=localhost;charset=utf8mb4;dbname='.$config['database'],$config['user'],$config['password'],[
+                  PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false,PDO::ATTR_TIMEOUT=>5,
+              ]);
+              $q=$db->prepare('SELECT id FROM nr_users WHERE address_hash=?');
+              $q->execute([$cfg['address_hash']]);
+              need((int)$q->fetchColumn()===$cfg['owner_id'] && $cfg['enabled'],'owner');
               try {
-                  $reply=lesson($cfg['api_key'],['left'=>'A smaller theatre has fewer seats.','right'=>'Higher prices can signal scarcity.'],false,'en',send(...));
-                  $result='MODEL-PASS';
+                  $test=lesson($cfg['api_key'],['left'=>'It is easier to recognise a landmark than to draw it from memory.','right'=>'A blank page forces retrieval.'],false,'en',send(...));
+                  echo 'OK-OWNER-STRUCTURED-PASS';
               } catch(Throwable $e) {
-                  $result=($GLOBALS['creditError']??false)?'NO-CREDIT':'MODEL-'.(int)($GLOBALS['apiStatus']??0);
+                  echo 'OK-OWNER-STATUS-'.(int)($GLOBALS['apiStatus']??0).'-'.($GLOBALS['category']??'OTHER');
               }
-              echo 'OK-PRIVATE-OWNER-'.$result;
           } catch(Throwable $e) {
               $dbError=$e instanceof PDOException ? ($e->errorInfo[1]??null) : null;
               echo 'FAIL-'.match ($dbError) {1142,1044=>'permission',1005,1215,3780=>'schema',default=>$phase??'install'};

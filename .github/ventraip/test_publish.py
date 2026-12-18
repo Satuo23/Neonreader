@@ -178,7 +178,7 @@ class PublishTests(unittest.TestCase):
                    b'invisible.js', b'app.js']
         positions = [files['index.html'].index(b'src="' + script + b'"') for script in scripts]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn(b'neon-reader-v9.4-connections-1', files['sw.js'])
+        self.assertIn(b'neon-reader-v9.5-home-1', files['sw.js'])
 
     def test_complete_deploy_and_resume(self):
         p.run('publish')

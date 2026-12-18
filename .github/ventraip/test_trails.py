@@ -322,7 +322,8 @@ def personal_connections(browser):
             if kind in ('article', 'highlight', 'bookmark', 'note'):
                 expect(page.locator('#rh-read')).to_be_visible()
             if kind == 'article':
-                expect(page.locator('#rh-invisible')).to_be_visible()
+                expect(page.locator('#rh-invisible')).to_have_count(0)
+                expect(page.locator('#rh-read')).to_be_visible()
             findings = page.locator('details.rh-finding')
             if kind in ('note', 'highlight'):
                 expect(findings.first).to_be_visible()

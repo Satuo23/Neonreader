@@ -14,7 +14,7 @@ function readingPlan() {
 
 function betaLinks() {
   return `<div class="beta-links">
-    <a href="./welcome.html">Neon Reader 9.3</a>
+    <a href="./welcome.html">Neon Reader 9.5</a>
     <a href="./help.html#faq">${text('Help','Yardım')}</a>
     <a href="./help.html#privacy">${text('Privacy','Gizlilik')}</a>
     <a href="./help.html#terms">${text('Terms','Koşullar')}</a>

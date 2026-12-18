@@ -1,4 +1,4 @@
-const cacheName = 'neon-reader-v9.4-connections-1';
+const cacheName = 'neon-reader-v9.5-home-1';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [

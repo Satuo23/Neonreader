@@ -1,4 +1,4 @@
-"""Neon Reader 9.4 offline investigation and migration tests.
+"""Neon Reader 9.5 offline investigation and migration tests.
 
 Run python3 -B .github/ventraip/test_real_stories.py with Playwright and
 Chromium. The PWA is disconnected after its loopback install. No reference
@@ -18,8 +18,8 @@ from test_trails import open_story, reader, tab
 
 BOOKMARK = 'neon-investigation-v1-'
 OLD = 'neon-rabbit-hole-v1-'
-WORKER = 'neon-reader-v9.4-connections-1'
-RETIRED = ('neon-reader-v9.0-trails-1', 'neon-reader-v9.1-stories-1', 'neon-reader-v9.2-invisible-1', 'neon-reader-v9.3-investigations-2')
+WORKER = 'neon-reader-v9.5-home-1'
+RETIRED = ('neon-reader-v9.0-trails-1', 'neon-reader-v9.1-stories-1', 'neon-reader-v9.2-invisible-1', 'neon-reader-v9.3-investigations-2', 'neon-reader-v9.4-connections-1')
 
 
 def saved(page, language='en'):

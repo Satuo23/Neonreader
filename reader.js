@@ -37,6 +37,55 @@ function readerSelect(setting, label, options) {
   </select></label>`;
 }
 
+// Home keeps a short, device-only list of opens. The shelf remains the
+// authority for text, position, deletion and completion, even after a sync.
+const ReaderResume = (() => {
+  const key = () => 'neon-reader-recent-v1-'+language;
+  const validId = id => typeof id==='string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+  const time = value => Number.isSafeInteger(value) && value>0 && value<=Date.now() ? value : 0;
+  const opens = () => Words.list(key()).slice(0,3)
+    .filter(row=>validId(row?.id) && time(row.at))
+    .map(({id,at})=>({id,at}));
+  function record(article) {
+    if (article.language!==language || !validId(article.id)) return;
+    const rows = opens().filter(row=>row.id!==article.id);
+    rows.unshift({id:article.id,at:Date.now()});
+    // A quota error on incidental metadata must never interrupt reading.
+    try { localStorage.setItem(key(),JSON.stringify(rows.slice(0,3))); } catch {}
+  }
+  function recent(source = TrailSources.build()) {
+    const order = new Map(opens().map(({id,at})=>[id,at]));
+    const candidates = [];
+    for (const item of savedTexts()) {
+      if (item.language!==language || !validId(item.id)) continue;
+      const row = source.rows.get(CollisionSources.key({kind:'article',id:item.id}));
+      if (row?.kind!=='article' || !/[\p{L}\p{N}]/u.test(item.body)) continue;
+      const offset = Annotations.resume(item);
+      // Earlier installations have positions but no list of opens. Never
+      // promote a new import, favourite toggle or note to a reading session.
+      if (!offset && !order.has(item.id)) continue;
+      const openedAt = order.get(item.id) ?? (time(item.positionAt) || time(item.updated));
+      candidates.push({item,row,offset,openedAt});
+    }
+    const speed = speedEstimate();
+    return candidates.sort((a,b)=>b.openedAt-a.openedAt).slice(0,3).map(({item,row,offset,openedAt})=>{
+      const finished = !!item.finished;
+      const percent = finished ? 100 : offset ? Math.min(99,Math.max(1,Math.round(100*offset/item.body.length))) : 0;
+      const minutes = finished ? 0 : Math.max(1,Math.ceil(count(item.body.slice(offset))/speed));
+      // Use the same address-masked text as Rabbit Holes, retaining the
+      // original UTF-16 offsets for the reader. Never show annotation notes.
+      const excerpt = row.redacted ? '' : CollisionSources.trim(source.passage(row,offset).text,140);
+      return {id:item.id,title:row.name,offset,excerpt,percent,minutes,openedAt,finished};
+    });
+  }
+  function open(id) {
+    const item = savedTexts().find(a=>a.id===id && a.language===language);
+    if (!item || !count(item.body)) return navigate('library');
+    openArticle(item);
+  }
+  return {recent,open,record};
+})();
+
 function read(passage,index,sourceURL,articleId,jumpTo) {
   const [domain,title,original] = passage;
   const article = articleId && savedTexts().find(a=>a.id === articleId && a.body === original);
@@ -47,13 +96,11 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
   document.body.className = 'reading';
   applyTypography();
   const paced = mode !== 'classic';
-  const canHide = !paced && typeof Invisible !== 'undefined' && Invisible.available();
   const pulse = mode === 'pulse';
   const cancel = article ? text('Save & exit','Kaydet ve çık') : text('Cancel run','İptal et');
   screen(title, `
     <div class="reader-heading"><p class="meta">${esc(domain)} · ${words} ${text('words','kelime')}</p>
       <div class="reader-actions">
-        ${canHide ? Invisible.entry() : ''}
         ${paced ? '' : Immersion.tools()}
         <button id="reader-settings" aria-controls="reader-options" aria-expanded="false" aria-label="${labels.settings}" title="${labels.settings}">
           ${glyph('sliders',18)}<span>${labels.settings}</span>
@@ -70,7 +117,7 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
     </section>
     <div id="reading-content">
       <p id="listening-note" class="meta" hidden>${text('Listening practice · Untimed','Dinleme alıştırması · Süresiz')}</p>
-      ${offset ? `<p class="resume-note"><span id="resume-message">${text('Resumed · Only the remaining text is timed.','Kaldığın yerden · Yalnızca kalan metnin süresi ölçülür.')}</span>
+      ${offset ? `<p class="resume-note"><span id="resume-message">${text('Showing the rest of this article. Only this part is timed.','Makalenin devamını okuyorsun. Yalnızca bu bölümün süresi ölçülür.')}</span>
         <button id="restart" class="link">${text('Start over','Baştan başla')}</button></p>` : ''}
       ${article ? `<div class="reading-tools">
         ${!paced ? `<button id="mark-text">${text('Highlight','Vurgula')}</button>
@@ -173,7 +220,7 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
     $('done').textContent = text('Finish practice','Alıştırmayı bitir')+' →';
   }
   const immersion = !paced && Immersion.mount(body,openDialog,listeningPractice);
-  const invisible = canHide && Invisible.reader({area,original,offset,tracking,title,index,
+  const sentences = !paced && typeof Invisible !== 'undefined' && Invisible.supportsTools?.() && Invisible.reader({area,original,offset,tracking,title,index,
     articleId:article?.id,openDialog,listeningPractice});
   if (!paced) tools=focusStudio({area,passage,body,index,articleId,openDialog,
     restart:()=>{if(finish(false,true)) read(passage,index);},
@@ -185,6 +232,7 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
       $('done').textContent=text('Finish practice','Alıştırmayı bitir')+' →';
     }});
   if (article) {
+    ReaderResume.record(article);
     $('save-exit').onclick = () => $('cancel').click();
     if (offset) $('restart').onclick = () => {
       if (!tracking.restart()) return;
@@ -212,11 +260,10 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
     $('reading-content').hidden = paused;
     $('reader-settings').setAttribute('aria-expanded', String(paused));
     if (immersion) immersion.pause(paused);
-    if (invisible) invisible.pause(paused);
+    if (sentences) sentences.pause(paused);
     if (paused) $('paused-title').focus();
     else {
-      (document.body.classList.contains('invisible-reader') ? $('iv-orb') :
-        document.body.classList.contains('focus-reader') ? $('reader-focus') : $('reader-settings')).focus({preventScroll:true});
+      (document.body.classList.contains('focus-reader') ? $('reader-focus') : $('reader-settings')).focus({preventScroll:true});
       window.scrollTo(0,scrollPosition);
       if (paced && !complete) advance();
     }
@@ -236,7 +283,7 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
   function finish(completed = false, restarting = false) {
     if (tracking && !tracking.finish(completed,restarting)) return false;
     tools?.dispose(completed || restarting);
-    if (invisible) invisible.dispose();
+    if (sentences) sentences.dispose();
     if (immersion) immersion.dispose();
     clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);

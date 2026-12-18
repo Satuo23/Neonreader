@@ -23,26 +23,9 @@
 .iv-aside #iv-reveal{color:var(--iv-warm);width:100%;border-radius:14px}
 .iv-aside #iv-answer{padding-top:5px}
 
-/* Invisible is optional. Keep the original text metrics, selection, paper and typeface. */
-.iv-entry{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--cyan)}
-.iv-entry[hidden],#iv-tools[hidden]{display:none!important}
-#rh-invisible{margin-inline-start:auto;min-height:44px;font:700 .82rem/1.25 var(--ui);letter-spacing:0;text-transform:none;background:transparent;padding:7px 9px;border:1px solid var(--line);border-radius:30px}
-#rh-invisible:hover{border-color:var(--cyan)}
-.rh-read>.rh-tag:has(#rh-invisible){flex-wrap:wrap;letter-spacing:.1em;gap:6px}
-#reader-invisible{border-color:color-mix(in srgb,var(--cyan) 32%,var(--line))}
+#iv-tools[hidden]{display:none!important}
 #passage::highlight(classic-sentence){text-decoration:underline;text-decoration-color:var(--pink);text-underline-offset:.25em}
-.invisible-reader #passage::highlight(classic-sentence){text-decoration:none}
 #rh-body mark,#rh-payoff mark{background:color-mix(in srgb,var(--cyan) 22%,var(--bg));color:inherit;border-radius:.14em}
-.invisible-reader:is(.reading,.trail) :is(.top,#overview,#missions,footer,.reading-tools,.reader-heading,#pro-dock,.pro-guide,.resume-note,
- .rh-toolbar,.rh-read>.rh-tag,.rh-utilities,.rh-end,#rh-match,.rh-choices){display:none!important}
-.invisible-reader:is(.reading,.trail) #panel{padding-block-start:max(26px,env(safe-area-inset-top));padding-block-end:calc(84px + env(safe-area-inset-bottom))}
-.invisible-reader.reading #panel-title{font:400 clamp(1.78rem,4vw,2.6rem)/1.17 Georgia,serif;margin:0 0 1.1em;letter-spacing:-.03em}
-.invisible-reader.reading #passage{margin-top:.35em}
-.invisible-reader.reading #listening-note{font-size:.78rem}
-.invisible-reader.reading #reading-content>.actions{margin-top:2rem}
-.invisible-reader.trail main{margin-top:0}
-.invisible-reader.trail #rh-title{margin-top:0}
-.invisible-reader :is(#passage,#rh-body p,#rh-payoff p){cursor:text}
 #iv-tools{position:fixed;z-index:12;inset:auto max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;pointer-events:none;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 28px)}
 #iv-orb{display:grid;place-items:center;pointer-events:auto;min-height:48px;min-width:48px;flex:none;border-radius:50%;padding:0;color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 48%,var(--line));box-shadow:0 4px 21px #070b2340,inset 0 0 14px color-mix(in srgb,var(--cyan) 8%,transparent);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px)}
 #iv-orb:is(:focus-visible,:hover){box-shadow:0 0 0 5px color-mix(in srgb,var(--cyan) 15%,transparent)}
@@ -85,16 +68,10 @@ body:has(#dialog[open] #iv-wheel){overflow:hidden}
 #iv-wheel #iv-status{font:600 .77rem/1.45 var(--ui);color:var(--muted);text-align:center;padding:4px 5px 12px;text-wrap:balance}
 .iv-foot{display:flex;gap:6px;border-top:1px solid var(--line);align-items:center;justify-content:center;padding:6px 0}
 #iv-wheel .iv-foot button{font-size:.85rem;color:var(--muted)}
-#iv-wheel #iv-exit{color:var(--ink);flex:1}
 @media(max-width:680px){
   #dialog[open]:has(#iv-wheel){margin:auto auto max(11px,env(safe-area-inset-bottom))}
-  .reader-actions:has(#reader-invisible){width:100%;gap:5px}
-  .reader-actions:has(#reader-invisible) button{padding-inline:.5rem;min-width:42px;font-size:.81rem;flex:1 0 auto}
-  .reader-actions:has(#reader-invisible) #reader-settings{flex:0 0 44px}
 }
 @media(max-width:385px){
-  .reader-actions:has(#reader-invisible) button{padding-inline:4px;font-size:.8rem}
-  .reader-actions:has(#reader-invisible) :is(#reader-focus,#reader-listen) .glyph{display:none}
   #iv-wheel{padding-inline:10px}
 }
 @media(max-height:520px){

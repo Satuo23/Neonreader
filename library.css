@@ -242,3 +242,14 @@ button.shelf-galaxy[aria-label] {
   #paste #body { height:6rem; min-height:5rem }
   #paste, .paste-source { gap:.5rem }
 }
+
+/* Recovery copies have no exposed URL or excerpt. Even a long unbroken
+   article title must leave both actions usable on a narrow screen. */
+.shelf-bin { overflow-wrap:anywhere }
+.shelf-bin .hint { margin-top:.25rem }
+#bin-status { color:var(--cyan); font-weight:600 }
+#bin-items section { border-top:1px solid var(--line); padding:1rem 0 }
+#bin-items h3 { font-size:1.06rem; margin:0 0 .35rem }
+#bin-items small { color:var(--muted) }
+#bin-items .shelf-actions { margin-top:.8rem }
+#bin-items button { min-height:44px }

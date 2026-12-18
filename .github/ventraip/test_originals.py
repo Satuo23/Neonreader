@@ -59,11 +59,11 @@ class InvestigationTests(unittest.TestCase):
         self.assertEqual(self.s.entries,expected)
         self.assertEqual(self.moves, list(release.prior))
         self.assertEqual(self.moves[-2:], ['index.html','sw.js'])
-        self.assertTrue(all(release.prior.values()), 'Every update replaces a verified 9.3 file')
+        self.assertTrue(all(release.prior.values()), 'Every update replaces a verified 9.4 file')
         for name in ['account.php','collision.php','account-api.js','account-config.js','.htaccess']:
             self.assertNotIn(name,self.moves)
-        critical = ['trail-stories.js', 'trail-sources.js', 'trail.js', 'trail-data.js',
-                    'invisible.js', 'index.html', 'sw.js']
+        critical = ['library.css', 'library.js', 'annotations.js', 'trail.css',
+                    'reader.js', 'focus.js', 'invisible.css', 'invisible.js', 'trail.js', 'index.html', 'sw.js']
         self.assertEqual([n for n in self.moves if n in critical], critical)
         self.probe.assert_called_once()
         self.assertNotIn('collision.php',[call.args[0] for call in self.web.call_args_list])
@@ -72,9 +72,9 @@ class InvestigationTests(unittest.TestCase):
         release.deploy(self.files)
         self.assertEqual(self.s.writes,[])
 
-    def test_partial_catalogue_upgrade_restores_reader(self):
+    def test_partial_home_upgrade_restores_reader(self):
         def fail(name, data):
-            if name == 'trail-data.js':
+            if name == 'invisible.js':
                 raise p.Stop()
         self.web.side_effect = fail
         with self.assertRaises(p.Stop):
@@ -136,13 +136,13 @@ class InvestigationTests(unittest.TestCase):
 
 
     def test_resume_preserves_a_verified_prior_step(self):
-        self.s.entries[self.key('trail-stories.js')]=self.files['trail-stories.js']
+        self.s.entries[self.key('reader.js')]=self.files['reader.js']
         before=self.s.entries.copy()
         def fail(name,data):
             if name=='index.html': raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.assertNotIn('trail-stories.js',self.moves)
+        self.assertNotIn('reader.js',self.moves)
         self.assertNotIn('sw.js',self.moves)
         self.assertEqual(self.s.entries,before)
 

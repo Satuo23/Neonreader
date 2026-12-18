@@ -1,4 +1,4 @@
-"""Bounded upgrade from the verified Neon Reader 9.3 release to Rabbit Holes 9.4."""
+"""Bounded upgrade from the verified Neon Reader 9.4 release to Neon Reader 9.5."""
 from hashlib import sha256
 from http.client import HTTPSConnection, HTTPException
 from io import BytesIO
@@ -15,30 +15,32 @@ import publish as p
 markers = ('account.php','collision.php')
 prior = {
     'help.html': 'd721159a13ac174d1957c3dbd87064d32663550ea1166090d8bc5eb9fc375577',
-    'help.js': '4a2dc3132144da21addcee95bd6ef57280e54f237d3867a54b631a3abdfa46b3',
+    'help.js': '59acf78783adb8054e7a29cb31aa7bf69bc248acafb91aeb5658e1c68e346c70',
+    'library.css': '89aa4091738a1432096a0f0fa7f8af68b470195dc929738ac3c09d18c5946385',
     'library.js': '372d9598e223cb7127e1172fd0f42ed2035b4e0febff7e11af6c9eb479272817',
+    'annotations.js': 'dc65dc4470d50bdf151ff320596152897f8241824933367c4f4d7cefd33fba6c',
     'onboarding.js': 'b45421d549186da40825810f8b64e2b85be0e04ee486e04c00d6c9a3f0d2c039',
-    'trail.css': 'b451370ed91e9d0785f635d4ab366813cf60f15ec9ac0a2f6b49276a8fb9811d',
+    'trail.css': '069ca59fa53f4619cd692b0d9ddb7d3c5ed8141cb329e10b3063fe3efb57ff8e',
     'welcome.html': 'ab3f8632ee09af1e52185ecae8230c9c1bf820afc75b1a2c66d57045d7755114',
-    'trail-stories.js': '641d76c48b3709a38b57448515154723a46785bee5ba02e4d81e708a12378b5b',
-    'trail-sources.js': '04fecf65d3bae14ca2591a5ede465738ded046fff401ebe9b1182fc24cf29e3c',
-    'trail.js': '562afe0a113aa54c389edf7504407075101e681795f7e37aa550df864c30ab34',
-    'trail-data.js': '33b17e19ac5b1aa9c162bccb357ea9c9989f1ccd35e7f302ecd511e8b567f68d',
+    'reader.js': 'd958f8306efc8f363b62cb1ee6b17268b6b125d62e0fdf0f71d104c3670c9b1c',
+    'focus.js': '5217931624f97066bee6cf4afb95461b57adc79d4d871b3273cb5032b06d1cc0',
+    'invisible.css': '1b65547f59a80e2e573cc9bf4885db96dfd9c69a6d26613e1c476f72ffff83bb',
     'invisible.js': 'be43ac54c91b66d61c12c63c0315c4d80963a207e6eb44fe858ec531da21b017',
+    'trail.js': 'd725357908471110c5b17769690bed842a1a2aa8f93913f6969fc3c28100256e',
     'index.html': 'dec9216cdfd786b6dca7acd9c449a76e8ed95d490609cc8a3b610d5e011af429',
-    'sw.js': '187dc71ac69606cecbabb9903cbd3449a2cf64136e67d109f8b7f10fdb175d29',
+    'sw.js': '058cf14c26dc2bf2025c94b9f34217d27b1ad9fa15f6f5986db4745160ec3858',
 }
 
 def check(ok):
     p.require(ok, 'Check failed')
 
 def check_scope(files):
-    # Anything outside the transfer list must be identical to release 9.3.
+    # Anything outside the transfer list must be identical to release 9.4.
     # This prevents silently skipping a changed asset when upgrading the PWA.
     unchanged=''.join(sha256(files[n]).hexdigest()+'  '+n+'\n'
                       for n in sorted(files.keys()-prior.keys()))
     check(sha256(unchanged.encode('ascii')).hexdigest()==
-          '24a39608f5e785e20a46acdd4af93659ad44941407fc9f95543922ba157ce4fd')
+          '33c1ffd811026aea5912e2011aabf24b2d448b9d6c1a6ff64cef4ef67a1b0a46')
 
 
 def connect():

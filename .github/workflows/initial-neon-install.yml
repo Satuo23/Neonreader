@@ -18,7 +18,7 @@ jobs:
           git fetch --no-tags --depth=1 https://github.com/Satuo23/Neonreader.git "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "5d456dc488a280810c286cf4d2185d8599e05a88d00eb3102fa57cfd0d9436d7  .github/ventraip/site.sha256" | sha256sum --check -
+          echo "1aa90a86bffd4867924722bab6a0f38f84370461f0463095f5585ba62100a291  .github/ventraip/site.sha256" | sha256sum --check -
           sha256sum --check --quiet .github/ventraip/site.sha256
           for file in *.js cards/*.js; do node --check "$file"; done
           python3 -B .github/ventraip/test_publish.py
@@ -46,7 +46,7 @@ jobs:
                   return res.status, res.getheader("Access-Control-Allow-Origin"), res.read(4*1024*1024)
               finally:
                   conn.close()
-          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v9.4-connections-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
+          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v9.5-home-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
               code, _, body = fetch(domain, "/"+name)
               print("HTTPS response",code,name or "home")
               assert code==200 and token in body

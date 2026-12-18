@@ -182,7 +182,7 @@ function focusStudio({area,passage,body,index,articleId,openDialog,practice,rest
   on(window,'scroll',refresh);
   on(window,'resize',refresh);
   on($('reader-focus'),'click',refresh);
-  on(modal,'close',refresh);
+  on(modal,'close',()=>{lastTap=null;refresh()});
   const resize=new ResizeObserver(refresh);
   resize.observe(area);
   $('pro-config').onclick=()=>$('reader-settings').click();
@@ -215,7 +215,6 @@ function focusStudio({area,passage,body,index,articleId,openDialog,practice,rest
   }
   $('pro-word').onclick=()=>word(selected()?undefined:pinned);
   on(area,'click',e=>{
-    if(document.body.classList.contains('invisible-reader')){lastTap=null;return;}
     const at=geom.locate(e.clientX,e.clientY);
     if(at===null) return;
     pinned=at;spot=e.clientY;refresh();
@@ -224,8 +223,7 @@ function focusStudio({area,passage,body,index,articleId,openDialog,practice,rest
       lastTap=null;word(at);
     }else lastTap={x:e.clientX,y:e.clientY,time:now};
   });
-  const ordinary=fn=>(...args)=>{if(!document.body.classList.contains('invisible-reader'))fn(...args)};
-  Studio.swipe(area,ordinary((x,y)=>idea(geom.locate(x,y))),ordinary(down));
+  Studio.swipe(area,(x,y)=>idea(geom.locate(x,y)),down);
   if(pair) $('pro-pair').onclick=()=>openDialog(()=>{
     const other=text('tr','en');
     Studio.sheet(text('Parallel reading','Paralel okuma'),`<p class="hint">${text('Opening both texts switches this session to untimed practice.','İki metni açınca bu oturum süresiz alıştırmaya dönüşür.')}</p>

@@ -17,6 +17,16 @@
   const guide = {
     faq: [
       [
+        'How do I get back to my reading?', 'Okumaya kaldığım yerden nasıl dönerim?',
+        'Discover shows your most recent unfinished article or story in this language. Choose Continue reading or Continue trail. Start over shows the complete article. Recently opened lists other readings. Opening a daily highlight leaves your place unchanged.',
+        'Keşfet bölümünde bu dilde en son yarım bıraktığın makaleyi veya öyküyü bulabilirsin. Okumaya devam et veya Keşfe devam et seçeneğine dokun. Baştan başla tüm makaleyi gösterir. Son açılanlar bölümünde diğer metinlerini bulabilirsin. Günün vurgusuna bakmak okuma konumunu değiştirmez.'
+      ],
+      [
+        'How do I restore a deleted article?', 'Sildiğim makaleyi nasıl geri yüklerim?',
+        'For articles removed in 9.5 or later, choose Undo or open Read → Recently deleted in the original browser and language. You can restore the article, its notes and your place for 30 days. Recovery copies stay on this device, outside backups and sync. Clearing site data removes them.',
+        '9.5 ve sonraki sürümlerde sildiğin makaleler için Geri al seçeneğini kullan veya aynı tarayıcıda ve aynı dilde Oku → Son silinenler bölümüne gir. Makaleni, notlarını ve okuma konumunu 30 gün içinde geri yükleyebilirsin. Kurtarma kopyaları yalnızca bu cihazda kalır. Yedeklenmez veya eşitlenmez. Site verilerini temizlersen bu kopyalar silinir.'
+      ],
+      [
         'How do I start with Neon Rabbit Holes?', 'Neon Rabbit Holes’a nasıl başlarım?',
         'Open Discover and choose an investigation. Each chapter gives you two paths through a fictional case. Choose one to see the consequences, read the sources behind it and continue. Compare both paths without changing your choice. Open Across investigations to follow a link into another story, or try Hidden patterns in Discover to uncover the connection between two short scenes. You can read offline. Opening external sources requires an internet connection.',
         'Keşfet bölümünde bir araştırma seç. Her bölümde kurmaca bir olayın iki farklı yönünü inceleyebilirsin. Bir yol seç, sonucuna bak ve sonraki bölüme geç. Seçimini değiştirmeden iki yolu karşılaştırabilirsin. Araştırmalar arasında bölümünden başka bir hikâyeye geçebilir veya Keşfet’teki Gizli örüntüler ile iki kısa sahne arasındaki bağı bulabilirsin. Çevrimdışı okuyabilirsin. Dış kaynakları açmak için internet gerekir.'
@@ -33,8 +43,8 @@
       ],
       [
         'Can I try a different path?', 'Başka bir yol deneyebilir miyim?',
-        'Use Back to revisit an earlier decision. Open the trail history to jump back several steps. Discover keeps the latest trail in each language. Clear removes its bookmark without changing your saved articles, notes or cards. The old short questions are retired. Their numbers never open an unrelated chapter.',
-        'Önceki bir kararı değiştirmek için Geri’ye dokun. Birkaç adım geri gitmek için keşif yolunu aç. Her dildeki son yolculuğun Keşfet bölümünde saklanır. Temizle’ye basmak makalelerini, notlarını veya kartlarını değiştirmez. Eski kısa sorular kaldırıldı. Eski soru numaralarıyla ilgisiz bir bölüm açılmaz.'
+        'Use Back to revisit an earlier decision. Open the trail history to jump back several steps. Discover keeps the latest trail in each language. Clear trail bookmark removes the saved route without changing your saved articles, notes or cards. The old short questions are retired. Their numbers never open an unrelated chapter.',
+        'Önceki bir kararı değiştirmek için Geri’ye dokun. Birkaç adım geri gitmek için keşif yolunu aç. Her dildeki son yolculuğun Keşfet bölümünde saklanır. Keşif yer imini kaldır’a basmak makalelerini, notlarını veya kartlarını değiştirmez. Eski kısa sorular kaldırıldı. Eski soru numaralarıyla ilgisiz bir bölüm açılmaz.'
       ],
       [
         'How do I set a reading goal?', 'Okuma hedefimi nasıl belirlerim?',
@@ -58,11 +68,16 @@
       ],
       [
         'How do I highlight a sentence?', 'Bir cümleyi nasıl vurgularım?',
-        'Choose Invisible in Classic or a built-in Rabbit Hole. Tap a sentence, then Highlight. Tap it again and choose Remove to undo. If the highlight has a note, manage it in Saved. The floating button opens the same menu. Choose Show controls to return. In Classic, you can also tap a sentence or select a shorter phrase in a saved article, then choose Highlight.',
-        'Klasik modda veya hazır bir keşifte Görünmez’i seç. Bir cümleye dokun ve Vurgula’yı seç. Geri almak için aynı cümleye dokunup Kaldır’ı seç. Not eklediğin vurguları Kayıtlar’dan yönetebilirsin. Köşedeki düğme de aynı menüyü açar. Geri dönmek için Araçları göster’i seç. Klasik modda kayıtlı bir makalede cümleye dokunarak veya daha kısa bir ifadeyi seçerek de Vurgula’ya basabilirsin.'
+        'In a saved article in Classic, tap a sentence or select text, then choose Highlight. For more options in Classic or a story, tap a sentence and choose the sparkle icon. On a keyboard, focus the passage and press Enter. Close the menu to return to your text.',
+        'Klasik modda kayıtlı bir makalede cümleye dokun veya metin seç, ardından Vurgula’ya bas. Klasik modda veya bir hikâyede diğer seçenekler için cümleye dokunup parıltı simgesini seç. Klavyede metne odaklanıp Enter tuşuna bas. Metne dönmek için menüyü kapat.'
       ],
       [
-        'What does Invisible save?', 'Görünmez modda neler kaydedilir?',
+        'Where is the beginning of my article?', 'Makalemin başı nerede?',
+        'If you resumed or followed a passage link, choose Start over above the text to read from the beginning. To check your full article without changing progress, choose Read by depth and 100% in your library. Read → Search all includes both languages on this device.',
+        'Kaldığın yerden devam ettiysen veya belirli bir bölümü açtıysan metnin üstündeki Baştan başla seçeneğine dokun. İlerlemeni değiştirmeden tam metni görmek için kitaplığında Derinlemesine oku ve %100 seçeneklerini seç. Oku → Tümünde ara bu cihazdaki iki dili de kapsar.'
+      ],
+      [
+        'Where are highlights saved?', 'Vurgular nereye kaydedilir?',
         'Highlights in your library follow your article backup and sync settings. Marks in built-in practice texts and Rabbit Holes stay in this browser. Marks in unsaved practice last for one reading. Save adds an article bookmark or keeps a quote from other readings. Explain uses nearby sentences and language cues offline. Listen needs a voice installed on this device.',
         'Kitaplığındaki vurgular için makalenin yedekleme ve eşitleme ayarları geçerlidir. Hazır alıştırma ve keşiflerdeki vurgular bu tarayıcıda kalır. Kaydedilmemiş bir metindeki vurgular okuma bitince silinir. Kaydet, makaleye yer işareti ekler veya diğer metinlerden bir alıntı saklar. Açıkla, çevrimdışı olarak çevredeki cümlelerden ve dil ipuçlarından yararlanır. Dinle için cihazda yüklü bir ses gerekir.'
       ],

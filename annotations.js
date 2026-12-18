@@ -124,7 +124,65 @@ const Annotations = (() => {
       return {at, text:body.slice(at,points[i+1]), marked:layers>0};
     });
   }
-  return {runs,resume,wordStart,bookmarkLabel,sentences,rangeAt};
+  // Use the same language-scoped, URL-masked catalogue as Rabbit Holes. A
+  // note is a separate row and is never eligible for the home screen. A
+  // highlight has no creation date, so never treat an article edit as one.
+  function daily(source=TrailSources.build()) {
+    const marks = [];
+    for (const row of source.rows.values()) {
+      if (row.kind!=='highlight' || row.redacted || /^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/.test(row.body)) continue;
+      marks.push(row.key);
+    }
+    if (!marks.length) return null;
+    // Stable across edits and reloads. Advance at local midnight, including
+    // during daylight saving changes, without writing a daily history.
+    const today = new Date();
+    const day = Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/86400000;
+    const mark = source.rows.get(marks.sort()[day % marks.length]);
+    return {
+      title:mark.origin || text('Article','Makale'),
+      excerpt:CollisionSources.trim(mark.body.replace(/\s+/gu,' ').trim(),160),
+      open:revisit.bind(null,language,mark.key,mark.position,mark.body)
+    };
+  }
+
+  // Preview in a read-only sheet. Jumping into a timed reader would move
+  // the saved position even if the reader simply closed the preview.
+  function revisit(lang,key,start,quote) {
+    const rows = TrailSources.build().rows;
+    const mark = rows.get(key);
+    const article = mark && rows.get(CollisionSources.key({kind:'article',id:mark.ref.id}));
+    const title = text('Your highlight','Vurgun');
+    if (language!==lang || !article || mark.redacted || mark.position!==start || mark.body!==quote ||
+        article.body.slice(start,start+quote.length)!==quote) {
+      Studio.sheet(title,'<p>'+text('This highlight changed or was removed.','Bu vurgu değişti veya kaldırıldı.')+'</p>');
+      return;
+    }
+    const body = article.body;
+    const end = start+quote.length;
+    let left = Math.max(0,start-140), right = Math.min(body.length,end+250);
+    if (left) {
+      const gap = body.slice(left,start).search(/\s/u);
+      if (gap>=0) left+=gap+1;
+      else if (/[\uDC00-\uDFFF]/.test(body[left])) left--;
+    }
+    if (right<body.length) {
+      const gap = body.slice(end,right).search(/\s(?=\S*$)/u);
+      if (gap>=0) right=end+gap;
+      else if (/[\uDC00-\uDFFF]/.test(body[right])) right--;
+    }
+    Studio.sheet(title,`<strong dir="auto">${esc(article.name)}</strong>
+      <p id="daily-passage" dir="auto"></p>
+      <small class="meta">${text('Your reading position stays saved.','Okuma konumun korunur.')}</small>`);
+    const passage = $('daily-passage');
+    const selected = document.createElement('mark');
+    selected.textContent = quote;
+    passage.append((left?'…':'')+body.slice(left,start),selected,body.slice(end,right)+(right<body.length?'…':''));
+    modal.addEventListener('close',()=>{
+      if (!modal.open && passage.isConnected) modal.replaceChildren();
+    },{once:true});
+  }
+  return {runs,resume,wordStart,bookmarkLabel,sentences,rangeAt,daily};
 })();
 if (typeof module !== 'undefined') module.exports = Annotations;
 

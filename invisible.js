@@ -127,11 +127,9 @@ const ReadingAside = (() => {
 // timed passage, and no document-wide gesture or native selection overrides.
 const Invisible = (() => {
   let activeTrail;
-  const available = () => typeof Annotations.sentences==='function' &&
+  const supportsTools = () => typeof Annotations.sentences==='function' &&
     typeof Annotations.rangeAt==='function' && typeof Immersion.openPlayer==='function';
   const paths={
-    eye:'M2 12q10-16 20 0-10 16-20 0ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-    hide:'M3 3l18 18M10 5Q17 3 22 12l-2 3M6 6Q3 9 2 12q6 11 15 6m-7-8a3 3 0 0 0 4 4',
     highlight:'M6 14 17 3l4 4-11 11-4-4Zm1 1-4 4h5l1-2M12 21h9',
     remove:'M3 12 13 2l8 8-10 10H9l-6-6zM7 8l8 8M10 20h11',
     explain:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9H9Zm1 4h4M12 12v5',
@@ -140,9 +138,6 @@ const Invisible = (() => {
     up:'M15 5l-7 7 7 7', down:'m9 5 7 7-7 7'
   };
   const icon=(name,size=20)=>paths[name]?`<svg class="glyph" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`:glyph(name,size);
-  const name=()=>text('Invisible','Görünmez');
-  const entry=(trail=false)=>`<button id="${trail?'rh':'reader'}-invisible" type="button" class="iv-entry"
-    title="${text('Hide controls and tap a sentence','Araçları gizle ve bir cümleye dokun')}">${icon('hide',17)}${name()}</button>`;
   const slice=(s,r)=>r?s.slice(r.start,r.end):'';
 
   // Only the published texts have stable numeric IDs. Draft practice has
@@ -204,7 +199,7 @@ const Invisible = (() => {
     };
   }
 
-  function mount({blocks,title,articleId,storyId,original,tracking,key,openDialog,listeningPractice,entryButton}){
+  function mount({blocks,title,articleId,storyId,original,tracking,key,openDialog,listeningPractice}){
     const story=Number.isInteger(storyId);
     const ctrl=new AbortController();
     const on=(node,type,fn)=>node.addEventListener(type,fn,{signal:ctrl.signal});
@@ -219,32 +214,23 @@ const Invisible = (() => {
       <button id="iv-orb" aria-label="${openLabel}" aria-haspopup="dialog" title="${openLabel}">${icon('sparkles',22)}</button>`;
     host.append(controls);
     const orb=$('iv-orb'),feedback=$('iv-feedback');
-    let ranges,cursor=0,enabled=false,paused=false,timer,anchorY,after;
+    let ranges,cursor=0,paused=false,timer,selectedOffset,after;
     let initial,awaitingClose=false,queuedOffset;
     function toast(message,duration=3200){
       clearTimeout(timer);
       feedback.textContent=message;
       timer=setTimeout(()=>feedback.replaceChildren(),duration);
     }
-    function switchMode(on,announce=true){
-      if(enabled===on)return;
-      const top=area.getBoundingClientRect().top;
-      if(on){
-        if(!story && document.body.classList.contains('focus-reader'))$('reader-focus').click();
-        tracking?.clearSelection?.();
-      }
-      enabled=on;
-      document.body.classList.toggle('invisible-reader',enabled&&!paused);
-      controls.hidden=!enabled||paused;
-      if(top<0)window.scrollBy(0,area.getBoundingClientRect().top-top);
-      if(!enabled){
-        clearTimeout(timer);
-        feedback.replaceChildren();
-        entryButton.focus({preventScroll:true});
-        return;
-      }
-      orb.focus({preventScroll:true});
-      if(announce)toast(text('Tap a sentence to highlight or explore.','Vurgulamak veya keşfetmek için bir cümleye dokun.'),4400);
+    // Selecting a sentence never changes reader mode or navigates away.
+    // Keep Start over, the normal toolbar and the article on screen.
+    function select(offset){
+      selectedOffset=offset;
+      const dock=story?$('nav'):$('pro-dock');
+      const rect=dock?.getBoundingClientRect();
+      const base=rect && rect.bottom>=innerHeight-2 && rect.top>=0 && rect.top<innerHeight
+        ? innerHeight-rect.top : 0;
+      controls.style.bottom=(base+12)+'px';
+      controls.hidden=false;
     }
     function getRanges(){
       // A mystery's answer is never present in the wheel until it is revealed.
@@ -259,14 +245,6 @@ const Invisible = (() => {
       }
       return ranges;
     }
-    function visibleOffset(){
-      const b=blocks.find(o=>o.node.getBoundingClientRect().bottom>0)||blocks[0];
-      const rect=b.node.getBoundingClientRect();
-      if(rect.top>=0)return b.start;
-      if(tracking)return tracking.currentPosition();
-      const left=rect.left+parseFloat(getComputedStyle(b.node).paddingLeft)+3;
-      return b.start+(b.geometry.locate(left,Math.max(0,Math.min(rect.bottom-1,16)))??0);
-    }
     function showRange(){
       const range=ranges[cursor];
       const block=blocks.find(o=>range.end>o.start && range.start<o.start+o.value.length);
@@ -276,7 +254,7 @@ const Invisible = (() => {
       if(rect&&(rect.top<14||rect.bottom>innerHeight-80))window.scrollBy(0,rect.top-innerHeight*.28);
     }
     function open(offset){
-      if(!enabled || paused || modal.open || !area.isConnected)return;
+      if(paused || modal.open || !area.isConnected)return;
       // Native close events are posted asynchronously. Never attach a new
       // modal session to an earlier close when two taps arrive back to back.
       if(awaitingClose){queuedOffset=offset;return}
@@ -300,8 +278,7 @@ const Invisible = (() => {
         }
         if(paused||document.hidden)return;
         if(cursor!==initial)showRange();
-        anchorY=scrollY;
-        if(enabled)orb.focus({preventScroll:true});
+        selectedOffset=ranges[cursor].start;
         if(after)after();
         if(queued!==undefined)queueMicrotask(()=>open(queued));
       },{once:true,signal:ctrl.signal});
@@ -313,7 +290,6 @@ const Invisible = (() => {
     function wheel(){
       const count=ranges.length;
       const action=(id,svg,label)=>`<button type="button" id="iv-${id}" class="iv-action">${icon(svg,23)}<span>${label}</span></button>`;
-      const show=text('Show controls','Araçları göster');
       modal.onclose=null;
       modal.setAttribute('aria-labelledby','iv-title');
       modal.innerHTML=`<div id="iv-wheel">
@@ -338,7 +314,6 @@ const Invisible = (() => {
         <div id="iv-status" role="status"></div>
         <div class="iv-foot">
         ${!story?`<button id="iv-settings" aria-label="${text('Reading settings','Okuma ayarları')}">${icon('sliders')}</button>`:''}
-        <button id="iv-exit">${icon('eye',18)}${show}</button>
         ${tracking?`<button id="iv-saved" aria-label="${text('Saved places','Kayıtlar')}">${icon('library',19)}</button>`:''}
         </div></div>`;
       function update(){
@@ -376,7 +351,6 @@ const Invisible = (() => {
         if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();change(e.key==='ArrowRight'?1:-1)}
       };
       $('iv-close').onclick=()=>modal.close();
-      $('iv-exit').onclick=()=>closeThen(()=>switchMode(false));
       if(!story)$('iv-settings').onclick=()=>closeThen(()=>$('reader-settings').click());
       if(tracking)$('iv-saved').onclick=()=>{
         if($('reader-places').hidden)$('iv-status').textContent=text('No saved places yet.','Henüz kayıt yok.');
@@ -407,35 +381,38 @@ const Invisible = (() => {
       modal.scrollTop=0;
       $('iv-title').focus({preventScroll:true});
     }
-    on(entryButton,'click',()=>switchMode(true));
-    on(orb,'click',()=>{
-      const samePlace=anchorY!==undefined&&Math.abs(scrollY-anchorY)<12;
-      open(samePlace?ranges[cursor].start:visibleOffset());
-    });
+    on(orb,'click',()=>open(selectedOffset));
     for(const block of blocks){
+      block.node.tabIndex=0;
+      block.node.setAttribute('aria-keyshortcuts','Enter');
+      on(block.node,'keydown',event=>{
+        if(event.key!=='Enter'||paused||modal.open)return;
+        event.preventDefault();
+        select(block.start);
+        open(block.start);
+      });
       on(block.node,'click',event=>{
-        if(!enabled||paused||modal.open||event.defaultPrevented||!window.getSelection()?.isCollapsed)return;
+        if(paused||modal.open||event.defaultPrevented||!window.getSelection()?.isCollapsed)return;
         const at=block.geometry.locate(event.clientX,event.clientY);
-        if(at!==null)open(block.start+at);
+        if(at!==null)select(block.start+at);
       });
     }
-    on(document,'keydown',event=>{
-      if(event.key==='Escape' && enabled && !paused && !modal.open){
-        event.preventDefault();switchMode(false);
-      }
-    });
+    function dismiss(){
+      if(modal.open||awaitingClose)return;
+      controls.hidden=true;
+    }
+    on(window,'scroll',dismiss);
+    on(document,'keydown',event=>{if(event.key==='Escape')dismiss()});
+    on(document,'selectionchange',()=>{if(!window.getSelection()?.isCollapsed)dismiss()});
     return {
-      enter:()=>switchMode(true,false),
       pause(value){
         paused=value;
-        controls.hidden=!enabled||value;
-        document.body.classList.toggle('invisible-reader',enabled&&!value);
-        if(!story)entryButton.hidden=value;
+        if(value)controls.hidden=true;
       },
       dispose(){
         clearTimeout(timer);
-        ctrl.abort();controls.remove();
-        document.body.classList.remove('invisible-reader');
+        ctrl.abort();
+        controls.remove();
       }
     };
   }
@@ -445,17 +422,17 @@ const Invisible = (() => {
   }
   function reader(opts){
     const {area,offset,index}=opts;
-    return mount({...opts,blocks:[block(area,offset)],entryButton:$('reader-invisible'),
+    return mount({...opts,blocks:[block(area,offset)],
       key:Number.isInteger(index)?'neon-ink-v1-'+language+'-reading-'+index:null});
   }
   function leaveTrail(){
     activeTrail?.dispose();
     activeTrail=null;
   }
-  function trail({story,id,stayHidden,choice}){
+  function trail({story,id,choice}){
     // Keep both outcomes at distinct, stable offsets, even after changing
     // the decision. Only visible paragraphs participate in navigation.
-    if(!story.choices?.[0]?.result){$('rh-invisible').hidden=true;return}
+    if(!story.choices?.[0]?.result)return;
     const full=[story.body,...story.choices.map(c=>c.result)].join('\n\n');
     const blocks=[];
     let start=0;
@@ -463,15 +440,14 @@ const Invisible = (() => {
       if(choice===1 && node.closest('#rh-payoff') && start===story.body.length+2)start+=story.choices[0].result.length+2;
       const part=block(node,start);
       if(full.slice(start,start+part.value.length)!==part.value){
-        $('rh-invisible').hidden=true;
         return;
       }
       blocks.push(part);
       start+=part.value.length+2;
     }
     activeTrail=mount({blocks,title:story.title,original:full,storyId:id,key:'neon-ink-v1-'+language+'-investigation-'+id,
-      openDialog:show=>show(),listeningPractice:()=>{},entryButton:$('rh-invisible')});
-    if(stayHidden)activeTrail.enter();
+      openDialog:show=>show(),listeningPractice:()=>{}});
   }
-  return {available,entry,reader,trail,leaveTrail};
+  // Older cached readers ask for the retired mode before rendering its button.
+  return {available:()=>false,supportsTools,reader,trail,leaveTrail};
 })();

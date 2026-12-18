@@ -1,4 +1,4 @@
-"""Invisible reader regressions. Run python3 -B .github/ventraip/test_invisible.py.
+"""Sentence tools and retired Invisible button regressions. Run python3 -B .github/ventraip/test_invisible.py.
 
 Requires Python Playwright and Chromium. Each test installs a disposable loopback
 PWA, disconnects it, and uses sample data. No accounts, network speech or AI.
@@ -44,19 +44,22 @@ def open_saved(page, item):
     page.evaluate('([a,k,v])=>{localStorage.setItem(k,v);save(libraryKey,[a])}', [item, DRAFT, MARKER])
     tab(page, 'library')
     page.locator('.shelf-article .shelf-actions button').first.click()
-    expect(page.locator('#reader-invisible')).to_be_visible()
+    expect(page.locator('#passage')).to_be_visible()
+    no_hidden_mode(page)
 
 
-def enter(page, button='#reader-invisible'):
-    page.click(button)
-    expect(page.locator('body.invisible-reader')).to_have_count(1)
-    expect(page.locator('#iv-orb')).to_be_visible()
-    for selector in ['.reading-tools', '#pro-dock', '.reader-heading']:
-        expect(page.locator(selector)).to_be_hidden()
+def no_hidden_mode(page):
+    expect(page.locator('#reader-invisible, #rh-invisible, .iv-entry, .invisible-reader')).to_have_count(0)
+    if page.locator('#passage').count():
+        expect(page.locator('.reader-heading')).to_be_visible()
+        if page.locator('#save-exit').count():
+            expect(page.locator('.reading-tools')).to_be_visible()
+    else:
+        expect(page.locator('#rh-exit')).to_be_visible()
     fits(page)
 
 
-def tap_word(page, word, selector='#passage', mobile=True):
+def tap_word(page, word, selector='#passage', mobile=True, tools=True):
     """Tap a glyph. A single annotation run can contain several sentences."""
     point = page.locator(selector).evaluate("""(area, word) => {
         const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
@@ -76,6 +79,11 @@ def tap_word(page, word, selector='#passage', mobile=True):
         throw Error('Missing test word');
     }""", word)
     (page.touchscreen.tap if mobile else page.mouse.click)(*point)
+    no_hidden_mode(page)
+    if tools:
+        page.click('#iv-orb')
+        expect(page.locator('#iv-wheel')).to_be_visible()
+
 
 
 def wheel(page, sentence=None):
@@ -107,7 +115,7 @@ def mobile_highlights(browser):
             open_saved(page, item)
             requests = []
             page.on('request', lambda req: requests.append(req.url))
-            enter(page)
+            no_hidden_mode(page)
             tap_word(page, 'Parkes')
             wheel(page, sentence)
             expect(page.locator('#iv-highlight')).to_have_attribute('aria-pressed', 'false')
@@ -126,8 +134,7 @@ def mobile_highlights(browser):
             assert (mark['start'], mark['end']) == (start, start + offset(sentence))
             assert saved['body'] == original and saved['url'] == item['url']
             expect(page.locator('#passage mark')).to_have_text(sentence)
-            page.tap('#iv-orb')
-            page.click('#iv-exit')
+            no_hidden_mode(page)
             expect(page.locator('.reading-tools')).to_be_visible()
             page.click('#reader-places')
             expect(page.locator('.place-jump')).to_have_text(sentence)
@@ -138,7 +145,7 @@ def mobile_highlights(browser):
                 tab(page, 'library')
             page.locator('.shelf-article .shelf-actions button').first.click()
             expect(page.locator('#passage mark')).to_have_text(sentence)
-            enter(page)
+            no_hidden_mode(page)
             tap_word(page, 'Parkes')
             wheel(page, sentence)
             expect(page.locator('#iv-highlight')).to_have_attribute('aria-pressed', 'true')
@@ -155,7 +162,7 @@ def resume_and_save(browser):
         item = fixture(resume=True)
         open_saved(page, item)
         expect(page.locator('#passage')).to_have_text(LINE[4:] + ' ' + LAST)
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'Parkes')
         wheel(page, LINE)
         page.click('#iv-highlight')
@@ -181,12 +188,12 @@ def editor_and_tools(browser):
         open_saved(page, fixture())
         requests = []
         page.on('request', lambda req: requests.append(req.url))
-        enter(page)
-        page.locator('#iv-orb').press('Enter')
+        no_hidden_mode(page)
+        page.locator('#passage').press('Enter')
         wheel(page)
         page.keyboard.press('Escape')
         expect(page.locator('#dialog')).to_be_hidden()
-        expect(page.locator('#iv-orb')).to_be_visible()
+        no_hidden_mode(page)
         tap_word(page, 'Parkes', mobile=False)
         for action in ('explore', 'explain'):
             wheel(page, LINE)
@@ -219,9 +226,9 @@ def editor_and_tools(browser):
         expect(page.locator('#reader-options')).to_be_visible()
         expect(page.locator('#iv-orb')).to_be_hidden()
         page.click('#resume')
-        expect(page.locator('#iv-orb')).to_be_visible()
+        no_hidden_mode(page)
         page.keyboard.press('Escape')
-        expect(page.locator('#reader-invisible')).to_be_visible()
+        no_hidden_mode(page)
         expect(page.locator('#pro-dock')).to_be_visible()
         assert not requests, requests
         assert page.evaluate('[deck(), reviews(), readRecords()]') == [[], [], []]
@@ -234,7 +241,7 @@ def annotation_conflicts(browser):
         # A highlighted sentence with a note cannot be silently unmarked.
         mark = {'id': MARK, 'start': 0, 'end': offset(FIRST), 'note': 'Keep this observation.'}
         open_saved(page, fixture(highlights=[mark]))
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'bird')
         wheel(page, FIRST)
         page.click('#iv-highlight')
@@ -260,7 +267,7 @@ def annotation_conflicts(browser):
     with reader(browser) as page:
         open_saved(page, fixture())
         page.on('dialog', lambda d: d.accept())
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'Parkes')
         page.evaluate("""() => {
             const write=Storage.prototype.setItem;
@@ -280,7 +287,7 @@ def annotation_conflicts(browser):
 def classic_selection(browser):
     with reader(browser, mobile=False) as page:
         open_saved(page, fixture())
-        tap_word(page, 'Parkes', mobile=False)
+        tap_word(page, 'Parkes', mobile=False, tools=False)
         page.click('#mark-text')
         expect(page.locator('#passage mark')).to_have_text(LINE)
 
@@ -299,7 +306,7 @@ def classic_selection(browser):
         expect(page.locator('#reader-status')).to_have_text('Text selected')
         page.click('#mark-text')
         expect(page.locator('#passage mark')).to_have_text(['bird', LINE])
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'roof', mobile=False)
         wheel(page, FIRST)
         page.click('#iv-highlight')
@@ -325,7 +332,7 @@ def draft_reading(browser):
         body = 'PrivateDraftMarker <img src="/untrusted"> remains plain text. A second line.'
         page.evaluate("s=>practice('Draft',s)", body)
         before = page.evaluate('JSON.stringify(localStorage)')
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'PrivateDraftMarker')
         wheel(page, body.split('. ')[0] + '.')
         page.click('#iv-highlight')
@@ -341,7 +348,7 @@ def draft_reading(browser):
 def practice_and_stories(browser):
     with reader(browser) as page:
         page.evaluate('read(bank()[0],0)')
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'pianist')
         wheel(page)
         quote = page.text_content('#iv-quote')
@@ -352,7 +359,7 @@ def practice_and_stories(browser):
         page.evaluate('read(bank()[0],0)')
         expect(page.locator('#passage mark')).to_have_text(quote)
         assert not page.evaluate('savedTexts().length || deck().length || readRecords().length')
-        enter(page)
+        no_hidden_mode(page)
         tap_word(page, 'pianist')
         page.click('#iv-save')
         page.wait_for_function('deck().length === 1')
@@ -360,7 +367,7 @@ def practice_and_stories(browser):
         assert card['answer'] == quote and card['studyType'] == 'insight'
     with reader(browser) as page:
         page.click('#rh-start')
-        enter(page, '#rh-invisible')
+        no_hidden_mode(page)
         tap_word(page, 'pear', '#rh-body')
         wheel(page)
         quote = page.text_content('#iv-quote')
@@ -371,7 +378,7 @@ def practice_and_stories(browser):
         page.click('[data-choice="0"]')
         expect(page.locator('#rh-payoff')).to_be_visible()
         expect(page.locator('#rh-body mark')).to_have_text(quote)
-        expect(page.locator('#iv-orb')).to_be_visible()
+        no_hidden_mode(page)
         tap_word(page, 'piano', '#rh-payoff p:first-of-type')
         wheel(page)
         second = page.text_content('#iv-quote')
@@ -388,8 +395,7 @@ def practice_and_stories(browser):
         expect(page.locator('#rh-payoff mark')).to_contain_text('cable')
         page.click('#rh-other')
         expect(page.locator('#rh-payoff mark')).to_have_text(second)
-        page.click('#iv-orb')
-        page.click('#iv-exit')
+        no_hidden_mode(page)
         page.click('#rh-exit')
         assert page.reload().from_service_worker
         page.click('#rh-resume')
@@ -403,12 +409,45 @@ def practice_and_stories(browser):
     print('PASS  Built-in practice and Rabbit Holes, reveal, offline resume and language separation')
 
 
+def full_article(browser):
+    with reader(browser) as page:
+        page.set_viewport_size({'width':320,'height':700})
+        mark={'id': MARK,'start':0,'end':offset(FIRST),'note':'Keep this note'}
+        a=fixture(highlights=[mark])
+        a['body']+=' Unrelated material in the middle. '*80+'Unique closing passage with more words.'
+        page.evaluate('a=>save(libraryKey,[a])',a)
+        page.click('#rh-library')
+        page.fill('#rh-query','Unique closing passage')
+        page.click('#rh-results button')
+        no_hidden_mode(page)
+        expect(page.locator('#rh-read')).to_be_visible()
+        assert page.evaluate('savedTexts()[0]')==a
+        page.click('#rh-read')
+        no_hidden_mode(page)
+        expect(page.locator('#restart')).to_be_visible()
+        expect(page.locator('#passage')).to_contain_text('Unique closing passage')
+        tap_word(page,'closing')
+        page.click('#iv-close')
+        no_hidden_mode(page)
+        expect(page.locator('#restart')).to_be_visible()
+        page.click('#restart')
+        assert page.text_content('#passage')==a['body']
+        expect(page.locator('#passage mark')).to_have_text(FIRST)
+        assert stored(page)['highlights']==[mark] and stored(page)['body']==a['body']
+        page.click('#save-exit')
+        expect(page.locator('#rh-read')).to_be_visible()
+        assert page.reload().from_service_worker
+        assert stored(page)['body']==a['body'] and stored(page)['highlights']==[mark]
+    print('PASS  Opening a deep Rabbit Hole keeps Start over, all text and marks through offline reload')
+
+
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),
             args=['--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1',
                   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
         try:
+            full_article(browser)
             mobile_highlights(browser)
             resume_and_save(browser)
             editor_and_tools(browser)

@@ -61,6 +61,97 @@ function savedTexts() {
   return Words.list(libraryKey).filter(p => p && typeof p.body === 'string' && typeof p.title === 'string');
 }
 
+// Keep one immutable, local-only receipt per deletion. Never write filtered
+// savedTexts() back here. A malformed or stale library must remain intact.
+const DeletedArticles = (() => {
+  const prefix = 'neon-reader-deleted-v1:';
+  const lifetime = 30 * 86400000;
+  function validate(raw) {
+    // Apply the same checks as a learning backup, without touching user data
+    // outside the article list or dropping fields from the original records.
+    LearningBackup.exportData({getItem:key=>key===libraryKey ? raw : null});
+    const items = JSON.parse(raw);
+    if (new Set(items.map(a=>a.id)).size !== items.length) throw Error('duplicate');
+    return items;
+  }
+  function forget({key,raw}) {
+    if (!key.startsWith(prefix) || localStorage.getItem(key) !== raw) return false;
+    localStorage.removeItem(key);
+    return true;
+  }
+  function list(lang) {
+    const entries = [];
+    let unavailable = false;
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(prefix + (lang ? lang + ':' : ''))) continue;
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null) continue;
+          const {at,item} = JSON.parse(raw);
+          if (!Number.isSafeInteger(at) || at < 0 || !key.startsWith(prefix+item.language+':')) throw Error();
+          const expires = at + lifetime;
+          if (expires <= Date.now()) {
+            forget({key,raw});
+            continue;
+          }
+          if (!lang) continue; // Expiry sweep.
+          validate(JSON.stringify([item]));
+          entries.push({key,raw,item,expires});
+        } catch { unavailable = true; }
+      }
+    } catch { unavailable = true; }
+    return {entries:entries.sort((a,b)=>b.expires-a.expires),unavailable};
+  }
+  function remove(item) {
+    list();
+    const before = localStorage.getItem(libraryKey);
+    if (before === null) return null;
+    const after = ArticleShelf.update(validate(before),item,null,Date.now());
+    if (!after) return null;
+    const key = prefix + item.language + ':' + crypto.randomUUID();
+    const at = Date.now();
+    const raw = JSON.stringify({at,item});
+    const entry = {key,raw,item,expires:at+lifetime};
+    if (localStorage.getItem(key) !== null) return null;
+    // Write the recovery copy first. Quota errors leave the original in place.
+    localStorage.setItem(key,raw);
+    try {
+      if (localStorage.getItem(key) !== raw || localStorage.getItem(libraryKey) !== before) {
+        forget(entry);
+        return null;
+      }
+      localStorage.setItem(libraryKey,JSON.stringify(after));
+    } catch (error) {
+      forget(entry);
+      throw error;
+    }
+    return entry;
+  }
+  function restore({key,raw,item,expires}, acceptDuplicate) {
+    const current = () => expires > Date.now() && localStorage.getItem(key) === raw;
+    if (!current()) return 'stale';
+    const before = localStorage.getItem(libraryKey);
+    const items = validate(before ?? '[]');
+    if (items.some(a=>a.id===item.id)) return 'conflict';
+    if (ShareContent.duplicate(items.filter(a=>a.language===item.language),item) &&
+        !acceptDuplicate?.()) return 'duplicate';
+    // Keep the original ID for study links, and the original timestamps so
+    // restoring a local article cannot silently win a merge with newer notes.
+    const next = JSON.stringify([item,...items]);
+    if (localStorage.getItem(libraryKey)!==before || !current()) return 'stale';
+    localStorage.setItem(libraryKey,next);
+    if (localStorage.getItem(libraryKey)!==next) return 'stale';
+    try { return forget({key,raw}) ? 'restored' : 'retained'; }
+    catch { return 'retained'; }
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow',()=>list());
+    document.addEventListener('visibilitychange',()=>{if (!document.hidden) list()});
+  }
+  return {list,remove,restore,forget};
+})();
+
 // Resolve the selected item in the picker. Keep its contents and any URL
 // out of data attributes, navigation history and the tab's address.
 function shelfGalaxyAction(ref, detail = '', open = () => Collision.pick(ref)) {
@@ -191,6 +282,7 @@ function library(focus) {
       <button id="search-library" aria-haspopup="dialog">${glyph('search',17)}${text('Search all','Tümünde ara')}</button>
       <button id="reading-queue" aria-haspopup="dialog">${glyph('book',17)}${text('Reading queue','Okuma sırası')}</button>
       <button id="connect-library" aria-haspopup="dialog">${glyph('galaxy',18)}${text('Connect in Galaxy','Galakside bağla')}</button>
+      <button id="recently-deleted" aria-haspopup="dialog">${glyph('clock',18)}${text('Recently deleted','Son silinenler')}</button>
     </div>
     <div class="shelf-tools">
       <div class="shelf-search">${glyph('search',19)}
@@ -259,13 +351,109 @@ function library(focus) {
     if (!save(libraryKey,updated)) return false;
     draw(item.id);
     const expected=updated.find(a=>a.id===item.id);
-    Studio.undo(changes?text('Article updated','Makale güncellendi'):text('Article removed','Makale silindi'),()=>{
+    Studio.undo(text('Article updated','Makale güncellendi'),()=>{
       if(!Studio.restore(libraryKey,item.id,item,expected)) return false;
       if(shelf.isConnected) draw(item.id);
       return true;
     });
     return true;
   }
+
+  const storageWarning = text('Check browser storage and try again. Your saved copies were kept.',
+    'Tarayıcı depolama alanını kontrol edip tekrar dene. Kayıtlı kopyaların korundu.');
+  function removeArticle(item) {
+    if (!confirm(text('Move “'+item.title+'” to Recently deleted? You can recover it with your reading position, highlights and notes in this browser for 30 days.',
+      '“'+item.title+'” Son silinenler’e taşınsın mı? Bu tarayıcıda 30 gün içinde okuma konumu, vurguları ve notlarıyla geri yükleyebilirsin.'))) return;
+    let entry;
+    try { entry = DeletedArticles.remove(item); }
+    catch { alert(storageWarning); return; }
+    if (!entry) {
+      alert(text('This article changed. Check the current copy before trying again.',
+        'Makale değişti. Tekrar denemeden önce güncel kopyayı kontrol et.'));
+      draw();
+      return;
+    }
+    draw(item.id);
+    Studio.undo(text('Article removed','Makale silindi'),()=>{
+      const status = DeletedArticles.restore(entry);
+      if (status !== 'restored' && status !== 'retained') return false;
+      if (shelf.isConnected) draw(item.id);
+      return true;
+    });
+    // Dismiss only this article’s undo if restored from the sheet instead.
+    const toast = document.querySelector('body > .nr-undo');
+    if (toast) toast.dataset.receipt = entry.key;
+  }
+
+  function showDeleted(message = '') {
+    const {entries,unavailable} = DeletedArticles.list(language);
+    Studio.sheet(text('Recently deleted','Son silinenler'),`
+      <div class="shelf-bin">
+        <p class="hint">${text('Recover articles in this language for 30 days in this browser. Recovery copies stay out of backups and account sync.',
+          'Bu dildeki makaleleri 30 gün içinde aynı tarayıcıdan geri alabilirsin. Kurtarma kopyaları yedeklere ve hesap eşitlemesine dahil edilmez.')}</p>
+        <div id="bin-status" role="status"></div>
+        <div id="bin-items"></div>
+      </div>`);
+    const items = $('bin-items'), status = $('bin-status');
+    status.textContent = message;
+    if (unavailable) items.append(node('p',text('Some recovery copies could not be read.',
+      'Bazı kurtarma kopyaları okunamadı.')));
+    else if (!entries.length) items.append(node('p',text('No recently deleted articles.','Son silinenlerde makale yok.')));
+    function report(message) {
+      status.textContent = message;
+      status.scrollIntoView({block:'nearest'});
+    }
+    function restore(entry) {
+      let result;
+      try {
+        result = DeletedArticles.restore(entry,()=>confirm(text(
+          'A matching article is already in your library. Restore this as a separate copy?',
+          'Kitaplığında eşleşen bir makale var. Ayrı bir kopya olarak geri yüklensin mi?')));
+      } catch { return report(storageWarning); }
+      if (result === 'duplicate') return;
+      if (result === 'conflict') {
+        return report(text('This article is already in your library. Both copies were kept.',
+          'Bu makale zaten kitaplığında. İki kopya da korundu.'));
+      }
+      if (result === 'stale') return showDeleted(changed);
+      dismiss(entry);
+      query.value = folders.filter.value = '';
+      filter.value = duration.value = 'all';
+      modal.close();
+      draw(entry.item.id);
+      document.getElementById('article-'+entry.item.id)?.scrollIntoView({block:'nearest'});
+      if (result === 'retained') alert(text('Article restored. The recovery copy is still here.',
+        'Makale geri yüklendi. Kurtarma kopyası hâlâ burada.'));
+    }
+    const changed = text('This copy expired or changed. Check the updated list.',
+      'Bu kopyanın süresi doldu veya kopya değişti. Güncel listeyi kontrol et.');
+    function dismiss(entry) {
+      const toast = document.querySelector('body > .nr-undo');
+      if (toast?.dataset.receipt === entry.key) toast.remove();
+    }
+    function erase(entry) {
+      if (!confirm(text('Permanently delete the recovery copy of “'+entry.item.title+'”? This cannot be undone.',
+        '“'+entry.item.title+'” kurtarma kopyası kalıcı olarak silinsin mi? Bu işlem geri alınamaz.'))) return;
+      try {
+        if (!DeletedArticles.forget(entry)) return showDeleted(changed);
+      } catch { return report(storageWarning); }
+      dismiss(entry);
+      showDeleted(text('Recovery copy deleted.','Kurtarma kopyası silindi.'));
+    }
+    for (const entry of entries) {
+      const row = node('section'), title = node('h3',entry.item.title);
+      title.dir = 'auto';
+      const date = new Date(entry.expires).toLocaleString(language,{dateStyle:'medium',timeStyle:'short'});
+      const until = node('small',text('Recover until ','Son kurtarma tarihi ')+date);
+      const actions = node('div',null,'shelf-actions');
+      const back = articleButton(text('Restore','Geri yükle'),()=>restore(entry));
+      back.className = 'primary';
+      actions.append(back,articleButton(text('Delete forever','Kalıcı olarak sil'),()=>erase(entry)));
+      row.append(title,until,actions);
+      items.append(row);
+    }
+  }
+  $('recently-deleted').onclick = () => showDeleted();
 
   const drafts = $('article-drafts');
   function showDrafts() {
@@ -780,11 +968,7 @@ function library(focus) {
       more.append(node('p',text('Copying keeps any existing account copy. Use account sync for later changes and highlights.',
         'Kopyalama, hesaptaki mevcut kopyayı korur. Sonraki değişiklikler ve vurgular için hesabını eşitle.'),'hint'));
     }
-    controls.append(articleButton(text('Delete local copy','Yerel kopyayı sil'), () => {
-      if (confirm(text('Delete this article, bookmarks and highlights from this device?', 'Bu makale, yer işaretleri ve vurguları bu cihazdan silinsin mi?'))) {
-        revise(item,null);
-      }
-    }));
+    controls.append(articleButton(text('Delete local copy','Yerel kopyayı sil'),()=>removeArticle(item)));
     more.append(controls);
     row.append(more);
     return row;

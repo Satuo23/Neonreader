@@ -1,9 +1,9 @@
-const cacheName = 'neon-reader-v7.0-ferry-1';
+const cacheName = 'neon-reader-v8.3-collision-1';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [
   'originals-1.webp','ferry.webp','organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
-  'studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',
+  'collision.css','collision.js','studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',
   'courses/psychology.js','courses/economics.js','courses/neuroscience.js','courses/philosophy.js','courses/systems.js','courses/catalog.js',
   'immersion.js','immersion.css','insights.js','courses.js','learning.css',
   'onboarding.js','backup-reminder.js','help.html','help.css','help.js','welcome.html','welcome.css','welcome.js',

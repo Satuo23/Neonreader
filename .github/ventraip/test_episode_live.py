@@ -33,7 +33,7 @@ class Site(SimpleHTTPRequestHandler):
             return
         self.server.requests.append(path)
         # Never serve a PHP file as source or connect to a real account.
-        if path in ("/account.php", "/private-probe"):
+        if path in ("/account.php", "/collision.php", "/private-probe"):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -114,6 +114,7 @@ def caches(page, installed):
     }""")
     paths = [urlsplit(url).path for url in entries]
     assert "/index.html" in paths and THUMB in paths
+    assert "/collision.js" in paths and "/collision.css" in paths
     assert paths.count(EPISODE) == int(installed), paths
     origin = urlsplit(page.url).netloc
     for url in entries:
@@ -164,7 +165,7 @@ def reader_path(browser, srv):
         p.evaluate("([k,v])=>localStorage.setItem(k,v)", [DRAFT, MARKER])
         caches(p, False)
         assert EPISODE not in srv.requests, "Episode downloaded during reader install"
-        for target in ("account.php", "private-probe"):
+        for target in ("account.php", "collision.php", "private-probe"):
             assert p.evaluate("""async path => (await (await fetch(path+'?marker=secret')).json()).probe""",
                               target) == "test-only"
         caches(p, False)

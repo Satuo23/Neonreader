@@ -162,6 +162,7 @@ const Studio = (() => {
       ${found<0?'':`<button id="resume-passage">${glyph('bookmark',18)}${text('Continue','Devam et')} · ${esc(current.title)}</button>`}
     </div>`);
     featureOriginals();
+    if(typeof Collision!=='undefined') Collision.today();
     $('discover').onclick=()=>explore();
     $('weekly-challenge').onclick=()=>explore('week');
     $('surprise').onclick=()=>{
@@ -280,6 +281,7 @@ function quickMenu(){
     ['book',text('The Memory Ferry','Hatıra Vapuru'),'./memory-ferry.html?lang='+language],
     ['star',text('The Prediction Machine','Kehanet Makinesi'),'./originals-1.html?lang='+language],
     ['sliders',text('Read a passage by depth','Derinliği ayarlayarak oku'),()=>depthPassage(view==='train'?selected:recommend())],
+    ...(typeof Collision==='undefined'?[]:[['sparkles',text('Collision Engine','Fikir Çarpışması'),()=>Collision.open()]]),
     ['concept',text('Create an idea card','Fikir kartı oluştur'),()=>newConcept()],
     ['cards',text('Review cards','Kartları tekrarla'),'./cards/index.html?lang='+language],
     ['book',text('Browse all readings','Tüm metinlere göz at'),()=>browseReadings()],

@@ -13,8 +13,8 @@ const stories = new Map([first, ferry].map(url => [url, file(url.slice(scope.len
 const worker = file('sw.js').toString();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const html = bytes => new Response(bytes, {headers:{'Content-Type':'text/html; charset=utf-8'}});
-const old = 'neon-reader-v6.5-originals-1';
-const current = 'neon-reader-v7.0-ferry-1';
+const old = 'neon-reader-v7.0-ferry-1';
+const current = 'neon-reader-v8.3-collision-1';
 const bookCache = 'neon-originals-1';
 
 function simulation() {
@@ -81,7 +81,8 @@ async function test() {
   assert(!sim.stores.has(old));
   assert(sim.stores.has('unrelated'));
   const shell=sim.stores.get(current);
-  assert.equal(shell.size,81);
+  assert.equal(shell.size,83);
+  assert(shell.has(scope+'collision.js') && shell.has(scope+'collision.css'));
   assert(shell.has(scope+'ferry.webp') && shell.has(scope+'originals-1.webp'));
   for (const key of shell.keys()) {
     assert.equal(new URL(key).origin,new URL(scope).origin);
@@ -102,13 +103,15 @@ async function test() {
   console.log('PASS shell upgrade retains episode one and offers a bilingual offline return');
 
   const {state,stores,requests,visit,message,start}=simulation();
-  for (const url of [scope+'account.php?session=private',scope+'private.json',ferry+'?lang=tr&share_text=private',
+  for (const url of [scope+'account.php?session=private',scope+'collision.php',scope+'collision.php?action=status',
+                     scope+'private.json',ferry+'?lang=tr&share_text=private',
                      ferry+'?lang=en&lang=tr',ferry+'?lang=de','https://other.invalid/memory-ferry.html']) {
     assert.equal(visit(url),undefined);
     assert.equal(message(url,'cache-memory-ferry'),undefined);
   }
   assert.equal(message(first,'cache-memory-ferry'),undefined);
   assert.equal(message(ferry,'cache-originals-1'),undefined);
+  assert.equal(visit(scope+'collision.php',{method:'POST'}),undefined);
   assert.equal(visit(ferry,{method:'POST'}),undefined);
   assert.equal(visit(ferry,{mode:'cors'}),undefined);
   assert.equal(requests.length,0);

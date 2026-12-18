@@ -1,4 +1,4 @@
-"""Bounded upgrade from the verified first Originals release to Neon Reader 7."""
+"""Bounded upgrade from the verified Neon Reader 7 release to Collision 8.3."""
 from hashlib import sha256
 from http.client import HTTPSConnection, HTTPException
 from io import BytesIO
@@ -10,23 +10,34 @@ import sys
 import time
 import publish as p
 
-# Order matters. The reader cannot link to an incomplete episode and the
-# replacement service worker can install only after its dependencies exist.
+# Publish the signed-in API and its client before linking to them. Replace
+# the worker last, after all assets it will cache have been verified.
+marker = 'account.php'  # This existing bridge is only read, never written.
 prior = {
-    'memory-ferry.html': None, 'ferry.webp': None,
-    'studio.css': 'f9d945d23bc20759153deaaa0b9cb6445bae2f152fbe9a5bb8621c6f333330de',
-    'studio.js': '5570a61d18573dd9cfb7bb0b8ea224aacb7f93523209188bd10cee3dc74f2cae',
-    'library.js': '308f8e1b5697e40ce2df3db42e1eeed896f444d07247a542bb3bf49ca74699cb',
-    'onboarding.js': 'a69b9282fcbf475e0a4b55005eb6429c3bf6292a2d9f2038ed72f524d71c2515',
-    'help.js': '72c09c852593081eeb88dd6805f25f5499cbbc29b324c37c3d9c4ca996118738',
-    'help.html': '23006bd060089b710009c57fabf71491569029176ba08e07e7f7df90dd254622',
-    'welcome.html': '983348f9a3a0ce5e9af8aaf6c9ffaad142eff4fc400f36ca9b453f412c39db95',
-    'app.js': 'e29ce98b94814bddf56d4c0016831773d704915c09be8ce7be9a3821d8bf88e9',
-    'sw.js': '269478c0a36094f1b9eebb79b87a9400017944adada3d823dc8e8169d5bcfc44'
+    'collision.php': None,
+    'collision.css': None,
+    'collision.js': None,
+    'account-api.js': 'a27870287299cb59d556203dde26b1df2d187db56fba361694f0a6d9990bcee7',
+    'studio.js': 'bc868336aeb48466ab85b9b2d964271b4802b06f98159b7c830da32e7c9e9454',
+    'help.js': '98fab4e663c26473f0a30d164fd9872d24312f4bc092b7a19beff79c67ab8d6d',
+    'onboarding.js': 'e9d5d86ad3b44abc12b261bd0ff87195b8c0ada7f1741c8320c699067dee9f4a',
+    'help.html': 'cf55355e13fdb1ead53801bec3b47cb78ae33b467e4937177e39799967d061a3',
+    'welcome.html': '0363e7b1f6af3e340fb2a6be74f76b3da54853f33046e743939a71744cc05a84',
+    'index.html': 'f099517b83dd1a0775f5fcc9e751b956e8868e0eb7fb2f7d7e8addf1e21c8091',
+    'sw.js': '2c75a147f9273a8d4b8c5cad7406c0fdbbd989df993193bb64181b0a00e18f8a',
 }
 
 def check(ok):
     p.require(ok, 'Check failed')
+
+def check_scope(files):
+    # Anything outside the transfer list must be identical to release 7.
+    # This prevents silently skipping a changed asset when upgrading the PWA.
+    unchanged=''.join(sha256(files[n]).hexdigest()+'  '+n+'\n'
+                      for n in sorted(files.keys()-prior.keys()))
+    check(sha256(unchanged.encode('ascii')).hexdigest()==
+          '2d8fa91468c0e4e8a7a673738f89691bf8718bc1d77b745549b12901b8de80db')
+
 
 def connect():
     host = os.environ['FTP_SERVER'].strip()
@@ -49,7 +60,7 @@ def connect():
         raise
 
 def current(ftp,name):
-    check(name in prior or name=='index.html')
+    check(name in prior or name==marker)
     entries=p.list_types(ftp)
     check(all(n==name or n.lower()!=name for n in entries))
     if name not in entries:
@@ -63,7 +74,7 @@ def current(ftp,name):
     return out.getvalue()
 
 def stage(ftp,data):
-    temp='.neon-originals-'+secrets.token_hex(18)+'.part'
+    temp='.neon-collision-'+secrets.token_hex(18)+'.part'
     try:
         ftp.storbinary('STOR '+temp,BytesIO(data))
         p.verify_remote(ftp,temp,data,'Invalid transfer')
@@ -91,6 +102,29 @@ def web(name,data):
         if attempt<2: time.sleep(2)
     raise p.Stop('HTTPS verification failed')
 
+def probe_gateway():
+    # PHP source is verified over protected FTPS. HTTPS must return only a
+    # non-cacheable error. No sessions, personal text or paid requests.
+    for method, status, reason in [('GET',405,'method'), ('POST',401,'session')]:
+        conn=HTTPSConnection(p.DOMAIN,timeout=35)
+        try:
+            headers={'User-Agent':'NeonReader-Deployment/1.0 (+https://github.com/Satuo23/Neonreader)',
+                     'Cache-Control':'no-cache','Accept-Encoding':'identity','Accept':'application/json'}
+            payload=None
+            if method=='POST':
+                headers.update({'Origin':'https://'+p.DOMAIN,'Content-Type':'application/json','X-Neon-Request':'1'})
+                payload=b'{"action":"status"}'
+            conn.request(method,'/collision.php',body=payload,headers=headers)
+            res=conn.getresponse()
+            check(res.status==status)
+            check(res.getheader('Content-Type','').split(';')[0].strip().lower()=='application/json')
+            check('no-store' in [x.strip().lower() for x in res.getheader('Cache-Control','').split(',')])
+            check(res.read(128)==('{"error":"'+reason+'"}').encode('ascii'))
+        finally:
+            conn.close()
+    print('PASS Collision endpoint requires a verified session and disallows caching')
+
+
 def deploy(files):
     # The same bound is enforced by current() during recovery.
     check(all(0<len(files[n])<=4*1024**2 for n in prior))
@@ -98,7 +132,7 @@ def deploy(files):
     print('Checking verified FTPS and isolated Neon Reader directory')
     ftp=connect()
     try:
-        check(current(ftp,'index.html')==files['index.html'])
+        check(current(ftp,marker)==files[marker])
         for name,base in prior.items():
             data=current(ftp,name)
             if data==files[name]: continue
@@ -118,9 +152,13 @@ def deploy(files):
                 attempted.append(name)
                 ftp.rename(temps[name],name)
                 del temps[name]
-            web(name,files[name])
+            if name=='collision.php':
+                check(current(ftp,name)==files[name])
+                probe_gateway()
+            else:
+                web(name,files[name])
         web('',files['index.html'])
-        print('PASS The Memory Ferry, reader and offline worker verified')
+        print('PASS Collision, reader and offline worker verified')
     except Exception:
         if attempted:
             print('Restoring the verified pre-release files')
@@ -151,7 +189,9 @@ def deploy(files):
 
 if __name__=='__main__':
     try:
-        deploy(p.package())
+        files=p.package()
+        check_scope(files)
+        deploy(files)
     except Exception as exc:
         # Do not print FTP server replies, connection details or credentials.
         tb=exc.__traceback__

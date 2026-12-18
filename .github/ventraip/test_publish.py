@@ -95,7 +95,7 @@ class Server:
         name = url.split('?')[0] or 'index.html'
         if self.wrong or (host == p.MAIN and not self.shared):
             return 404, b''
-        if name == 'account.php':
+        if name in ('account.php', 'collision.php'):
             return 405, b'{"error":"method"}'
         data = self.entries.get(self.target + '/' + name)
         return (200, data) if data else (403, b'')

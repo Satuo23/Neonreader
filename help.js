@@ -125,8 +125,13 @@
       ],
       [
         'Dictionary and questions', 'Sözlük ve sorular',
-        'The built-in glossary works offline. Online word lookup sends the word to Free Dictionary for English or TDK for Turkish. Questions are manual. This site has no AI connection.',
-        'Yerleşik sözlük çevrimdışı çalışır. Çevrimiçi arama kelimeyi İngilizce için Free Dictionary, Türkçe için TDK hizmetine gönderir. Sorular elle yazılır. Bu sitede yapay zekâ bağlantısı yoktur.'
+        'The built-in glossary works offline. Online word lookup sends the word to Free Dictionary for English or TDK for Turkish. You can write your own questions offline.',
+        'Yerleşik sözlük çevrimdışı çalışır. Çevrimiçi arama kelimeyi İngilizce için Free Dictionary, Türkçe için TDK hizmetine gönderir. Kendi sorularını çevrimdışı yazabilirsin.'
+      ],
+      [
+        'Collision Engine and optional AI', 'Fikir Çarpışması ve isteğe bağlı yapay zekâ',
+        'Daily pairs use your study topics and recent reading on this device. Answers stay in the open activity unless you save a card or choose to send them. AI is for the owner and paid members. Choosing AI checks your session and membership. Each send shares the two excerpts and language with Neon Reader and OpenAI. Feedback also includes the displayed question and your answer. Remove personal details first. OpenAI may retain safety logs for up to 30 days. Neon Reader tracks access expiry and request counts. An interrupted attempt can count. Saved cards follow your usual backup and sync settings.',
+        'Günün ikilisi bu cihazdaki konularına ve son okumalarına göre seçilir. Yanıtın, kart olarak kaydetmedikçe veya göndermedikçe açık etkinlikte kalır. Yapay zekâyı site sahibi ve ücretli üyeler kullanabilir. Bu seçeneği açtığında oturumun ve üyeliğin denetlenir. Her gönderimde iki alıntı ve seçili dil Neon Reader ve OpenAI ile paylaşılır. Geri bildirim için soru ve yanıtın da gönderilir. Önce kişisel bilgileri sil. OpenAI güvenlik kayıtlarını 30 güne kadar saklayabilir. Neon Reader erişim süresini ve istek sayısını kaydeder. Yarıda kalan istekler de sayılabilir. Kaydettiğin kartlar normal yedekleme ve eşitleme ayarlarına tabidir.'
       ],
       [
         'Optional account and sync', 'İsteğe bağlı hesap ve eşitleme',

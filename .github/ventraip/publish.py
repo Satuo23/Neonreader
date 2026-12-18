@@ -21,7 +21,7 @@ DOMAIN = 'neon.23transfer.com'
 MAIN = '23transfer.com'
 FOLDERS = (DOMAIN, 'neon-reader-site')
 IGNORED = {'.well-known', 'cgi-bin', '.ftpquota', 'error_log'}
-PRIORITY = {'account.php': 1, 'cards/index.html': 2, 'welcome.html': 2,
+PRIORITY = {'account.php': 1, 'collision.php': 1, 'cards/index.html': 2, 'welcome.html': 2,
             'help.html': 2, 'sw.js': 3, 'index.html': 4}
 
 
@@ -43,7 +43,7 @@ def package():
         require(safe and name not in files, 'Invalid release path.')
         require(len(parts) == 1 or '/'.join(parts[:-1]) in
                 ('cards', 'cards/assets', 'courses', 'vendor/readability'), 'Unexpected release folder.')
-        require(name in ('.htaccess', 'account.php', 'neon-reader-chrome.zip')
+        require(name in ('.htaccess', 'account.php', 'collision.php', 'neon-reader-chrome.zip')
                 or Path(name).suffix in ('.css', '.js', '.html', '.webmanifest', '.png',
                     '.woff2', '.webp', '.md', '.txt'), 'Unexpected release file.')
         path = ROOT / name
@@ -52,10 +52,11 @@ def package():
         require(sha256(files[name]).hexdigest() == digest, 'Public file checksum mismatch.')
     required = set(PRIORITY) | {'originals-1.html', 'originals-1.webp', 'memory-ferry.html',
                                 'ferry.webp', 'studio.css', 'studio.js', 'library.js',
-                                'onboarding.js', 'help.js', 'app.js'}
-    require(len(files) == 90 and required <= files.keys(), 'Incomplete public package.')
+                                'onboarding.js', 'help.js', 'app.js', 'account-api.js',
+                                'collision.js', 'collision.css'}
+    require(len(files) == 93 and required <= files.keys(), 'Incomplete public package.')
     require(b'https://neon.23transfer.com' in files['account-config.js'], 'Wrong account host.')
-    print('PASS 90 approved public files verified. No private service or database files included.')
+    print('PASS 93 approved public files verified. No private service or database files included.')
     return files
 
 
@@ -195,9 +196,10 @@ def smoke(files):
     for path, expected in (('', 'index.html'), ('sw.js', 'sw.js'), ('account-config.js', 'account-config.js')):
         status, data = web(DOMAIN, path + '?nr=' + secrets.token_hex(6))
         require(status == 200 and data == files[expected], 'Upload finished but HTTPS content did not match. Check the document root and any caches.')
-    status, body = web(DOMAIN, 'account.php')
-    require(status == 405 and body == b'{"error":"method"}',
-            'Site uploaded. Verify PHP support on the subdomain before configuring sign-in.')
+    for endpoint in ('account.php', 'collision.php'):
+        status, body = web(DOMAIN, endpoint)
+        require(status == 405 and body == b'{"error":"method"}',
+                'Site uploaded. Verify PHP support on the subdomain before configuring sign-in.')
     print('PASS Live reader, service worker, account host and PHP response verified. Configure the private service separately.')
 
 

@@ -50,13 +50,13 @@ const NeonAccount = (() => {
       try { storage.removeItem(key); } catch {}
       globalThis.dispatchEvent?.(new Event('neon-account-clear'));
     }
-    async function request(action,params,tab) {
+    async function request(action,params,tab,collision=false,signal) {
       if (globalThis.navigator?.onLine===false) throw problem('offline');
       const headers={'Content-Type':'application/json','X-Neon-Request':'1'};
       if (tab) headers['X-Neon-Tab']=tab;
-      const result=await fetcher(config.origin+'/account.php',{
+      const result=await fetcher(config.origin+(collision?'/collision.php':'/account.php'),{
         method:'POST',headers,credentials:'same-origin',cache:'no-store',redirect:'error',
-        referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000),
+        referrerPolicy:'no-referrer',signal:signal||AbortSignal.timeout(25000),
         body:JSON.stringify({...params,action})
       });
       let data;
@@ -64,11 +64,11 @@ const NeonAccount = (() => {
       if (!result.ok) throw problem(data?.error||'failed',result.status);
       return data;
     }
-    async function active(action,params={}) {
+    async function active(action,params={},collision=false,signal) {
       if (!valid(session)) {clear();throw problem('session',401);}
       const current=version;
       try {
-        const result=await request(action,params,session.tab);
+        const result=await request(action,params,session.tab,collision,signal);
         if (current!==version) throw problem('session');
         return result;
       } catch(err) {
@@ -153,6 +153,7 @@ const NeonAccount = (() => {
         if (!Array.isArray(rows)||rows.length>20) throw problem('invalid');
         return rows.map(row=>shelfItem(row,language));
       },
+      collision:(action,params,signal)=>active(action,params,true,signal),
       accountInfo,exportData,
       async sendDeleteCode(state) {
         const result=await active('sendDeleteCode',{email:session?.email,state});

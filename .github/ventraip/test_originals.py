@@ -10,17 +10,17 @@ import originals as release
 import publish as p
 from test_publish import Server
 
-class FerryTests(unittest.TestCase):
+class CollisionTests(unittest.TestCase):
     def setUp(self):
         s=self.s=Server()
         s.work=s.target
         s.secure=True
-        self.files={name:(name+' updated').encode() for name in [*release.prior,'index.html']}
+        self.files={name:(name+' updated').encode() for name in [*release.prior,'account.php']}
         self.key=lambda name:s.target+'/'+name
-        s.entries[self.key('index.html')]=self.files['index.html']
+        s.entries[self.key('memory-ferry.html')]=b'keep episode two'
         s.entries[self.key('.htaccess')]=b'preserve this'
         s.entries[self.key('originals-1.html')]=b'keep episode one'
-        s.entries[self.key('account.php')]=b'keep account bridge'
+        s.entries[self.key('account.php')]=self.files['account.php']
         self.enterContext(patch.dict(release.prior,{}))
         for name,h in release.prior.items():
             if h is not None:
@@ -38,11 +38,12 @@ class FerryTests(unittest.TestCase):
         s.rename=move
         delete_temp=s.delete
         def remove(name):
-            if name in ('memory-ferry.html','ferry.webp'):
+            if name in ('collision.php','collision.css','collision.js'):
                 self.assertNotIn(self.key(name),self.before)
                 self.assertEqual(s.entries.pop(self.key(name)),self.files[name])
             else: delete_temp(name)
         s.delete=remove
+        self.probe=self.enterContext(patch.object(release,'probe_gateway'))
         self.web=self.enterContext(patch.object(release,'web',side_effect=self.checkWeb))
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
 
@@ -54,9 +55,11 @@ class FerryTests(unittest.TestCase):
         expected=self.before.copy()
         expected.update({self.key(n):value for n,value in self.files.items()})
         self.assertEqual(self.s.entries,expected)
-        self.assertEqual(self.moves, ['memory-ferry.html','ferry.webp','studio.css',
-                                      'studio.js','library.js','onboarding.js','help.js',
-                                      'help.html','welcome.html','app.js','sw.js'])
+        self.assertEqual(self.moves, ['collision.php','collision.css','collision.js',
+                                      'account-api.js','studio.js','help.js','onboarding.js',
+                                      'help.html','welcome.html','index.html','sw.js'])
+        self.probe.assert_called_once()
+        self.assertNotIn('collision.php',[call.args[0] for call in self.web.call_args_list])
         self.assertEqual(self.web.call_args_list[-2].args[0],'sw.js')
         self.s.writes.clear()
         release.deploy(self.files)
@@ -68,18 +71,36 @@ class FerryTests(unittest.TestCase):
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertEqual(self.s.entries,self.before)
-        self.assertEqual(self.moves[-9:], ['sw.js','app.js','welcome.html','help.html',
-                                           'help.js','onboarding.js','library.js','studio.js',
-                                           'studio.css'])
+        self.assertEqual(self.moves[-8:], ['sw.js','index.html','welcome.html','help.html',
+                                           'onboarding.js','help.js','studio.js','account-api.js'])
+
+    def test_reject_changes_outside_scope(self):
+        files=p.package()
+        release.check_scope(files)
+        files['app.js']+=b'// unplanned change'
+        with self.assertRaises(p.Stop): release.check_scope(files)
+
+    def test_reject_wrong_account_bridge(self):
+        self.s.entries[self.key('account.php')]=b'unexpected bridge'
+        with self.assertRaises(p.Stop): release.deploy(self.files)
+        self.assertFalse(self.s.writes)
+
+    def test_reject_open_gateway_before_assets(self):
+        self.probe.side_effect=p.Stop()
+        with self.assertRaises(p.Stop): release.deploy(self.files)
+        self.assertEqual(self.moves,['collision.php'])
+        self.assertEqual(self.s.entries,self.before)
+        self.web.assert_not_called()
+
 
     def test_resume_preserves_a_verified_prior_step(self):
-        self.s.entries[self.key('memory-ferry.html')]=self.files['memory-ferry.html']
+        self.s.entries[self.key('collision.css')]=self.files['collision.css']
         before=self.s.entries.copy()
         def fail(name,data):
-            if name=='app.js': raise p.Stop()
+            if name=='index.html': raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.assertNotIn('memory-ferry.html',self.moves)
+        self.assertNotIn('collision.css',self.moves)
         self.assertNotIn('sw.js',self.moves)
         self.assertEqual(self.s.entries,before)
 
@@ -96,7 +117,7 @@ class FerryTests(unittest.TestCase):
 
     def test_change_during_rollback_is_preserved(self):
         def fail(name,data):
-            if name=='app.js':
+            if name=='index.html':
                 self.s.entries[self.key('studio.js')]=b'external edit'
                 raise p.Stop()
         self.web.side_effect=fail
@@ -154,6 +175,31 @@ class TransportTests(unittest.TestCase):
         with self.assertRaises(ssl.SSLCertVerificationError): release.connect()
         self.assertFalse(self.server.logged_in)
         self.assertFalse(self.server.writes)
+
+    @patch.object(release,'HTTPSConnection')
+    def test_gateway_no_private_data(self,https):
+        def response(status,body,cache='private, no-store'):
+            r=Mock(status=status)
+            r.getheader.side_effect={'Cache-Control':cache,'Content-Type':'application/json; charset=utf-8'}.get
+            r.read.return_value=body
+            return r
+        method=response(405,b'{"error":"method"}')
+        denied=response(401,b'{"error":"session"}')
+        conn=https.return_value
+        conn.getresponse.side_effect=[method,denied]
+        release.probe_gateway()
+        self.assertEqual(https.call_count,2)
+        self.assertEqual(https.call_args.args[0],p.DOMAIN)
+        get,post=conn.request.call_args_list
+        self.assertEqual(get.args,('GET','/collision.php'))
+        self.assertEqual(post.args,('POST','/collision.php'))
+        self.assertEqual(post.kwargs['body'],b'{"action":"status"}')
+        self.assertEqual(post.kwargs['headers']['Origin'],'https://'+p.DOMAIN)
+        self.assertFalse(set(post.kwargs['headers']) & {'Cookie','X-Neon-Tab','Authorization'})
+        for fail in [response(200,b'{}'),response(301,b''),response(401,b'{}'),
+                     response(401,b'{"error":"session"}','public')]:
+            conn.getresponse.side_effect=[method,fail]
+            with self.assertRaises(p.Stop): release.probe_gateway()
 
     @patch.object(release.time,'sleep')
     @patch.object(release,'HTTPSConnection')

@@ -18,8 +18,8 @@
     faq: [
       [
         'How do I start with Neon Rabbit Holes?', 'Neon Rabbit Holes’a nasıl başlarım?',
-        'In Discover, pick one of 20 new true stories or revisit the original 24 questions. For a true story, make a prediction or reveal the evidence straight away. Then choose a path to keep exploring. The stories work offline. To visit the source, tap its link while online.',
-        'Keşfet bölümünde 20 yeni gerçek hikâyeden birini seç ya da ilk 24 soruya dön. Hikâyede önce bir tahminde bulunabilir veya hemen kanıtlara bakabilirsin. Sonra bir yol seçip keşfe devam et. Hikâyeleri çevrimdışı okuyabilirsin. Kaynağın sitesini açmak için internete bağlıyken bağlantıya dokun.'
+        'Open Discover and choose an investigation. Each chapter gives you two paths through a fictional case. Choose one to see the consequences, read the sources behind it and continue. Try the other path to see what changes. You can read offline. Opening external sources requires an internet connection.',
+        'Keşfet bölümünde bir araştırma seç. Her bölümde kurmaca bir olayın iki farklı yönünü inceleyebilirsin. Bir yol seç, sonucuna bak ve sonraki bölüme geç. Diğer yolu deneyerek nelerin değiştiğini gör. Çevrimdışı okuyabilirsin. Dış kaynakları açmak için internet gerekir.'
       ],
       [
         'How do I read offline?', 'Çevrimdışı nasıl okuyabilirim?',
@@ -33,8 +33,8 @@
       ],
       [
         'Can I try a different path?', 'Başka bir yol deneyebilir miyim?',
-        'Go back a step to try another direction. In Discover, choose Continue trail or Clear for your latest trail in this language. Clearing a trail leaves your library and cards intact. To remember a connection, choose Save to Galaxy, edit the question, write your answer and save the idea.',
-        'Farklı bir yol denemek için bir adım geri dön. Keşfet bölümünde son keşfin için Keşfe devam et veya Temizle seçeneğini kullan. Her dilin kendi keşif geçmişi var. Kitaplığın ve kartların korunur. Bir bağlantıyı hatırlamak için Galaksi’ye kaydet’i seç, soruyu düzenle, yanıtını yaz ve fikri kaydet.'
+        'Use Back to revisit an earlier decision. Open the trail history to jump back several steps. Discover keeps the latest trail in each language. Clear removes its bookmark without changing your saved articles, notes or cards. The old short questions are retired. Their numbers never open an unrelated chapter.',
+        'Önceki bir kararı değiştirmek için Geri’ye dokun. Birkaç adım geri gitmek için keşif yolunu aç. Her dildeki son yolculuğun Keşfet bölümünde saklanır. Temizle’ye basmak makalelerini, notlarını veya kartlarını değiştirmez. Eski kısa sorular kaldırıldı. Eski soru numaralarıyla ilgisiz bir bölüm açılmaz.'
       ],
       [
         'How do I set a reading goal?', 'Okuma hedefimi nasıl belirlerim?',
@@ -145,8 +145,8 @@
       ],
       [
         'Neon Rabbit Holes', 'Neon Rabbit Holes',
-        'The reader matches words on this device, skipping drafts and items stored only in your account. Exploring a trail never opens saved links automatically or sends text to AI. For your latest trail in each language, this browser stores item IDs, reading positions and whether you revealed the evidence. Your predictions are never saved. Trails stay out of backups and sync. Ideas you save to Galaxy follow your usual backup and sync settings. Check for private details before saving.',
-        'Okuyucu bu cihazda ortak sözcükleri arar. Taslakları ve yalnızca hesabında bulunan kayıtları atlar. Keşif sırasında kayıtlı bağlantılar kendiliğinden açılmaz ve yapay zekâya metin gönderilmez. Bu tarayıcı her dildeki son keşfin için kayıt kimliklerini, okuma konumlarını ve kanıtlara bakıp bakmadığını saklar. Tahminlerin asla kaydedilmez. Keşif geçmişin yedeklenmez veya eşitlenmez. Galaksi’ye kaydettiğin fikirler için kartların yedekleme ve eşitleme ayarları geçerlidir. Kaydetmeden önce kişisel bilgileri kontrol et.'
+        'These investigations run on this device. They skip drafts and material stored only in your account. The reader compares passages with chapter topics and a small bilingual vocabulary of conceptual mechanisms. It can suggest connections between different expressions and jump to evidence deeper in an article. These are hypotheses, not AI interpretations or proof of agreement; unfamiliar concepts may have no automatic match. Open the passages to check them. No library text goes to AI and no saved link opens automatically. This browser saves the latest trail in each language, including record IDs, offsets and story choices. Trails stay out of backups and sync. Insights saved to Galaxy follow your usual backup and sync settings.',
+        'İncelemeler bu cihazda çalışır. Taslaklar ve yalnızca hesabında saklanan içerikler taranmaz. Okuyucu, bölümleri bölüm konuları ve iki dilli küçük bir kavramsal mekanizma sözlüğüyle karşılaştırır. Farklı ifadeler arasındaki bağlantıları önerebilir ve makalenin ilerleyen kısımlarındaki kanıtlara geçebilir. Bunlar yapay zekâ yorumu veya görüş birliği kanıtı değil, varsayımlardır; bilinmeyen kavramlar otomatik eşleşmeyebilir. Metinleri açıp karşılaştırabilirsin. Kitaplığın yapay zekâya gönderilmez, bağlantılar kendiliğinden açılmaz. Tarayıcı her dildeki son yolculuğun için kayıt kimliklerini, konumları ve hikâye seçimlerini saklar. Yolculuklar yedeklenmez veya eşitlenmez. Galaksi’ye kaydettiğin çıkarımlar normal yedekleme ve eşitleme ayarlarına tabidir.'
       ],
       [
         'Public links and Android shares', 'Herkese açık bağlantılar ve Android paylaşımları',

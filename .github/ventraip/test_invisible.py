@@ -193,14 +193,9 @@ def editor_and_tools(browser):
             page.click('#iv-' + action)
             expect(page.locator('#iv-back')).to_be_visible()
             if action == 'explore':
-                # Shared vocabulary is enough to find the Parkes investigation offline.
-                title = page.evaluate('TrailData.en[24].title')
-                page.locator('[data-iv-result]').filter(has_text=title).click()
-                expect(page.locator('#iv-answer')).to_be_hidden()
-                page.click('#iv-reveal')
-                expect(page.locator('#iv-answer')).to_contain_text('microwave')
-                page.click('#iv-results-back')
-                expect(page.locator('#iv-results')).to_be_visible()
+                # No arbitrary story when this sentence has no supporting link.
+                expect(page.locator('.iv-aside')).to_contain_text('No close connection yet')
+                expect(page.locator('[data-iv-result]')).to_have_count(0)
             else:
                 expect(page.locator('.iv-aside mark')).to_have_text('because')
                 page.click('#iv-context summary')
@@ -366,22 +361,32 @@ def practice_and_stories(browser):
     with reader(browser) as page:
         page.click('#rh-start')
         enter(page, '#rh-invisible')
-        tap_word(page, 'Parkes', '#rh-body')
+        tap_word(page, 'pear', '#rh-body')
         wheel(page)
         quote = page.text_content('#iv-quote')
-        assert 'Parkes' in quote
+        assert 'pear' in quote
         page.click('#iv-highlight')
         expect(page.locator('#rh-body mark')).to_have_text(quote)
         expect(page.locator('#rh-payoff')).to_be_hidden()
-        page.click('#rh-skip')
+        page.click('[data-choice="0"]')
         expect(page.locator('#rh-payoff')).to_be_visible()
         expect(page.locator('#rh-body mark')).to_have_text(quote)
         expect(page.locator('#iv-orb')).to_be_visible()
-        tap_word(page, 'microwave', '#rh-payoff p:first-of-type')
+        tap_word(page, 'piano', '#rh-payoff p:first-of-type')
         wheel(page)
         second = page.text_content('#iv-quote')
-        assert 'microwave' in second
+        assert 'piano' in second
         page.click('#iv-highlight')
+        expect(page.locator('#rh-payoff mark')).to_have_text(second)
+        page.click('#rh-other')
+        expect(page.locator('#rh-payoff mark')).to_have_count(0)
+        expect(page.locator('#rh-body mark')).to_have_text(quote)
+        tap_word(page, 'cable', '#rh-payoff p:first-of-type')
+        wheel(page)
+        assert 'cable' in page.text_content('#iv-quote')
+        page.click('#iv-highlight')
+        expect(page.locator('#rh-payoff mark')).to_contain_text('cable')
+        page.click('#rh-other')
         expect(page.locator('#rh-payoff mark')).to_have_text(second)
         page.click('#iv-orb')
         page.click('#iv-exit')

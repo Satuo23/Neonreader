@@ -61,8 +61,6 @@ def tab(page, view):
 def open_story(page, index):
     page.click('#rh-all')
     item = page.locator(f'[data-story="{index}"]')
-    if index < 24 and not item.is_visible():
-        page.click('#rh-all-classic')
     item.click()
 
 
@@ -77,47 +75,32 @@ def curated(browser):
         expect(page.locator('#rh-start')).to_be_visible()
 
         data = page.evaluate('TrailData')
-        assert len(data['en']) == len(data['tr']) == 44
+        assert len(data['en']) == len(data['tr']) == 20
         for lang in ('en', 'tr'):
             nodes = data[lang]
-            seen, pending = set(), [0]
-            while pending:
-                i = pending.pop()
-                if i in seen:
-                    continue
-                seen.add(i)
-                node = nodes[i]
-                assert node['title'] and node['body'] and node['topic']
-                assert len(node['doors']) == len(set(node['doors'])) == 3
-                assert all(0 <= n < len(nodes) and n != i for n in node['doors'])
-                pending.extend(node['doors'])
-            assert len(seen) == len(nodes), f'Unreachable {lang} trails'
             page.select_option('#language', lang)
-            # Test the classic path by ID. The home page now features a new mystery.
             open_story(page, 0)
             title, body = page.locator('#rh-title'), page.locator('#rh-body')
             expect(title).to_have_text(nodes[0]['title'])
             expect(body).to_contain_text(nodes[0]['body'].splitlines()[0])
-            for door, target in enumerate(nodes[0]['doors']):
-                page.click(f'[data-door="{door}"]')
-                expect(title).to_have_text(nodes[target]['title'])
-                fits(page)
-                page.click('#rh-back')
-                expect(title).to_have_text(nodes[0]['title'])
-            page.click('[data-door="1"]')
+            page.click('[data-choice="1"]')
+            page.click('#rh-next')
+            expect(title).to_have_text(nodes[1]['title'])
+            fits(page)
             page.click('#rh-exit')
             assert page.reload().from_service_worker
             page.click('#rh-resume')
-            expect(title).to_have_text(nodes[nodes[0]['doors'][1]]['title'])
+            expect(title).to_have_text(nodes[1]['title'])
             page.click('#rh-history')
             expect(page.locator('[data-stop]')).to_have_count(2)
             page.click('[data-stop="0"]')
             expect(title).to_have_text(nodes[0]['title'])
+            expect(page.locator('#rh-payoff')).to_contain_text(nodes[0]['choices'][1]['result'].splitlines()[0])
             page.click('#rh-exit')
             page.click('#rh-clear')
             expect(page.locator('#rh-resume')).to_be_hidden()
         assert page.evaluate('deck()') == []
-    print('PASS  Four destinations, browser history, bilingual graph, three doors, back and offline resume')
+    print('PASS  Four destinations, browser history, bilingual chapter history and offline resume')
 
 
 def navigation(browser):
@@ -197,7 +180,7 @@ def library(browser):
         page.click(f'#article-{ARTICLE} [data-trail]')
         body = page.locator('#rh-body')
         expect(body).to_contain_text(FIRST)
-        page.click('[data-door="0"]')
+        page.click('#rh-next')
         expect(body).not_to_contain_text(FIRST)
         expect(body).to_contain_text('Hidden ending.')
         page.click('#rh-back')
@@ -218,6 +201,13 @@ def library(browser):
         tab(page, 'train')
         page.click('#rh-resume')
         expect(page.locator('#panel')).to_contain_text('Link without article text')
+        # Reading a title must never download a page, even when opening the editor.
+        expect(page.locator('#rh-read, #rh-next')).to_have_count(0)
+        page.click('#rh-add-text')
+        expect(page.locator('#paste')).to_be_visible()
+        expect(page.locator('#title')).to_have_value('Link without article text')
+        expect(page.locator('#body')).to_have_value('')
+        page.click('#article-cancel')
         # A removed source must not survive as cached private prose in the trail.
         page.evaluate('id=>save(libraryKey, savedTexts().filter(a=>a.id!==id))', LINK)
         assert page.reload().from_service_worker
@@ -229,48 +219,137 @@ def library(browser):
 def connections(browser):
     with reader(browser) as page:
         # The web share target is a second entry path into the same Library.
-        title = 'The theatre on Fridays'
-        passage = 'My friends saved a ticket for the theatre where I first met the old director.'
+        chapter = page.evaluate('TrailData.en[0]')
+        title = 'A radio interview'
+        passage = 'Phrases from the recording include ' + ', '.join(chapter['terms']) + '.'
         shared = {'share_title': title, 'share_text': passage + ' https://example.test/?key=' + SIGNATURE + ' End.'}
         assert page.goto(page.url + '?' + urlencode(shared)).from_service_worker
         assert not urlsplit(page.url).query
         assert SIGNATURE in page.evaluate('savedTexts()[0].body'), 'The fixture needs an inline URL'
         expect(page.locator('#shelf')).to_contain_text(title)
-        tab(page, 'train')
-        open_story(page, 0)
-        expect(page.locator('#rh-match')).to_contain_text(title)
-        page.click('#rh-match')
+        page.locator('.shelf-article [data-trail]').first.click()
         expect(page.locator('#rh-body')).to_contain_text(passage)
         expect(page.locator('#panel')).not_to_contain_text(SIGNATURE)
+        target = page.locator('[data-chapter]').filter(has_text=chapter['title'])
+        expect(target).to_have_count(1)
+        assert any(term.lower() in target.text_content().lower() for term in chapter['terms'])
+        target.click()
+        expect(page.locator('#rh-title')).to_have_text(chapter['title'])
+        page.click('#rh-back')
+        expect(page.locator('#rh-body')).to_contain_text(passage)
         page.click('#rh-save')
-        page.fill('#concept-question', 'Why do I still go?')
-        page.fill('#concept-answer', 'I want to see my friends.')
+        page.fill('#concept-question', 'Which part of the recording changed my interpretation?')
+        page.fill('#concept-answer', 'The setting matters to the story.')
         page.click('#concept-submit')
         expect(page.locator('#concept-form')).to_be_hidden()
         card, = page.evaluate('deck()')
         assert {'id': page.evaluate('savedTexts()[0].id'), 'kind': 'article'} in card['origins']
         assert SIGNATURE not in json.dumps(card)
-    print('PASS  Offline web share, automatic match from a curated trail, URL privacy and source link')
+    print('PASS  Web share to authored chapter, match evidence, URL privacy and Galaxy source')
+
+
+def no_forced_connection(browser):
+    with reader(browser) as page:
+        original = 'The azimuth reads ZQ421. Quartz refracts light.'
+        item = {'id': ARTICLE, 'language': 'en', 'updated': 1, 'title': 'ZQ421', 'body': original}
+        page.evaluate('article=>save(libraryKey,[article])', item)
+        requests = []
+        page.on('request', lambda r: requests.append(r.url))
+        tab(page, 'library')
+        page.click(f'#article-{ARTICLE} [data-trail]')
+        expect(page.locator('#rh-body')).to_contain_text(original)
+        expect(page.locator('[data-door],.rh-lens,[data-guess],[data-related],[data-chapter]')).to_have_count(0)
+        expect(page.locator('#rh-next')).to_be_hidden()
+        expect(page.locator('#rh-save')).to_be_visible()
+        expect(page.locator('#rh-pick-another')).to_be_visible()
+        assert not requests
+        assert page.evaluate('savedTexts()') == [item]
+    print('PASS  No random story, forced comparison or old lens for an unrelated passage')
+
+
+def inspect_and_compare(browser):
+    with reader(browser, legacy=True) as page:
+        page.set_viewport_size({'width': 320, 'height': 700})
+        original = page.evaluate('[savedTexts(),deck()]')
+        page.click('#rh-library')
+        page.click('#rh-results [data-kind=note]')
+        expect(page.locator('#rh-body')).to_contain_text(NOTE)
+        first = page.locator('details.rh-finding').first
+        first.locator('summary').click()
+        line = first.locator('blockquote').text_content()
+        assert line == 'Local ticket prices'
+        first.locator('[data-trace]').click()
+        expect(page.locator('#rh-body')).to_contain_text(line)
+        expect(page.locator('.rh-compare blockquote')).to_contain_text(NOTE)
+        page.click('#rh-back')
+        expect(page.locator('#rh-body')).to_contain_text(NOTE)
+        page.click('#rh-pick-another')
+        page.click('#rh-results [data-kind=word]')
+        expect(page.locator('#rh-title')).to_contain_text('Capacity')
+        expect(page.locator('.rh-compare blockquote')).to_contain_text(NOTE)
+        fits(page)
+        page.click('#rh-exit')
+        assert page.reload().from_service_worker
+        page.click('#rh-resume')
+        expect(page.locator('.rh-compare blockquote')).to_contain_text(NOTE)
+        page.click('#rh-back')
+        expect(page.locator('#rh-body')).to_contain_text(NOTE)
+        assert page.evaluate('[savedTexts(),deck()]') == original
+    print('PASS  Note to exact marked line, manual comparison, side-by-side resume and no mutation')
 
 
 def personal_connections(browser):
     with reader(browser, legacy=True) as page:
+        # Make the relationship precise enough to justify an actual comparison.
+        page.evaluate("""id=>{
+            const items=deck();
+            items.find(c=>c.id===id).answer='Venue capacity can fall in a smaller room. Compare prices per seat.';
+            localStorage.setItem(Words.deckKey, JSON.stringify(items));
+        }""", WORD)
         page.set_viewport_size({'width': 320, 'height': 700})
         for kind in ('article', 'link', 'highlight', 'bookmark', 'concept', 'insight', 'word', 'note'):
             page.click('#rh-library')
             page.locator(f'#rh-results button[data-kind="{kind}"]').first.click()
-            title = page.inner_text('#rh-title')
-            fits(page)
-            for door in range(3):
-                page.click(f'[data-door="{door}"]')
-                expect(page.locator('#rh-back')).to_be_enabled()
+            expect(page.locator('#rh-title')).not_to_be_empty()
+            expect(page.locator('[data-guess],[data-door],.rh-lens')).to_have_count(0)
+            expect(page.locator('#panel')).not_to_contain_text(SIGNATURE)
+            expect(page.locator('#panel img[src="/untrusted"]')).to_have_count(0)
+            expect(page.locator('#rh-save')).to_be_visible()
+            if kind == 'link':
+                expect(page.locator('#rh-add-text')).to_be_visible()
+            else:
+                expect(page.locator('#rh-body')).not_to_be_empty()
+            if kind in ('article', 'highlight', 'bookmark', 'note'):
+                expect(page.locator('#rh-read')).to_be_visible()
+            if kind == 'article':
+                expect(page.locator('#rh-invisible')).to_be_visible()
+            findings = page.locator('details.rh-finding')
+            if kind in ('note', 'highlight'):
+                expect(findings.first).to_be_visible()
+            if kind == 'article':
+                # A descriptive article without a supported cue should offer a
+                # verifiable phrase search, not a made-up interpretation.
+                search = page.locator('[data-search-phrase]')
+                expect(search).to_be_visible()
+                phrase = search.get_attribute('data-search-phrase')
+                assert phrase and phrase in FIRST
+                search.click()
+                expect(page.locator('#rh-query')).to_have_value(phrase)
+                expect(page.locator('#rh-results [data-kind=concept]')).to_be_visible()
+                expect(page.locator('#rh-results [data-kind=article]')).to_have_count(0)
+                page.keyboard.press('Escape')
+            for f in findings.all():
+                if not f.evaluate('node=>node.open'):
+                    f.locator('summary').click()
+                assert f.inner_text().strip() != f.locator('summary').inner_text().strip()
                 fits(page)
-                page.click('#rh-back')
-                expect(page.locator('#rh-title')).to_have_text(title)
+            fits(page)
             if kind != 'note':
                 page.click('#rh-exit')
-        expect(page.locator('#rh-match')).to_contain_text('Capacity')
-        page.click('#rh-match')
+        target = page.locator('[data-related]').filter(has_text='Capacity')
+        expect(target).to_have_count(1)
+        target.click()
+        expect(page.locator('#rh-body')).to_contain_text('Venue capacity')
         page.click('#rh-save')
         page.fill('#concept-answer', 'Capacity affects the number of available seats.')
         page.click('#concept-submit')
@@ -299,6 +378,49 @@ def personal_connections(browser):
         detached = page.evaluate('deck().at(-1)')
         assert detached['answer'] == 'Local copy' and 'origins' not in detached
     print('PASS  All personal branches, two linked sources, stale source check and detached save')
+
+
+def link_to_article(browser):
+    with reader(browser) as page:
+        page.set_viewport_size({'width': 320, 'height': 700})
+        page.select_option('#language', 'tr')
+        article = {'id': ARTICLE, 'language': 'tr', 'title': 'Radyo yayınından bir kesit',
+                   'updated': 1, 'body': '', 'url': 'https://example.test/?key=' + SIGNATURE}
+        page.evaluate('item=>save(libraryKey,[item])', article)
+        chapter = page.evaluate('TrailData.tr[0]')
+        passage = 'Konuşmanın ana hatları. ' + ', '.join(chapter['terms']) + '.'
+        # Turkish glyphs may trigger a lazy local font load, even offline.
+        # Allow only that exact static GET and verify it was served by the worker.
+        requests = []
+        font = page.evaluate("new URL('cards/assets/latin-ext.woff2',location.href).href")
+        page.on('request', lambda req: requests.append(req))
+        tab(page,'library')
+        page.click(f'#article-{ARTICLE} [data-trail]')
+        expect(page.locator('#rh-add-text')).to_be_visible()
+        expect(page.locator('#rh-read')).to_be_hidden()
+        expect(page.locator('#panel')).not_to_contain_text(SIGNATURE)
+        page.click('#rh-add-text')
+        expect(page.locator('#article-url')).to_have_value(article['url'])
+        page.fill('#body',passage)
+        page.click('#paste .paste-submit .primary')
+        expect(page.locator('#paste')).to_be_hidden()
+        changed, = page.evaluate('savedTexts()')
+        assert changed['id'] == ARTICLE and changed['url'] == article['url'] and changed['body'] == passage
+        tab(page,'train')
+        page.click('#rh-resume')
+        expect(page.locator('#rh-read')).to_be_visible()
+        expect(page.locator('#rh-add-text')).to_be_hidden()
+        expect(page.locator('#rh-body')).to_contain_text(passage)
+        page.locator('[data-chapter]').filter(has_text=chapter['title']).click()
+        expect(page.locator('#rh-title')).to_have_text(chapter['title'])
+        page.click('#rh-back')
+        expect(page.locator('#rh-body')).to_contain_text(passage)
+        page.evaluate('document.fonts.ready')
+        for req in requests:
+            assert (req.url, req.method, req.resource_type) == (font, 'GET', 'font')
+            assert req.response().from_service_worker
+        assert SIGNATURE not in page.evaluate("localStorage.getItem('neon-investigation-v1-tr')")
+    print('PASS  Turkish link to full text, same record, offline authored connection and private URL')
 
 
 def new_material(browser):
@@ -371,6 +493,44 @@ def account_shelf(browser):
     print('PASS  Account-only opt-in and conflict protection with a mocked shelf')
 
 
+
+def conceptual_discovery(browser):
+    with reader(browser) as page:
+        page.set_viewport_size({'width': 320, 'height': 700})
+        ids = page.evaluate("""() => {
+            const a={id:crypto.randomUUID(),language:'en',title:'School rewards',body:'Teaching to the test changes allocation of class time.'};
+            const b={id:crypto.randomUUID(),language:'en',title:'Business rewards',body:'Background material. '.repeat(1500)+'Metric gaming occurs when rewards depend on an indicator.'};
+            save(libraryKey,[a,b]);
+            return [a.id,b.id];
+        }""")
+        page.click('#rh-library')
+        page.locator('#rh-results button').filter(has_text='School rewards').click()
+        expect(page.locator('.rh-deep h2')).to_have_text('Conceptual discoveries')
+        expect(page.locator('.rh-lens h3')).to_have_text('When a measure becomes a target')
+        bridge=page.locator('.rh-bridges button').filter(has_text='Business rewards')
+        expect(bridge).to_contain_text('Metric gaming')
+        fits(page)
+        page.click('[data-save-lens]')
+        assert 'indicator' in page.locator('#concept-answer').input_value()
+        page.click('#concept-submit')
+        expect(page.locator('#concept-form')).to_be_hidden()
+        card=page.evaluate('deck().at(-1)')
+        assert {r['id'] for r in card['origins']} == set(ids)
+        assert 'Possible connection' in card['answer']
+        tab(page,'train')
+        page.click('#rh-resume')
+        bridge.click()
+        expect(page.locator('#rh-title')).to_have_text('Business rewards')
+        expect(page.locator('#rh-body')).to_contain_text('Metric gaming')
+        page.click('#rh-back')
+        expect(page.locator('#rh-title')).to_have_text('School rewards')
+        page.click('#rh-exit')
+        assert page.reload().from_service_worker
+        page.click('#rh-resume')
+        expect(page.locator('.rh-lens h3')).to_have_text('When a measure becomes a target')
+        fits(page)
+    print('PASS  Conceptual connection, deep offset, saved hypothesis with both origins and offline resume')
+
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),
@@ -383,7 +543,11 @@ if __name__ == '__main__':
             personal(browser)
             library(browser)
             connections(browser)
+            no_forced_connection(browser)
+            inspect_and_compare(browser)
             personal_connections(browser)
+            conceptual_discovery(browser)
             new_material(browser)
+            link_to_article(browser)
         finally:
             browser.close()

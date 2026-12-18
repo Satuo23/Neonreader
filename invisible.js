@@ -17,7 +17,7 @@ const ReadingAside = (() => {
   function explore(ctx) {
     const query=clip(ctx.quote,800);
     const library=TrailSources.build();
-    const local=library.match(query,new Set([ctx.articleId])).slice(0,2).map(({row,offset,words})=>{
+    const local=InquirySources.related({text:query,source:library,lang:language,exclude:new Set([ctx.articleId])}).slice(0,2).map(({row,offset,words})=>{
       const type=row.insight?text('Insight','Çıkarım'):CollisionSources.label(row.kind,language);
       const name=['note','highlight'].includes(row.kind)?row.origin:row.name;
       return {type,title:clip(name,130)||type,words,body:library.passage(row,offset).text};
@@ -27,27 +27,16 @@ const ReadingAside = (() => {
       return {type:text('Rabbit hole','Keşif')+' · '+story.topic,title:story.title,words,reason,
         body:story.hook||story.body,story};
     }
-    // A hidden payoff must never influence either a match or its displayed words.
-    const related=stories.filter((s,i)=>i!==ctx.storyId && s.title!==ctx.title)
-      .map(s=>storyItem(s,TrailSources.overlap(query,s.title+' '+(s.hook||s.body),language)))
-      .filter(x=>x.words.length).sort((a,b)=>b.words.length-a.words.length);
+    const related=InquirySources.recommend({text:query,stories,lang:language})
+      .filter(({id})=>id!==ctx.storyId&&stories[id].title!==ctx.title)
+      .map(({id,words})=>storyItem(stories[id],words));
     const items=[...local,...related].slice(0,3);
-    const parent=stories[ctx.storyId];
-    if(!related.length&&parent){
-      parent.doors.slice(0,3-items.length).forEach((id,i)=>items.push(
-        storyItem(stories[id],[],parent.bridges?.[i]||text('Next on this trail','Bu keşfin devamı'))));
-    }
-    // If there is no evidence of overlap, offer an explicitly different route.
     const fallback=!items.length;
-    if(fallback){
-      const other=stories.filter(s=>s.source && s.title!==ctx.title);
-      if(other.length)items.push(storyItem(other[query.length%other.length],[],text('A different subject','Başka bir konu')));
-    }
-    const reason=item=>item.reason || text('Shared words · ','Ortak sözcükler · ')+shared(item.words);
+    const reason=item=>item.reason || (item.story?text('Chapter topic · ','Bölüm konusu · '):text('Shared words · ','Ortak sözcükler · '))+shared(item.words);
     function list(){
       sheet(ctx,text('Explore','Keşfet'),`<blockquote dir="auto">${esc(clip(query,185))}</blockquote>
-        ${fallback?paragraph(text('No shared terms here. Try a nearby sentence, or take a detour.',
-          'Ortak sözcük bulunamadı. Yakın bir cümleyi dene ya da farklı bir yol seç.')):''}
+        ${fallback?paragraph(text('No close connection yet. Try a different sentence or add a related reading.',
+          'Yakın bir bağlantı bulunamadı. Başka bir cümleyi dene veya ilgili bir metin ekle.')):''}
         <div id="iv-results">${items.map((item,i)=>`<button data-iv-result="${i}">
           <span>${label(item.type)}<strong dir="auto">${esc(item.title)}</strong><span>${esc(reason(item))}</span></span>
           ${glyph('next',17)}</button>`).join('')}</div>`);
@@ -62,17 +51,8 @@ const ReadingAside = (() => {
         <h3 dir="auto">${esc(item.title)}</h3>
         ${item.words.length?label(reason(item)):''}
         ${item.body!==item.title?item.body.split('\n\n').map(paragraph).join(''):''}
-        ${s?.source?`<button id="iv-reveal" aria-expanded="false" aria-controls="iv-answer">${text('Reveal the finding','Sonucu göster')}</button>
-          <div id="iv-answer" hidden></div>`:''}</div>
+        ${s?.sources?.length?label(text('Further reading · ','Ek okuma · ')+s.sources.map(r=>r.title).join(' / ')):''}</div>
         <button id="iv-results-back">${text('See other paths','Diğer yolları gör')}</button>`);
-      if(s?.source)$('iv-reveal').onclick=()=>{
-        const answer=$('iv-answer');
-        const open=answer.hidden;
-        answer.innerHTML=open?s.payoff.split('\n\n').map(paragraph).join('')+label(s.source.label):'';
-        answer.hidden=!open;
-        $('iv-reveal').setAttribute('aria-expanded',String(open));
-        $('iv-reveal').textContent=open?text('Hide the finding','Sonucu gizle'):text('Reveal the finding','Sonucu göster');
-      };
       $('iv-results-back').onclick=list;
     }
     list();
@@ -269,6 +249,11 @@ const Invisible = (() => {
     function getRanges(){
       // A mystery's answer is never present in the wheel until it is revealed.
       if(!ranges){
+        if(story){
+          // Hidden outcomes never enter the wheel or adjacent-sentence hints.
+          ranges=blocks.flatMap(b=>Annotations.sentences(b.value,language).map(r=>({start:b.start+r.start,end:b.start+r.end})));
+          return ranges;
+        }
         const end=blocks.at(-1).start+blocks.at(-1).value.length;
         ranges=(tracking?.sentenceRanges?.()??Annotations.sentences(original.slice(0,end),language)).filter(r=>r.end>blocks[0].start);
       }
@@ -467,19 +452,24 @@ const Invisible = (() => {
     activeTrail?.dispose();
     activeTrail=null;
   }
-  function trail({story,id,stayHidden}){
+  function trail({story,id,stayHidden,choice}){
+    // Keep both outcomes at distinct, stable offsets, even after changing
+    // the decision. Only visible paragraphs participate in navigation.
+    if(!story.choices?.[0]?.result){$('rh-invisible').hidden=true;return}
+    const full=[story.body,...story.choices.map(c=>c.result)].join('\n\n');
     const blocks=[];
     let start=0;
     for(const node of panel.querySelectorAll('#rh-body p,#rh-payoff p')){
+      if(choice===1 && node.closest('#rh-payoff') && start===story.body.length+2)start+=story.choices[0].result.length+2;
       const part=block(node,start);
-      if(story.body.slice(start,start+part.value.length)!==part.value){
+      if(full.slice(start,start+part.value.length)!==part.value){
         $('rh-invisible').hidden=true;
         return;
       }
       blocks.push(part);
       start+=part.value.length+2;
     }
-    activeTrail=mount({blocks,title:story.title,original:story.body,storyId:id,key:'neon-ink-v1-'+language+'-story-'+id,
+    activeTrail=mount({blocks,title:story.title,original:full,storyId:id,key:'neon-ink-v1-'+language+'-investigation-'+id,
       openDialog:show=>show(),listeningPractice:()=>{},entryButton:$('rh-invisible')});
     if(stayHidden)activeTrail.enter();
   }

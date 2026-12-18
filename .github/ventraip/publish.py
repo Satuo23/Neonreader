@@ -59,6 +59,13 @@ def package():
                                 'galaxy.js', 'galaxy.css', 'cards/backup.js', 'cards/review.js'}
     require(len(files) == 102 and required <= files.keys(), 'Incomplete public package.')
     require(b'https://neon.23transfer.com' in files['account-config.js'], 'Wrong account host.')
+    require(b"const cacheName = 'neon-reader-v9.3-investigations-2'" in files['sw.js'],
+            'Wrong offline shell version.')
+    scripts = re.findall(rb'<script defer src="([^"]+)">', files['index.html'])
+    chain = [b'trail-stories.js', b'trail-data.js', b'trail-sources.js', b'trail.js',
+             b'invisible.js', b'app.js']
+    require([path for path in scripts if path in chain] == chain,
+            'Investigation script order changed.')
     print('PASS 102 approved public files verified. No private service or database files included.')
     return files
 

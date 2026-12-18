@@ -1,924 +1,1339 @@
 'use strict';
-// Order is part of the on-device bookmark format. Append new stories at the end.
-const TrueStories = [
+// Bilingual fictional investigations. Each chapter links to the underlying sources.
+const InvestigationBooks = [
   {
-    "key": "parkes",
-    "source": {
-      "label": "Petroff et al. · MNRAS 2015",
-      "url": "https://academic.oup.com/mnras/article/451/4/3933/1119649",
-      "extra": {
-        "label": "arXiv · 1504.02165",
-        "url": "https://arxiv.org/abs/1504.02165"
+    "id": "identity",
+    "en": {
+      "title": "How much of your personality did you actually choose?",
+      "kicker": "Identity",
+      "teaser": "Leyla hears herself agree to a year of Sundays on live radio. The recording is from when she was eight. She has until noon to say no."
+    },
+    "tr": {
+      "title": "Kişiliğinin ne kadarını gerçekten sen seçtin?",
+      "kicker": "Kimlik",
+      "teaser": "Leyla canlı yayında kendi sesini duyuyor. Sekiz yaşında verdiği bir söz, bir yıl boyunca her pazarını bağlayacak. Hayır demek için öğlene kadar vakti var."
+    },
+    "chapters": [
+      {
+        "en": {
+          "title": "The promise on side B",
+          "body": "At nine on Sunday morning, during her father’s last broadcast, Leyla hears herself agree to take over the show for a year. She still has half a pear in her mouth.\n\n“Every single Sunday?” her father asks on air. “Every single one,” says a child through the speakers. A piano strikes up. The audience knows the little girl on the old tape is Leyla. By the end of the song, eleven congratulations have arrived.\n\nThe station gives the slot to another programme at noon unless someone signs for all 52 Sundays. Leyla’s father has hosted this Turkish call-in show in Sydney for 31 years. Her daughter Ece has just made the starting eleven as goalkeeper. Every match kicks off during the show. Leyla promised to be there for the first one.\n\nShe likes the person people describe when they say they can count on her. She wants to know when that description acquired the power to make appointments on her behalf.\n\nOn the desk beside the pear is the original cassette. Side B. Weather practice, age eight.",
+          "choices": [
+            {
+              "label": "Play past the piano",
+              "result": "The piano ends. A chair scrapes. Eight-year-old Leyla asks if she can do the weather again because she liked the sound of Wollongong. Dad is packing up. She stays and reads the forecast four more times to an empty room. There is something here that her theory of a child performing for praise has trouble explaining.",
+              "echo": "The girl reading to empty chairs unsettles Leyla’s memory of needing applause."
+            },
+            {
+              "label": "Listen before the promise",
+              "result": "Her father has been trying to fix a broken cable. In the background a woman asks who will take the Sunday shift if he goes back to Türkiye. A long silence follows. Leyla volunteers. The adults burst out laughing with relief. For the first time she hears the length of the silence she was trying to end.",
+              "echo": "Leyla starts listening for the silences that used to bring her running."
+            }
+          ],
+          "terms": [
+            "personality",
+            "personal identity",
+            "childhood",
+            "family expectations",
+            "commitment",
+            "promise",
+            "radio",
+            "reliability"
+          ],
+          "next": "The family remembers the applause. Leyla remembers what happened on a Sunday she refused.",
+          "exercise": "Take a promise in the passage. Cover the speaker’s name. Decide whether the same promise should still bind a person twenty years later. Put the name back and notice if your answer moves."
+        },
+        "tr": {
+          "title": "B yüzündeki söz",
+          "body": "Pazar sabahı saat dokuz. Babasının son yayınında Leyla, programı bir yıllığına devralmayı kabul ettiğini kendi sesinden duyuyor. Ağzında hâlâ yarım armut var.\n\n“Her pazar mı?” diye soruyor babası canlı yayında. Hoparlörden bir çocuk sesi geliyor. “Hem de her pazar.” Ardından piyano giriyor. Dinleyiciler o eski kayıttaki küçük kızın Leyla olduğunu biliyor. Şarkı bitmeden on bir tebrik mesajı geliyor.\n\nÖğlene kadar biri yılın 52 pazarı için imza atmazsa radyo bu yayın saatini başka bir programa verecek. Babası 31 yıldır Sidney’de bu programı sunuyor, dinleyicilerin telefonlarını Türkçe yanıtlıyor. Leyla’nın kızı Ece ise kaleci olarak ilk kez ilk on bire girdi. Maçların hepsi yayın saatinde. Leyla ilk maça geleceğine söz verdi.\n\nİnsanların “Ona güvenebilirsin” diye anlattığı kadın olmak hoşuna gidiyor. Peki bu söz ne zamandan beri ona sormadan pazarlarını doldurabiliyor?\n\nMasanın üstünde, armudun yanında, kaydın orijinal kaseti duruyor. B yüzü. Hava durumu provası, sekiz yaş.",
+          "choices": [
+            {
+              "label": "Piyanodan sonrasını dinle",
+              "result": "Piyano susuyor. Bir sandalye gıcırdıyor. Sekiz yaşındaki Leyla, Wollongong demek hoşuna gittiği için hava durumunu bir daha okuyup okuyamayacağını soruyor. Babası eşyalarını topluyor. Leyla boş stüdyoda kalıp bülteni dört kez daha okuyor. Tek derdi büyüklerin gözüne girmek olan bir çocuk fikriyle bu sahneyi bağdaştırmak zor.",
+              "echo": "Boş sandalyelere bülten okuyan kız, Leyla’nın alkışa dair anısını sarsıyor."
+            },
+            {
+              "label": "Sözden öncesine dön",
+              "result": "Babası kopmuş bir kabloyu onarmaya çalışıyor. Arkadan bir kadın, o Türkiye’ye dönerse pazar nöbetini kimin tutacağını soruyor. Uzun bir sessizlik oluyor. Leyla gönüllü oluyor. Büyükler rahatlayıp kahkahayı basıyor. Leyla o gün bitirmeye çalıştığı sessizliğin ne kadar uzun sürdüğünü ilk kez duyuyor.",
+              "echo": "Leyla eskiden koşup yetiştiği sessizlikleri dinlemeye başlıyor."
+            }
+          ],
+          "terms": [
+            "kişilik",
+            "kimlik",
+            "çocukluk",
+            "aile beklentileri",
+            "bağlılık",
+            "söz vermek",
+            "radyo",
+            "güvenilirlik"
+          ],
+          "next": "Ailenin aklında alkışlar var. Leyla’nın aklındaysa hayır dediği bir pazar.",
+          "exercise": "Metindeki bir sözü seç. Sözü verenin adını kapat. Yirmi yıl sonra bu sözün hâlâ bağlayıcı olup olmadığına karar ver. Adı açınca fikrinin değişip değişmediğine bak."
+        },
+        "sources": [
+          {
+            "title": "Stanford Encyclopedia of Philosophy · Personal Identity, §1",
+            "url": "https://plato.stanford.edu/entries/identity-personal/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The price of the front seat",
+          "body": "At twelve, Leyla stayed home one Sunday to finish a model of the moon. Her father said that was fine. On the drive to school the next morning, he let her brother sit in front. For a week he and the boy traded jokes about a caller who had tried to sell a donkey on air.\n\nYears later, when Leyla tells this story, her brother remembers a different punishment. For the crime of being available, he had spent Sunday carrying boxes of records up three flights of stairs. His arms hurt until Tuesday.\n\nResearch by Avi Assor and colleagues found that university students who perceived parental affection as conditional on their behaviour also reported feeling driven by an inner pressure. Those reports cannot tell us what one father intended on one car ride.\n\nLeyla remembers very little about the moon. She remembers volunteering the next Saturday night, before anyone could ask. The clever thing about volunteering early was that she never had to find out whether the front seat was still hers.",
+          "choices": [
+            {
+              "label": "Ask the brother what he learnt",
+              "result": "He learnt to be hard to find on Saturday nights. He still leaves messages unread until he knows how much time an answer might cost. Leyla has called him selfish for years. Now she sees how two children might protect the same precious hours of their weekend, one by disappearing and one by getting the asking over with.",
+              "echo": "Her brother’s Saturday escapes make Leyla curious about how others handle a request."
+            },
+            {
+              "label": "Ask Dad about the drive",
+              "result": "He put the boy up front because he got carsick. He says it so promptly that Leyla believes him. Then he recalls how often he told friends she was the one child who never made his life difficult. A perfectly ordinary seating arrangement and a costly family compliment have lived in the same memory for twenty-four years.",
+              "echo": "Dad’s compliment rings in her ears as she watches Suna."
+            }
+          ],
+          "terms": [
+            "conditional regard",
+            "parental approval",
+            "inner pressure",
+            "self-esteem",
+            "conditioning",
+            "family roles",
+            "siblings",
+            "guilt"
+          ],
+          "next": "At the studio a new volunteer has learnt to sound exactly like Leyla.",
+          "exercise": "Look for the moment someone agrees. Imagine they refuse and still get exactly the same warmth afterwards. See which motive survives."
+        },
+        "tr": {
+          "title": "Ön koltuğun bedeli",
+          "body": "Leyla on iki yaşındayken bir pazar Ay maketini bitirmek için evde kaldı. Babası “Olur” dedi. Ertesi sabah okula giderken erkek kardeşini ön koltuğa oturttu. Bir hafta boyunca baba oğul, canlı yayında eşek satmaya kalkan bir dinleyiciyle ilgili kendi aralarında şakalaştılar.\n\nYıllar sonra Leyla bu olayı anlatınca kardeşi o gün asıl cezayı kendisinin çektiğini söylüyor. Sırf boşta yakalandı diye pazarını üç kat merdivenden yukarı koli koli plak taşımakla geçirmişti. Salıya kadar kolları ağrımıştı.\n\nAvi Assor ve arkadaşlarının araştırmasında, anne babalarının sevgisini davranışlarına bağlı gören üniversite öğrencileri, içlerinden gelen bir baskıyla hareket ettiklerini de bildirmişti. Bu anlatılardan tek bir babanın bir araba yolculuğunda ne amaçladığını çıkaramayız.\n\nLeyla maketi hayal meyal hatırlıyor. Ertesi cumartesi akşamı daha kimse sormadan gönüllü olduğunu ise çok iyi hatırlıyor. Erkenden gönüllü olmanın bir kolaylığı vardı. Ön koltuğun hâlâ kendisine ait olup olmadığını sınamak zorunda kalmıyordu.",
+          "choices": [
+            {
+              "label": "Kardeşine ne öğrendiğini sor",
+              "result": "Cumartesi akşamları ortalıkta görünmemeyi öğrenmiş. Hâlâ birine cevap vermenin kaç saatine mal olacağını kestirene kadar mesajı açmıyor. Leyla yıllarca ona bencil dedi. Şimdi iki çocuğun da cumartesiyi kurtarmaya çalışmış olabileceğini görüyor. Biri ortadan kaybolarak, diğeri o soruyu beklemekten bir an önce kurtularak.",
+              "echo": "Kardeşinin kaçışlarını düşünürken Leyla başkalarının bir ricayı nasıl karşıladığını merak ediyor."
+            },
+            {
+              "label": "Babasına o sabahı sor",
+              "result": "Oğlunu araba tuttuğu için öne oturtmuş. Öyle duraksamadan söylüyor ki Leyla inanıyor. Sonra eşe dosta kaç kere “Bir tek bu kızım bana hiç zorluk çıkarmadı” diye övündüğünü hatırlıyor. Sıradan bir koltuk düzeniyle bedeli ağır bir aile övgüsü, yirmi dört yıldır aynı anının içinde yaşıyor.",
+              "echo": "Leyla, Suna’yı izlerken kulağında babasının övgüsü çınlıyor."
+            }
+          ],
+          "terms": [
+            "koşullu sevgi",
+            "ebeveyn onayı",
+            "iç baskı",
+            "özsaygı",
+            "koşullanma",
+            "aile içi roller",
+            "kardeşler",
+            "suçluluk"
+          ],
+          "next": "Stüdyodaki yeni gönüllü Leyla’nın ses tonunu birebir tutturmuş.",
+          "exercise": "Birinin evet dediği anı bul. Hayır dediğini ve sonrasında aynı sıcaklığı gördüğünü düşün. Hangi gerekçenin ayakta kaldığına bak."
+        },
+        "sources": [
+          {
+            "title": "Assor, Roth & Deci · The emotional costs of parents’ conditional regard (2004)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/14686884/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The woman on the other side of the glass",
+          "body": "Through the studio glass Leyla watches Suna, the new volunteer, answer a call. Shoulders down. Pencil already moving. Three little nods before the first word. Even the way she mouths a number back to herself is familiar.\n\n“Are you doing an impression of me?”\n\n“It works,” Suna says. “Try it when someone’s crying.”\n\nIn Two Essays on Analytical Psychology, Carl Jung describes the persona, the face we present to the social world. Borrow that idea for a moment. A caller needs a calm stranger who can take down a number correctly. Perfectly sincere concern might happen to sound like stumbling and panic. Practising the part can be an act of care.\n\nThen Leyla sees what Suna has copied onto the card beside the phone. In Leyla’s handwriting, under the station address, are the words “Leave it with me.” Suna has already offered to drive a listener to a citizenship ceremony on Tuesday. She has an exam that morning. She is waiting for Leyla to explain how to be in two places at once.",
+          "choices": [
+            {
+              "label": "Let Suna make the second call",
+              "result": "Leyla stays beside her. Suna calls back and admits she spoke too soon. The listener asks whether the station can put him in touch with another family attending. She takes his number again. Her hands shake only after she puts the phone down. On the new card she writes, “Let me check what I can offer.”",
+              "echo": "Suna’s new card makes Leyla wonder who wrote the first one."
+            },
+            {
+              "label": "Listen to a call without the voice",
+              "result": "Leyla plays a recording from a night her voice cracked halfway through a street name. The caller stopped shouting and slowly spelt it for her. In the remaining minute, they sound almost companionable. One recording proves very little. It does give Suna a second model of competence, one in which the person asking for help also gets to give some.",
+              "echo": "The caller spelling out the address gives Leyla a reason to look for other helpers."
+            }
+          ],
+          "terms": [
+            "Jung",
+            "persona",
+            "social mask",
+            "social roles",
+            "performance",
+            "caregiving",
+            "boundaries",
+            "emotional labour"
+          ],
+          "next": "The promise on the card goes back further than Leyla’s handwriting.",
+          "exercise": "Read one sentence as a job description. Underline the part someone could reasonably stop doing when their shift ends."
+        },
+        "tr": {
+          "title": "Camın öbür tarafındaki kadın",
+          "body": "Leyla stüdyonun camından yeni gönüllü Suna’nın telefona cevap verişini izliyor. Omuzlar iniyor. Kalem çoktan çalışmaya başlamış. İlk kelimeden önce üç küçük baş hareketi. Numarayı kendi kendine sessizce tekrarlarken dudaklarını oynatışı bile tanıdık.\n\n“Beni mi taklit ediyorsun?”\n\n“İşe yarıyor,” diyor Suna. “Karşıdaki ağlarken bir dene.”\n\nCarl Gustav Jung, analitik psikoloji üzerine iki denemesinde toplum karşısında takındığımız yüzü, yani personayı ele alır. Bir anlığına bu fikirle bakalım. Arayan kişinin o anda, numarasını doğru yazabilecek soğukkanlı bir yabancıya ihtiyacı var. İçten bir kaygı insanın dilini dolaştırabilir, sesini titretebilir. Bir rolün provasını yapmak da birine özen göstermenin yolu olabilir.\n\nSonra Leyla, Suna’nın telefonun yanındaki karta ne yazdığına bakıyor. Radyonun adresinin altında, Leyla’nın el yazısıyla, “Sen bana bırak” yazıyor. Suna salı günü bir dinleyiciyi vatandaşlık törenine götürmeye söz vermiş bile. O sabah sınavı var. Şimdi Leyla’nın ona aynı anda iki yerde nasıl olacağını açıklamasını bekliyor.",
+          "choices": [
+            {
+              "label": "Suna’nın geri aramasını bekle",
+              "result": "Leyla yanından ayrılmıyor. Suna adamı geri arayıp aceleyle söz verdiğini söylüyor. Dinleyici, törene gidecek başka bir aileyle görüşüp görüşemeyeceğini soruyor. Suna numarayı yeniden alıyor. Telefonu kapatınca elleri titremeye başlıyor. Yeni karta “Önce bir bakayım, elimden ne gelir” yazıyor.",
+              "echo": "Suna’nın yeni kartı Leyla’ya ilkini kimin yazdığını düşündürüyor."
+            },
+            {
+              "label": "Leyla’nın sesinin çatladığı kaydı aç",
+              "result": "Bir gece Leyla sokak adını okurken sesi çatlamış. Kayıtta, bağırıp çağıran adamın durup sokak adını onun için tane tane kodladığı duyuluyor. Son bir dakikada neredeyse iki arkadaş gibiler. Tek bir kayıt pek az şey kanıtlar. Ama Suna işini iyi yapmanın başka bir yolunu da duyuyor. Arayıp yardım isteyen kişi de bir işe yarayabiliyor.",
+              "echo": "Sokak adını kodlayan dinleyici Leyla’yı başka kimlerin el uzattığını araştırmaya itiyor."
+            }
+          ],
+          "terms": [
+            "Jung",
+            "persona",
+            "toplumsal maske",
+            "sosyal roller",
+            "rol yapmak",
+            "şefkat",
+            "sınır koymak",
+            "duygusal emek"
+          ],
+          "next": "Karttaki söz, Leyla’nın el yazısından çok daha eski.",
+          "exercise": "Bir cümleyi görev tanımı gibi oku. Vardiya bitince bırakılması makul olan işin altını çiz."
+        },
+        "sources": [
+          {
+            "title": "C. G. Jung · Two Essays on Analytical Psychology, CW 7 · IAAP abstracts",
+            "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/"
+          },
+          {
+            "title": "APA Dictionary of Psychology · Persona",
+            "url": "https://dictionary.apa.org/persona"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "Who got to call it loyalty?",
+          "body": "There’s a photograph above the kettle. Six people on folding chairs, each wearing an identical white headset. On the back is the first Sunday roster. All six took turns.\n\nLeyla’s father remembers the year the factory started weekend shifts. Four of the six worked there. The fifth moved to Perth. He took every Sunday until they could find more people. At the next fundraiser someone gave him a little brass plate for loyalty. They stopped advertising for volunteers.\n\nIn the preface to On the Genealogy of Morality, Nietzsche asks both how moral judgements arose and what those judgements are worth. Follow those two questions separately here. A shift shortage helps explain how the station came to admire a virtue. It leaves open whether that virtue made life richer for anyone who practised it.\n\nDad touches the plate with his thumb. “Best years of my life,” he says. Then he notices the date on the photograph. “That’s your mother’s headset on the end.”",
+          "choices": [
+            {
+              "label": "Trace what listeners gained",
+              "result": "A listener has kept a notebook of every Sunday her husband was at sea. Under each date she wrote the first song Leyla’s father played. He always picked one her husband knew. Anyone could have followed a roster. It took years for this particular man to learn what the first three minutes meant to a woman he had never met.",
+              "echo": "The woman’s notebook makes Leyla picture who might tune in for her first song."
+            },
+            {
+              "label": "Trace what the roster hid",
+              "result": "In a box of old applications Leyla finds a letter from her mother offering a fortnightly cooking programme. The committee thanked her and asked whether she could keep answering the phones instead. Her father’s unbroken run now looks different. One person’s famous reliability depended on another person staying reliably out of earshot for the entire length of the show.",
+              "echo": "Her mother’s letter makes the size of Leyla’s name on the poster hard to miss."
+            }
+          ],
+          "terms": [
+            "Nietzsche",
+            "genealogy of morality",
+            "moral values",
+            "loyalty",
+            "virtue",
+            "unpaid work",
+            "sacrifice",
+            "inherited values"
+          ],
+          "next": "At the farewell, the station offers Leyla the one thing her mother never got.",
+          "exercise": "Find the virtue being praised. Rewrite the sentence from the viewpoint of the person who did the unpaid work that made it possible."
+        },
+        "tr": {
+          "title": "Buna sadakat adını kim verdi?",
+          "body": "Su ısıtıcısının üstünde bir fotoğraf asılı. Altı kişi, altı katlanır sandalye. Hepsinin başında aynı beyaz kulaklıktan var. Arkasında ilk pazar nöbetlerinin çizelgesi duruyor. Altısı da sırayla yayın yapmış.\n\nBabası fabrikanın hafta sonu vardiyasına geçtiği yılı hatırlıyor. Altı kişiden dördü o fabrikada çalışıyormuş. Beşincisi Perth’e taşınmış. Yeni birilerini bulana kadar her pazarı tek başına o üstlenmiş. İlk bağış gecesinde birisi ona vefasından ötürü küçük bir pirinç plaket vermiş. Bir daha gönüllü ilanı çıkmamışlar.\n\nNietzsche, Ahlakın Soykütüğü Üstüne’nin önsözünde ahlaki yargıların nasıl ortaya çıktığını ve bu yargıların neye değdiğini sorgular. İki sorunun peşine ayrı ayrı düşelim. Vardiya açığı, radyonun bir erdemi neden bu kadar yücelttiğini açıklayabilir. Peki o erdemi yaşatanların hayatı zenginleşmiş mi?\n\nBabası başparmağını plakette gezdiriyor. “Ömrümün en güzel yıllarıydı,” diyor. Sonra fotoğraftaki tarihi fark ediyor. “En uçtaki kulaklık annenin.”",
+          "choices": [
+            {
+              "label": "Dinleyicinin kazancını izle",
+              "result": "Bir dinleyici, kocasının denizde olduğu bütün pazarları deftere kaydetmiş. Her tarihin altına Leyla’nın babasının çaldığı ilk şarkıyı yazmış. Adam hep kocasının bildiği bir şarkıyla açarmış yayını. Nöbet çizelgesine herkes uyabilirdi. Oysa hiç tanışmadığı bir kadın için o ilk üç dakikanın anlamını öğrenmek bu adamın yıllarını almıştı.",
+              "echo": "Dinleyicinin defteri Leyla’ya kendi ilk şarkısını kimin bekleyeceğini düşündürüyor."
+            },
+            {
+              "label": "Çizelgenin gizlediği emeği izle",
+              "result": "Eski başvuruların arasında Leyla annesinden bir mektup buluyor. İki haftada bir yemek programı yapmak istemiş. Kurul teşekkür etmiş, onun yerine telefonlara bakmayı sürdürüp sürdüremeyeceğini sormuş. Babasının hiç aksamayan yayını şimdi başka türlü görünüyor. Herkesin güvendiği bir adamın sesini duyurabilmesi, bir kadının her hafta sessiz sedasız işinin başında olmasına bağlıymış.",
+              "echo": "Annesinin mektubundan sonra afişteki kocaman harfler Leyla’nın gözüne batıyor."
+            }
+          ],
+          "terms": [
+            "Nietzsche",
+            "ahlakın soykütüğü",
+            "ahlaki değerler",
+            "sadakat",
+            "vefa",
+            "erdem",
+            "görünmeyen emek",
+            "fedakârlık",
+            "miras alınan değerler"
+          ],
+          "next": "Vedada radyo, annesine hiç sunmadığı bir fırsatı Leyla’nın önüne koyuyor.",
+          "exercise": "Övülen erdemi bul. Cümleyi, bunu mümkün kılan ücretsiz emeği veren kişinin gözünden yeniden yaz."
+        },
+        "sources": [
+          {
+            "title": "Nadeem J. Z. Hussain · The role of life in the Genealogy · Cambridge University Press",
+            "url": "https://www.cambridge.org/core/books/abs/nietzsches-on-the-genealogy-of-morality/role-of-life-in-the-genealogy/6788510378B87A005AA7D2AA813C0174"
+          },
+          {
+            "title": "Stanford Encyclopedia of Philosophy · Nietzsche’s Life and Works",
+            "url": "https://plato.stanford.edu/entries/nietzsche-life-works/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "Leave my name off the poster",
+          "body": "The last song ends at ten. In the corridor the station manager unrolls a poster. SUNDAYS WITH LEYLA. The letters are so large the last A disappears around the curl of the paper.\n\nLeyla has spent the morning explaining that the older listeners need a familiar voice. She has spent thirty seconds in front of this poster working out where it would fit on her kitchen wall.\n\nHer father once lent her a book from al-Ghazali’s Revival of the Religious Sciences. In the book on intention, sincerity and truthfulness, he examines how a person seeking to act for God can discover other aims sharing in the act. The danger of praise goes deeper than showing off. A person can enjoy a reputation for humility too.\n\nLeyla borrows a test for her own mixed motives. Imagine the listeners get exactly the same care. Change only who gets thanked. She is halfway through the experiment when she catches herself picturing how impressed her father would be by her willingness to go uncredited.",
+          "choices": [
+            {
+              "label": "Give Suna the microphone",
+              "result": "In this version Suna presents the show while Leyla finds guests and checks every detail. An elderly caller recognises the piece of music Leyla tracked down for him. “Suna, how did you remember?” he asks. Leyla wants to interrupt. What stings is losing a particular person’s recognition. An anonymous round of applause would be a poor substitute.",
+              "echo": "Still imagining the caller thanking Suna, Leyla reaches for her phone."
+            },
+            {
+              "label": "Take the name off both roles",
+              "result": "Imagine no poster, no public farewell and no one to admire her modesty. Leyla still wants to arrive early, line up the records and hear a tired caller start to laugh. One desire survives the test. Whether it can carry fifty-two mornings is a different question, and a more useful one to take into the meeting.",
+              "echo": "The thought of fifty-two early starts follows Leyla into the next request."
+            }
+          ],
+          "terms": [
+            "al-Ghazali",
+            "intention",
+            "sincerity",
+            "ego",
+            "praise",
+            "mixed motives",
+            "recognition",
+            "humility"
+          ],
+          "next": "The phone vibrates. Watch how far Leyla’s thumb gets before she notices.",
+          "exercise": "Leave the good deed exactly as it is. Give the public credit to a rival. Notice which part of the satisfaction disappears first."
+        },
+        "tr": {
+          "title": "Afişe adımı yazmayın",
+          "body": "Son şarkı saat onda bitiyor. Radyo müdürü koridorda bir afiş açıyor. LEYLA’YLA PAZARLARI. Harfler o kadar büyük ki sondaki I kâğıdın kıvrımında kayboluyor.\n\nLeyla bütün sabah yaşlı dinleyicilerin tanıdık bir sese ihtiyaç duyduğunu anlattı. Bu afişin önünde geçirdiği otuz saniyede ise mutfağın hangi duvarına sığacağını hesapladı.\n\nBir zamanlar babası ona Gazzâlî’nin İhyâ’sından bir kitap vermişti. Gazzâlî niyet, ihlâs ve doğruluk bahsinde, Allah rızası için yapmaya koyulduğumuz bir işe başka amaçların nasıl karışabildiğini inceler. Övgü arzusunun ustalığına bak. İnsan mütevazı diye tanınmanın bile tadını çıkarabilir.\n\nLeyla iç içe geçmiş niyetlerini yoklamak için küçük bir deneme yapıyor. Dinleyicilerin gördüğü özen aynı kalsın. Yalnızca teşekkür edilen kişi değişsin. Deneyin daha yarısında kendini başka bir şey hayal ederken yakalıyor. Adının hiç geçmemesini kabul etse babası onun bu davranışına kim bilir ne kadar hayran kalacak.",
+          "choices": [
+            {
+              "label": "Mikrofonu Suna’ya ver",
+              "result": "Bu ihtimalde programı Suna sunuyor. Konukları Leyla buluyor, her ayrıntıyı o kontrol ediyor. Yaşlı bir dinleyici, Leyla’nın peşine düşüp bulduğu parçayı tanıyor. “Suna kızım, nasıl aklında kaldı?” diye soruyor. Leyla araya girmek istiyor. Canını acıtan, özellikle o adamın emeğini bilmemesi. Bir salon dolusu yabancı alkışlasa yerini tutmaz.",
+              "echo": "Dinleyicinin Suna’ya teşekkür edişi hâlâ kulağındayken Leyla telefona uzanıyor."
+            },
+            {
+              "label": "İkisinin de adını sil",
+              "result": "Afiş yok, kalabalık bir veda yok, tevazusunu takdir edecek kimse de yok. Leyla yine de erkenden gelmek, plakları sıraya dizmek, yorgun bir dinleyicinin telefonda gülmeye başladığını duymak istiyor. Bir istek bu sınamadan sağ çıktı. Peki bu istek onu elli iki sabah boyunca yataktan kaldırır mı? Toplantıya götürmeye değer bir soru.",
+              "echo": "Yeni rica geldiğinde Leyla’nın aklında elli iki sabah erken kalkmak var."
+            }
+          ],
+          "terms": [
+            "Gazzâlî",
+            "Gazali",
+            "niyet",
+            "ihlâs",
+            "nefis",
+            "riya",
+            "takdir",
+            "tevazu",
+            "Allah rızası"
+          ],
+          "next": "Telefon titriyor. Leyla farkına varana kadar başparmağının nerelere gittiğine dikkat et.",
+          "exercise": "İyiliği olduğu gibi bırak. Herkesin önünde övgüyü bir rakibin alsın. Memnuniyetin önce hangi kısmının kaybolduğuna dikkat et."
+        },
+        "sources": [
+          {
+            "title": "Al-Ghazali · On Intention, Sincerity and Truthfulness, Book 37 · Islamic Texts Society",
+            "url": "https://its.org.uk/catalogue/al-ghazali-on-intention-sincerity-and-truthfulness-paperback/"
+          },
+          {
+            "title": "Al-Ghazali · Ihya, vol. IV · Will or Intention",
+            "url": "https://ghazali.org/books/ihya-v4.pdf#page=165"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "A thought with a thumb of its own",
+          "body": "The message is from Ece. “Coach wants a parent to wash the shirts next week.”\n\nLeyla has typed “Of course” before she sees the second line. “Please don’t. You shrank them last time.”\n\nShe laughs so hard she has to sit on the edge of the photocopier. Then she looks at the unsent words. She can’t remember deciding to type either of them.\n\nIn a review of research on decentering, Amit Bernstein and colleagues distinguish three processes. You can notice a thought, recognise that it needn’t define you, and become less likely to act on it automatically. Their model lets us separate things that feel like a single achievement. You can hear yourself offering to help with exquisite clarity and still be pressing Send.\n\nThere’s an awkward possibility here for anyone proud of being observant. Watching a habit can become another way of giving yourself a good report while the habit quietly finishes the job. Leave the message open long enough to try one small change.",
+          "choices": [
+            {
+              "label": "Read the sentence without “I”",
+              "result": "“I’m letting her down” becomes “There’s the thought about letting her down.” Try both wordings. Does the urge to reply change, even slightly? If nothing shifts, keep that result. Leyla still feels the same little stab. What she notices now is that she has yet to ask Ece why she sent the message in the first place.",
+              "echo": "Leyla waits for Ece to get to the point."
+            },
+            {
+              "label": "Put the phone beyond reach",
+              "result": "Leyla sets the phone on the far end of the copier. The thought carries on at full volume. Her hand reaches for the empty patch of plastic twice. Changing the room has interrupted a sequence she could describe perfectly well and rarely stopped. The break in the routine cost her about half a metre of empty space.",
+              "echo": "Ece’s next message lights up the far end of the copier."
+            }
+          ],
+          "terms": [
+            "decentering",
+            "metacognition",
+            "self-awareness",
+            "habit",
+            "automatic thoughts",
+            "attention",
+            "reactivity",
+            "observation",
+            "impulse"
+          ],
+          "next": "Ece sends a photo of the sideline. One detail is missing.",
+          "exercise": "Pick a line that makes you want to reply immediately. Put the first ten words of that reply beside the line. Find the point where observation turns into action."
+        },
+        "tr": {
+          "title": "Parmağına söz geçiren düşünce",
+          "body": "Mesaj Ece’den. “Hoca gelecek hafta formaları yıkayacak bir veli arıyor.”\n\nLeyla ikinci satırı görene kadar “Tabii ki” yazmış bile. “Ne olur sen alma. Geçen sefer hepsini çektirdin.”\n\nGülmekten fotokopi makinesinin kenarına oturmak zorunda kalıyor. Sonra henüz göndermediği iki kelimeye bakıyor. Bunları yazmaya karar verdiği bir an hatırlamıyor.\n\nAmit Bernstein ve arkadaşları, insanın kendi düşüncelerine biraz mesafeden bakabilmesi üzerine yaptıkları derlemede üç ayrı süreçten söz ediyor. Bir düşünceyi fark edebilirsin. Seni tanımlamak zorunda olmadığını görebilirsin. Ona otomatik olarak uyma ihtimalin azalabilir. Bu model, tek bir beceri gibi yaşadığımız şeyleri ayırmaya yarıyor. Yardım teklif ettiğini bütün berraklığıyla duyarken bir yandan da Gönder tuşuna basıyor olabilirsin.\n\nGözlem gücüyle övünen birini huzursuz edecek bir ihtimal var. Sen bir alışkanlığını ne güzel gözlemlediğin için kendine tam puan verirken o alışkanlık sessizce işini bitirebilir. Mesaj açık kalsın. Ufacık bir değişikliği deneyecek kadar.",
+          "choices": [
+            {
+              "label": "Cümleyi bir adım geriden oku",
+              "result": "“Onu hayal kırıklığına uğratıyorum.” Şimdi de şöyle söyle. “Onu hayal kırıklığına uğrattığım düşüncesi yine geldi.” Cevap verme isteğinde küçücük de olsa bir değişiklik oldu mu? Olmadıysa bunu da hesaba kat. Leyla’nın içine aynı sızı oturuyor. Bir de şunu fark ediyor. Ece’ye mesajı neden attığını henüz sormadı.",
+              "echo": "Leyla, Ece’nin asıl söylemek istediği şeyi bekliyor."
+            },
+            {
+              "label": "Telefonu elinin yetişemeyeceği yere koy",
+              "result": "Leyla telefonu makinenin öteki ucuna bırakıyor. Kafasının içindeki ses hâlâ avazı çıktığı kadar bağırıyor. Eli iki kere telefonun az önce durduğu boşluğa gidiyor. Eşyaların yerini değiştirmek, çok iyi tarif edebildiği hâlde pek seyrek durdurabildiği bir hareketi yarıda kesti. O arayı açmaya yarım metre yetti.",
+              "echo": "Ece’nin yeni mesajı fotokopi makinesinin öteki ucunu aydınlatıyor."
+            }
+          ],
+          "terms": [
+            "üstbiliş",
+            "metabiliş",
+            "öz farkındalık",
+            "alışkanlık",
+            "otomatik düşünceler",
+            "dikkat",
+            "gözlem",
+            "dürtü",
+            "düşünceye mesafe"
+          ],
+          "next": "Ece saha kenarının fotoğrafını yolluyor. Karede bir eksik var.",
+          "exercise": "Hemen yanıt verme isteği uyandıran bir satır seç. Yanıtın ilk on kelimesini satırın yanına koy. Gözlemin eyleme dönüştüğü noktayı bul."
+        },
+        "sources": [
+          {
+            "title": "Bernstein et al. · Decentering and Related Constructs (2015)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/26385999/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "Take away every borrowed thing",
+          "body": "No seats. Just a strip of wet grass behind the goal and a white cross Ece has drawn on the photo. “Stand here next week. That way I can find you without taking my eyes off the ball for long.”\n\nAt the meeting Leyla asks whether six people can share the Sunday slot again. They can, provided six names are on the form by noon. Suna has found three, including herself. At eleven forty there are still only three.\n\nTry an experiment while they wait. Take away Leyla’s wish to please her father. Take away the praise, the guilt, the family story about being dependable. What does she want now?\n\nBefore you settle on an answer, take away everything else she learnt from someone. Her ear for a good pause. Her Turkish. The pleasure of being found by a child scanning a crowd. Keep going until no one has influenced her.\n\nAt what point did the experiment start destroying the very person whose preferences we wanted to discover?",
+          "choices": [
+            {
+              "label": "Keep only the newest desire",
+              "result": "A sudden wish to get in the car and drive west feels gloriously free of precedent. Then Leyla remembers her brother’s favourite manoeuvre whenever the family needed someone. A desire can feel new because you’ve spent years forbidding it. Its freshness tells you very little about how much authority to give it when the clock strikes twelve.",
+              "echo": "Leyla puts her car keys back in her bag to give herself one more minute."
+            },
+            {
+              "label": "Keep what she would teach Ece",
+              "result": "Leyla would teach Ece to turn up when she says she will. That brings both promises straight back. Then she remembers which promise Ece heard her make in person, and which came out of a loudspeaker in a room full of adults. The test has changed the order of the claims on her time without making either of them disappear.",
+              "echo": "As the pen rolls towards her, Leyla can hear the difference between the two promises."
+            }
+          ],
+          "terms": [
+            "authenticity",
+            "autonomy",
+            "social influence",
+            "personal values",
+            "family loyalty",
+            "selfhood",
+            "identity",
+            "obligation"
+          ],
+          "next": "At eleven fifty-nine, the chair puts a pen between the two forms.",
+          "exercise": "Choose something the writer loves. Trace who first taught them to value it, if the text says. Then test whether knowing its origin settles what it is worth today."
+        },
+        "tr": {
+          "title": "Başkasından aldığın her şeyi çıkar",
+          "body": "Oturacak yer yok. Kalenin arkasında bir şerit ıslak çim ve Ece’nin fotoğrafın üstüne çizdiği beyaz bir çarpı var. “Haftaya burada dur. Seni bulmak için gözümü toptan uzun süre ayırmam gerekmez.”\n\nToplantıda Leyla, eskisi gibi altı kişinin pazar günlerini paylaşıp paylaşamayacağını soruyor. Olur, yeter ki öğlene kadar formda altı isim olsun. Suna kendisiyle birlikte üç kişi bulmuş. Saat on bir kırk. Hâlâ üç kişiler.\n\nOnlar beklerken bir deneme yapalım. Leyla’nın babasını memnun etme arzusunu çıkar. Övgüyü, suçluluğu, evin güvenilir kızı olma hikâyesini de çıkar. Şimdi ne istiyor?\n\nCevabını vermeden önce başkalarından öğrendiği öbür şeyleri de çıkar. Yayında nerede susacağını bilmesini. Türkçesini. Kalabalığı gözleriyle tarayan bir çocuğun onu bulmasından aldığı zevki. Üzerinde kimsenin etkisi kalmayana kadar devam et.\n\nHangi adımda, ne istediğini anlamaya çalıştığımız kişiyi ortadan kaldırmaya başladık?",
+          "choices": [
+            {
+              "label": "Yalnızca en yeni isteği tut",
+              "result": "Arabaya atlayıp batıya doğru sürmek istiyor birden. Bu yepyeni histe baş döndürücü bir özgürlük var. Sonra ailesinin birine ihtiyacı olduğunda kardeşinin yaptığı ilk şeyi hatırlıyor. Bir istek, kendine onu yıllarca yasakladığın için de yeni gelebilir. Daha dün ortaya çıkmış olması, kararında ne kadar söz sahibi olması gerektiğini pek açıklamıyor.",
+              "echo": "Leyla kendine bir dakika daha tanıyıp arabanın anahtarını çantasına geri koyuyor."
+            },
+            {
+              "label": "Ece’ye öğreteceği şeyi tut",
+              "result": "Leyla, Ece’ye “Geleceğim dediğin yere git” demek isterdi. Dediği anda iki söz de geri geliyor. Sonra Ece’nin hangi sözü doğrudan onun ağzından, hangisini büyüklerle dolu bir odada hoparlörden duyduğunu hatırlıyor. İki söz de hâlâ orada. Ama hangisinin Leyla’nın vaktinde daha çok hakkı olduğu sorusuna artık başka türlü bakıyor.",
+              "echo": "Kalem ona doğru yuvarlanırken Leyla iki söz arasındaki farkı duyabiliyor."
+            }
+          ],
+          "terms": [
+            "sahicilik",
+            "özerklik",
+            "toplumsal etki",
+            "kişisel değerler",
+            "aileye bağlılık",
+            "benlik",
+            "kimlik",
+            "yükümlülük"
+          ],
+          "next": "Saat on bir elli dokuzda kurul başkanı iki formun arasına bir kalem koyuyor.",
+          "exercise": "Yazarın sevdiği bir şeyi seç. Metin söylüyorsa buna değer vermeyi kimden öğrendiğini bul. Kökenini bilmenin bugünkü değerini belirlemeye yetip yetmediğini sına."
+        },
+        "sources": [
+          {
+            "title": "Stanford Encyclopedia of Philosophy · Authenticity, §1.2",
+            "url": "https://plato.stanford.edu/entries/authenticity/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "Who is asking?",
+          "body": "The group form is three signatures short. The other form needs one. A year of Sundays in her own name. At noon the jazz club gets the slot if she leaves it blank.\n\nLeyla tries to catch the part of herself that will decide. There’s her father’s voice. Her own reply. A quieter voice commenting on the reply. If every voice needs another listener inside her head to decide whether it belongs to her, who listens to the last one?\n\nOne answer from phenomenology begins with something as small as the pressure of a pen against your finger. You can feel it before you turn your attention to yourself feeling it. On this account, experience already has a first-person perspective. There’s no need to keep adding spectators. That still leaves the question of what you owe other people wide open.\n\nThe second hand ticks past the six. Her father reaches across the table and switches off the little recorder he uses for interviews.\n\nFor once, there will be no tape.",
+          "choices": [
+            {
+              "label": "Sign for all 52 Sundays",
+              "result": "She signs. Ece hangs up when she hears. Next Sunday Leyla opens the show by correcting the announcement. She was thirty-six when she made the promise. For the first time in years, the station asks for relief presenters on air. No one rings in time for kick-off. At lunch she watches a video of Ece saving a penalty, then rewinds it. In the seconds after the save, Ece looks straight through the camera at the empty grass."
+            },
+            {
+              "label": "Leave the form blank",
+              "result": "The following Sunday, behind the goal, Leyla hears a trumpet come through a parked car’s open window. She knows exactly which caller will be waiting for the Turkish weather report. She misses him so suddenly she starts to cry. Ece turns, spots her and goes back to watching the ball. That evening Leyla takes out a recorder and reads the forecast for the first time in years. She does Wollongong twice."
+            }
+          ],
+          "terms": [
+            "self-consciousness",
+            "phenomenology",
+            "first-person perspective",
+            "observer",
+            "consciousness",
+            "responsibility",
+            "free will",
+            "self-awareness"
+          ],
+          "next": "Keep one detail from your ending. Then read the other ending and see what it cost.",
+          "exercise": "Read the decision in the third person. Read it again as “I choose”. Write down what only the person making the decision could know."
+        },
+        "tr": {
+          "title": "Bu soruyu soran kim?",
+          "body": "Ortak formda üç imza eksik. Diğerine tek imza yeter. Bir yıl boyunca her pazar kendi adıyla yayında. Kâğıdı boş bırakırsa öğlen o saat caz kulübüne geçecek.\n\nLeyla içinde karar verecek olanı yakalamaya çalışıyor. Babasının sesi geliyor. Kendi cevabı. Cevabı yorumlayan daha hafif bir ses. Bir sesin kendisine ait olup olmadığını anlayabilmesi için kafasının içinde onu dinleyen biri daha gerekiyorsa en sondakini kim dinliyor?\n\nFenomenolojinin buna verdiği yanıtlardan biri ufacık bir şeyden yola çıkıyor. Kalemin parmağına yaptığı baskıdan. Dikkatini o baskıyı hisseden kendine çevirmeden önce de onu hissedebiliyorsun. Bu görüşe göre yaşantının zaten birinci tekil şahsa ait bir yönü var. İçeriye durmadan yeni seyirciler almaya gerek kalmıyor. Başkalarına ne borçlu olduğun sorusuysa hâlâ bütün ağırlığıyla ortada.\n\nSaniye ibresi altıyı geçiyor. Babası masanın öteki ucuna uzanıp röportajlarda kullandığı küçük ses kayıt cihazını kapatıyor.\n\nBu sefer kayıt olmayacak.",
+          "choices": [
+            {
+              "label": "52 pazar için imzayı at",
+              "result": "İmzayı atıyor. Ece haberi alınca telefonu kapatıyor. Ertesi pazar Leyla yayını bir düzeltmeyle açıyor. Bu sözü verdiğinde otuz altı yaşındaydı. Radyoda yıllar sonra ilk kez yedek sunucu ilanı okunuyor. Maç başlayana kadar arayan olmuyor. Öğle yemeğinde Ece’nin bir penaltıyı kurtardığı videoyu izliyor, sonra geri sarıyor. Kurtarışın hemen ardından Ece kameranın içinden geçer gibi, arkadaki boş çimlere bakıyor."
+            },
+            {
+              "label": "Formu boş bırak",
+              "result": "Ertesi pazar kalenin arkasında dururken park etmiş bir arabanın açık camından trompet sesi geliyor. O sırada hangi dinleyicinin Türkçe hava durumunu beklediğini adı gibi biliyor. Adamı öyle ansızın özlüyor ki gözleri doluyor. Ece dönüyor, onu buluyor, gözünü yeniden topa çeviriyor. O akşam Leyla ses kayıt cihazını çıkarıp yıllar sonra ilk kez hava durumunu okuyor. Wollongong’u iki kez söylüyor."
+            }
+          ],
+          "terms": [
+            "özbilinç",
+            "fenomenoloji",
+            "birinci şahıs",
+            "gözlemci",
+            "bilinç",
+            "sorumluluk",
+            "özgür irade",
+            "öz farkındalık"
+          ],
+          "next": "Seçtiğin sondan bir ayrıntıyı aklında tut. Şimdi öbür sonu oku. O ayrıntının bedeli neydi?",
+          "exercise": "Kararı üçüncü şahısla oku. Sonra “Ben seçiyorum” diyerek yeniden oku. Yalnızca kararı verenin bilebileceği şeyi yaz."
+        },
+        "sources": [
+          {
+            "title": "Stanford Encyclopedia of Philosophy · Phenomenological Approaches to Self-Consciousness",
+            "url": "https://plato.stanford.edu/entries/self-consciousness-phenomenological/"
+          }
+        ]
       }
-    },
-    "en": {
-      "title": "Why did the universe keep calling at lunchtime?",
-      "hook": "In January 2015, the Parkes radio telescope in Australia caught three mysterious bursts in one week. Higher radio frequencies arrived first, as they might after a long journey through space. But the old records held an awkward clue. Why did so many bursts arrive around lunch?",
-      "choices": [
-        "The midday Sun was interfering",
-        "Someone was opening a door"
-      ],
-      "payoff": "The door belonged to a microwave oven. The team could reproduce a burst by interrupting the heating cycle. For a fleeting instant as the oven shut down, it gave off a radio chirp the telescope could pick up at the right angle. Even the lunch pattern sharpened when the researchers adjusted the clocks for daylight saving.\n\nThat discovery put a much bigger prize in doubt. Had the observatory’s famous 2001 burst come from the same kitchen? The team checked the geometry and signal. Those ovens couldn’t account for it. Solving the everyday mystery made the cosmic one harder to dismiss.",
-      "teaser": "At a radio telescope in Australia, even the signals seemed to know about daylight saving.",
-      "topic": "Space",
-      "bridges": [
-        "Another strange signal",
-        "An unlikely reply",
-        "Lunch in Sydney"
-      ]
-    },
-    "tr": {
-      "title": "Evren neden hep öğle arasında arıyordu?",
-      "hook": "Avustralya’daki Parkes radyo teleskobu Ocak 2015’te bir haftada üç tuhaf sinyal yakaladı. Yüksek frekanslı radyo dalgaları önce geliyordu. Uzayı aşan bir sinyalde de bu sıralama görülebilirdi. Ama eski kayıtlarda garip bir ayrıntı vardı. Neden bu sinyallerin çoğu öğle arasına denk geliyordu?",
-      "choices": [
-        "Öğle güneşi parazit yapıyordu",
-        "Biri bir kapak açıyordu"
-      ],
-      "payoff": "Kapak bir mikrodalga fırına aitti. Ekip, yemek ısınırken kapağı açarak sinyali yeniden üretebildi. Fırın dururken bir anlığına radyo dalgaları yayıyor, teleskop da uygun açıdaysa bunları yakalıyordu. Kayıt saatlerini yaz saatine göre düzelttiklerinde sinyallerin öğle arasında toplandığı daha da belirginleşti.\n\nBu kez çok daha büyük bir keşif şüphe altındaydı. Gözlemevinin 2001’de yakaladığı ünlü sinyal de aynı mutfaktan mı gelmişti? Ekip teleskobun baktığı yönü ve sinyalin özelliklerini inceledi. O fırınlar bu sinyali açıklayamıyordu. Mutfaktaki gizem çözülünce gökyüzündeki gizemi ciddiye almak için bir neden daha ortaya çıktı.",
-      "teaser": "Avustralya’da bir teleskoba gelen sinyaller bile yaz saatine uyuyor gibiydi.",
-      "topic": "Uzay",
-      "bridges": [
-        "Bir başka sinyal",
-        "Beklenmedik yanıt",
-        "Sidney’de öğle vakti"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      25,
-      29,
-      39
     ]
   },
   {
-    "key": "pulsar",
-    "source": {
-      "label": "Jocelyn Bell Burnell · Proceedings of Science",
-      "url": "https://pos.sissa.it/099/014/pdf#page=3",
-      "extra": {
-        "label": "PBS · A Science Odyssey",
-        "url": "https://www.pbs.org/wgbh/aso/databank/entries/dp67be.html"
+    "id": "attention",
+    "en": {
+      "title": "The pianist vanished at the interval",
+      "kicker": "Attention",
+      "teaser": "A museum loses its most famous portrait in front of sixty guests. The frame is still hanging. Someone else is inside it."
+    },
+    "tr": {
+      "title": "Piyanist arada kayboldu",
+      "kicker": "Dikkat",
+      "teaser": "Müzenin en ünlü portresi altmış davetlinin önünde kayboluyor. Çerçeve yerinde. İçinde başka biri var."
+    },
+    "chapters": [
+      {
+        "sources": [
+          {
+            "title": "Simons & Chabris · Perception (1999)",
+            "url": "https://journals.sagepub.com/doi/10.1068/p281059"
+          }
+        ],
+        "en": {
+          "title": "Watch the white gloves",
+          "body": "At seven the pianist sat at his grand piano, dressed in black. At eight a woman with a metal key occupied his place. The museum director wants you to sign a statement identifying the last person who touched the portrait. The apprentice who hung it has already surrendered her keys.\n\nThe gallery and its guests are fictional. Give yourself one pass through the following scene. Count every white glove that touches the frame, counting repeats, or follow the apprentice’s movements. Commit to one.\n\nTwo hands in white gloves steady the gold frame. The apprentice kneels to pick up a brass pin. A bare hand waves. One white glove wipes the bottom rail. The apprentice steps behind a curtain. Two white gloves lift the curtain clear of the piano. A boy tugs a red cord. One white glove steadies the frame again. The apprentice returns carrying a glass of water.\n\nThe curtain falls. A minute later sixty guests are looking at the wrong painting.",
+          "choices": [
+            {
+              "label": "Count the gloves",
+              "result": "Four. The two hands lifting the curtain never touched the frame. Can you remember who pulled the cord? In a visual experiment by Daniel Simons and Christopher Chabris, people tracking one activity sometimes missed a surprising visitor. This reading exercise cannot measure that effect. It gives you a chance to feel the sudden cost of changing your assignment.",
+              "echo": "You request a close view of the frame."
+            },
+            {
+              "label": "Follow the apprentice",
+              "result": "She picked up a pin, went behind a curtain and returned carrying water. We never saw her touch the frame. Notice how easily you can place her inside the white gloves. You were told she hung the painting earlier. That single detail lends her a pair of hands nobody identified during the scene. The director’s statement stays unsigned.",
+              "echo": "You ask to see the brass pin."
+            }
+          ],
+          "terms": [
+            "selective attention",
+            "inattentional blindness",
+            "counting",
+            "art theft",
+            "perception",
+            "expectation",
+            "visual attention"
+          ],
+          "next": "A pair of photographs will let you test the director’s claim that the frame never moved.",
+          "exercise": "Read a paragraph once, counting every number. Look away and name the people in the scene. Now read it with the assignments reversed."
+        },
+        "tr": {
+          "title": "Beyaz eldivenleri izle",
+          "body": "Saat yedide piyanist siyahlar içinde kuyruklu piyanosunun başındaydı. Sekizde onun yerinde anahtar tutan bir kadın duruyordu. Müze müdürü portreye en son kimin dokunduğunu belirten bir tutanak imzalamanı istiyor. Tabloyu asan çırak anahtarlarını çoktan teslim etmiş.\n\nGaleri de davetliler de kurmaca. Aşağıdaki sahneyi bir kez oku. Ya çerçeveye beyaz eldivenlerin kaç kez değdiğini say ya da çırağın hareketlerini izle. Başlamadan birini seç.\n\nBeyaz eldivenli iki el altın yaldızlı çerçeveyi sabit tutuyor. Çırak pirinç bir pimi almak için diz çöküyor. Eldivensiz bir el sallanıyor. Beyaz bir eldiven çerçevenin alt kenarını siliyor. Çırak perdenin arkasına geçiyor. Beyaz eldivenli iki el perdeyi piyanodan uzaklaştırıyor. Bir oğlan kırmızı kordonu çekiyor. Beyaz bir eldiven çerçeveyi yine sabitliyor. Çırak elinde bir bardak suyla geri dönüyor.\n\nPerde iniyor. Bir dakika sonra altmış davetli yanlış tabloya bakıyor.",
+          "choices": [
+            {
+              "label": "Eldivenleri say",
+              "result": "Dört. Perdeyi kaldıran iki el çerçeveye hiç değmedi. Kordonu kimin çektiğini hatırlıyor musun? Daniel Simons ile Christopher Chabris’in görsel deneyinde, bir işi takip eden bazı katılımcılar beklenmedik bir misafiri gözden kaçırdı. Bu okuma alıştırması o etkiyi ölçemez. Yine de işin bir anda değiştiğinde neleri kaçırmış olabileceğini fark edebilirsin.",
+              "echo": "Çerçeveyi yakından görmek istiyorsun."
+            },
+            {
+              "label": "Çırağı takip et",
+              "result": "Bir pim aldı, perdenin arkasına geçti ve suyla döndü. Çerçeveye dokunduğunu hiç görmedik. Beyaz eldivenleri onun ellerine geçirmenin ne kadar kolay olduğuna dikkat et. Tabloyu daha önce onun astığını biliyorsun. Bu tek ayrıntı sayesinde, sahnede kime ait olduğu söylenmeyen bir çift eli ona yakıştırmak kolaylaşıyor. Müdürün tutanağı hâlâ imzasız.",
+              "echo": "Pirinç pimi görmek istiyorsun."
+            }
+          ],
+          "terms": [
+            "seçici dikkat",
+            "dikkat körlüğü",
+            "sayma",
+            "sanat hırsızlığı",
+            "algı",
+            "beklenti",
+            "görsel dikkat"
+          ],
+          "next": "Müdüre göre çerçeve hiç kıpırdamadı. İki fotoğraf bu iddiayı sınamanı sağlayacak.",
+          "exercise": "Bir paragrafı bütün sayıları sayarak oku. Gözünü ayır ve sahnedeki kişileri say. Şimdi görevlerin sırasını değiştir."
+        }
+      },
+      {
+        "sources": [
+          {
+            "title": "Rensink, O’Regan & Clark · Psychological Science (1997)",
+            "url": "https://journals.sagepub.com/doi/10.1111/j.1467-9280.1997.tb00427.x"
+          }
+        ],
+        "en": {
+          "title": "The travelling moon",
+          "body": "The portrait hangs free of the wall in a velvet arch. A brass pin fits a small hole in the floor beneath it. A photographer sends you the pictures she took on either side of the interval. Read her descriptions and decide what you would measure first.\n\nBefore. Piano lid open. The pianist’s left hand rests on the keys. Four gold roses along the top rail. A crescent missing from the lower left corner. The number 16 on the arch.\n\nAfter. Piano lid closed. A woman holds a tuning key. Four gold roses along the top rail. A crescent missing from the lower right corner. The number 16 on the arch.\n\nIn experiments by Ronald Rensink and colleagues, even large changes between alternating images could be hard to spot when a blank screen intervened. A verbal cue helped. Here is yours. A chip in a piece of wood has changed sides.",
+          "choices": [
+            {
+              "label": "Compare the chips",
+              "result": "The photographer enlarges both corners. A scratch runs all the way round the damaged edge. The same scratch appears from opposite directions. Someone could have made a careful copy of the frame, down to its old injuries. Or the audience could be seeing a side of the frame that usually faces the velvet. You check the clearance behind it.",
+              "echo": "You ask whether anything heavy turned."
+            },
+            {
+              "label": "Examine the floor",
+              "result": "A short curved scrape runs from the pinhole towards the arch. In the dust you find two clean footprints on either side of the scrape. Stand in them and the red cord hangs beside your wrist. The apprentice says the cord has always been tied up out of reach during public hours. Tonight it hung loose.",
+              "echo": "You want to know what the red cord moves."
+            }
+          ],
+          "terms": [
+            "change blindness",
+            "visual perception",
+            "detection",
+            "visual cues",
+            "art conservation",
+            "change detection"
+          ],
+          "next": "The pianist’s daughter heard two notes the lighting operator missed.",
+          "exercise": "Compare the first and last description of the same thing. Find one detail that would prove a change, even if the writer never announced it."
+        },
+        "tr": {
+          "title": "Yer değiştiren hilal",
+          "body": "Portre kadife kaplı bir kemerin içinde, duvardan açıkta asılı. Pirinç pim hemen altındaki zeminde küçük bir deliğe oturuyor. Bir fotoğrafçı aradan önce ve sonra çektiği kareleri gönderiyor. Tariflerini okuyup önce neyi ölçeceğine karar ver.\n\nÖnce. Piyanonun kapağı açık. Piyanistin sol eli tuşlarda. Çerçevenin üst kenarında dört altın gül. Sol alt köşeden hilal biçiminde bir parça kopmuş. Kemerin üzerinde 16 sayısı.\n\nSonra. Piyanonun kapağı kapalı. Bir kadın akort anahtarı tutuyor. Çerçevenin üst kenarında dört altın gül. Sağ alt köşeden hilal biçiminde bir parça kopmuş. Kemerin üzerinde 16 sayısı.\n\nRonald Rensink ve çalışma arkadaşlarının deneylerinde, sırayla gösterilen görüntülerin arasına boş ekran girdiğinde büyük değişiklikleri bile fark etmek güçleşebiliyordu. Sözlü ipucu işleri kolaylaştırıyordu. Sana da bir ipucu verelim. Ahşaptan kopan parça taraf değiştirmiş.",
+          "choices": [
+            {
+              "label": "Kırık köşeleri karşılaştır",
+              "result": "Fotoğrafçı iki köşeyi de büyütüyor. Hasarlı kenarı boydan boya dolaşan bir çizik var. Aynı çizik iki ayrı yönden görünüyor. Birisi çerçeveyi eski hasarlarına kadar titizlikle kopyalamış olabilir. Bir ihtimal daha var. Davetliler çerçevenin genellikle kadifeye bakan yüzünü görüyor olabilir. Arkasında ne kadar boşluk kaldığına bakıyorsun.",
+              "echo": "Ağır bir şeyin dönüp dönmediğini soruyorsun."
+            },
+            {
+              "label": "Zemini incele",
+              "result": "Pim deliğinden kemere doğru uzanan kısa, kavisli bir sürtünme izi var. Tozun içinde izin iki yanında birer ayak izi seçiliyor. Ayaklarını izlere yerleştirdiğinde kırmızı kordon bileğinin yanına geliyor. Çırak, ziyarete açık saatlerde kordonun hep yukarıda, kimsenin yetişemeyeceği bir yerde bağlı durduğunu söylüyor. Bu geceyse kordon serbestmiş.",
+              "echo": "Kırmızı kordonun neyi hareket ettirdiğini öğrenmek istiyorsun."
+            }
+          ],
+          "terms": [
+            "değişim körlüğü",
+            "görsel algı",
+            "fark etme",
+            "görsel ipuçları",
+            "eser koruma",
+            "değişim algısı"
+          ],
+          "next": "Karanlıkta piyanistin kızı bir ses duydu. Işıkçı hiçbir şey duymamış.",
+          "exercise": "Aynı şeyin ilk ve son betimlemesini karşılaştır. Yazar söylemese bile bir değişikliği kanıtlayacak tek bir ayrıntı bul."
+        }
+      },
+      {
+        "sources": [
+          {
+            "title": "Raveh & Lavie · Attention, Perception, & Psychophysics (2015)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/25287617/"
+          }
+        ],
+        "en": {
+          "title": "Two notes in the dark",
+          "body": "The pianist’s daughter hums two notes. A low one, then a higher one. She heard them just as the curtain fell. The lighting operator was close enough to touch her elbow. He insists the room was silent.\n\nFor those few seconds he had been matching the brightness of two tiny grey squares on his console. The museum wanted the painting to emerge from darkness as slowly as a face coming up through water.\n\nIn experiments by Dana Raveh and Nilli Lavie, a demanding visual search reduced participants’ ability to detect a tone, even when they expected one. That finding gives you a reason to take both witnesses seriously. It cannot tell you whether the gallery was silent.\n\nYou have time to borrow the room for one rehearsal. The director offers you the lighting desk. The daughter offers you a key to her father’s piano.",
+          "choices": [
+            {
+              "label": "Lower the lights",
+              "result": "The red cord leads over a small wheel in the arch. Pull gently under the technician’s supervision and a bell sounds low. Release it at the opposite stop and a second bell answers higher. The curtain has a separate motor. Someone spent money making a revolving picture play two notes in the dark. The technician knows neither tune nor maker.",
+              "echo": "You carry the bell sequence into the interview."
+            },
+            {
+              "label": "Open the piano",
+              "result": "The daughter plays the two notes her father used to begin every recital. As a child she thought it was a superstition. Under the music stand is a tiny brass plate with the same two notes engraved above a name. Ada. The museum’s inventory lists the instrument under her father alone. The daughter asks you to keep looking.",
+              "echo": "You write Ada at the top of the witness list."
+            }
+          ],
+          "terms": [
+            "perceptual load",
+            "listening",
+            "inattentional deafness",
+            "multitasking",
+            "visual search",
+            "music",
+            "hearing"
+          ],
+          "next": "Three guests are suddenly certain they saw the apprentice carry a painting away.",
+          "exercise": "Find something one witness missed. Separate evidence of what happened from evidence of what that person was busy doing."
+        },
+        "tr": {
+          "title": "Karanlıkta iki nota",
+          "body": "Piyanistin kızı iki nota mırıldanıyor. Önce kalın, sonra daha ince bir ses. Tam perde inerken duymuş. Işıkçı o kadar yakınındaymış ki dirseğine dokunabilirmiş. Salonda çıt çıkmadığında ısrar ediyor.\n\nO birkaç saniye boyunca ışık masasındaki iki minik gri karenin parlaklığını eşitlemeye çalışıyormuş. Müze, tablonun karanlıktan suyun içinden yüzeye çıkan bir insan yüzü kadar yavaş belirmesini istemiş.\n\nDana Raveh ile Nilli Lavie’nin deneylerinde, zor bir görsel arama işi katılımcıların bir sesi algılama becerisini azalttı. Üstelik sesi duymayı beklediklerinde bile. Bu bulgu iki tanığı da ciddiye almak için bir neden sunuyor. Galerinin sessiz olup olmadığını yine de söyleyemez.\n\nSalonu tek bir prova için ödünç alabiliyorsun. Müdür sana ışık masasını teklif ediyor. Piyanistin kızı ise babasının piyanosunun anahtarını uzatıyor.",
+          "choices": [
+            {
+              "label": "Işıkları kıs",
+              "result": "Kırmızı kordon kemerdeki küçük bir makaradan geçiyor. Teknisyenin gözetiminde hafifçe çekince tok bir çan sesi duyuluyor. Öbür uçta bırakınca ikinci bir çan daha ince bir sesle yanıt veriyor. Perdenin motoru ayrı. Birisi dönen bir tablonun karanlıkta iki nota çalması için para harcamış. Teknisyen ne ezgiyi tanıyor ne de ustayı.",
+              "echo": "Tanıklarla görüşmeye iki çanın sesini de götürüyorsun."
+            },
+            {
+              "label": "Piyanoyu aç",
+              "result": "Piyanistin kızı babasının her resitalin başında çaldığı iki notaya basıyor. Çocukken bunu babasının bir batıl inancı sanırmış. Nota sehpasının altında küçük bir pirinç levha var. Aynı iki nota bir ismin üstüne kazınmış. Ada. Müzenin envanterinde piyanonun karşısında sadece babasının adı yazıyor. Kızı senden araştırmaya devam etmeni istiyor.",
+              "echo": "Tanık listesinin başına Ada yazıyorsun."
+            }
+          ],
+          "terms": [
+            "algısal yük",
+            "dinleme",
+            "dikkate bağlı sağırlık",
+            "çoklu görev",
+            "görsel arama",
+            "müzik",
+            "işitme"
+          ],
+          "next": "Üç davetli artık çırağın bir tabloyu alıp götürdüğünden emin.",
+          "exercise": "Bir tanığın kaçırdığı bir ayrıntı bul. Olan bitenin kanıtlarıyla o kişinin neyle meşgul olduğunun kanıtlarını ayır."
+        }
+      },
+      {
+        "sources": [
+          {
+            "title": "Loftus & Palmer · Journal of Verbal Learning and Verbal Behavior (1974)",
+            "url": "https://www.sciencedirect.com/science/article/pii/S0022537174800113"
+          }
+        ],
+        "en": {
+          "title": "A painting grows handles",
+          "body": "One guest remembers a large rectangle under the apprentice’s arm. Another remembers a cloth over the rectangle. The third can describe the handles. By the time you finish reading their statements you can almost feel the weight of the thing yourself.\n\nThe director interviewed them in the same order. Her first question asked which door the apprentice used to remove the painting. The earliest account, written before any interviews, mentions a glass of water.\n\nElizabeth Loftus and John Palmer showed volunteers films of car accidents. Changing a verb in a question shifted estimates of speed. A week later one group was more likely to report broken glass unseen in the films. You cannot work backwards from that experiment and declare a particular memory false.\n\nYou can look for the first appearance of each detail. The handles bother you. Nobody carries a framed painting by its handles.",
+          "choices": [
+            {
+              "label": "Find the rectangle",
+              "result": "The caterer brings out a rectangular silver tray with two handles. His assistant carried it through the side door under a white cloth. Three people had a perfect view. You place the tray beside the witness sketches. One guest retracts the identification and asks to see the frightened apprentice so he can apologise. You put the tray away.",
+              "echo": "One signature disappears from the accusation."
+            },
+            {
+              "label": "Follow the glass",
+              "result": "A photograph from the reception shows the apprentice offering water to a white-haired woman. Her other hand is visible in the reflection of the piano lid. It holds the brass pin. The woman wears a name badge turned towards her shoulder. In the reflection you can just make out the letters ADA. The apprentice has a witness.",
+              "echo": "You bring a photograph of Ada to the restoration room."
+            }
+          ],
+          "terms": [
+            "eyewitness memory",
+            "leading questions",
+            "memory distortion",
+            "misinformation effect",
+            "false memory",
+            "recall",
+            "framing"
+          ],
+          "next": "The conservator wants you to look again at the woman in the painting. Start with her hands.",
+          "exercise": "Replace the strongest verb in the account with a neutral one. Read both versions aloud and compare the picture each leaves in your mind."
+        },
+        "tr": {
+          "title": "Tabloya kulp takılıyor",
+          "body": "Davetlilerden biri çırağın kolunun altında büyük bir dikdörtgen hatırlıyor. Bir diğeri dikdörtgenin üstünde bir örtü olduğunu söylüyor. Üçüncüsü kulpları tarif edebiliyor. İfadeleri okumayı bitirdiğinde neredeyse sen de ağırlığını hissediyorsun.\n\nMüdür onlarla bu sırayla görüşmüş. İlk sorusunda çırağın tabloyu hangi kapıdan çıkardığını sormuş. Görüşmelerden önce yazılmış ilk anlatımda bir bardak sudan söz ediliyor.\n\nElizabeth Loftus ile John Palmer gönüllülere trafik kazalarının filmlerini izletti. Soruda bir fiilin değişmesi hız tahminlerini etkiledi. Bir hafta sonra gruplardan birinin filmde hiç görünmeyen kırık camları gördüğünü söyleme olasılığı daha yüksekti. Bu deneyden yola çıkıp belirli bir anının yanlış olduğuna hükmedemezsin.\n\nAma her ayrıntının ilk kez nerede ortaya çıktığını arayabilirsin. Kulplar aklına takılıyor. Kim bir tabloyu kulplarından tutup taşır ki?",
+          "choices": [
+            {
+              "label": "Dikdörtgeni bul",
+              "result": "İkram görevlisi iki kulplu, dikdörtgen bir gümüş tepsi getiriyor. Yardımcısı bunu beyaz bir örtünün altında yan kapıdan geçirmiş. Üç kişi orayı rahatça görüyormuş. Tepsiyi tanıkların çizimlerinin yanına bırakıyorsun. Davetlilerden biri çırağı teşhis ettiği yönündeki ifadesini geri çekiyor. Korkmuş gençten özür dilemek için onunla görüşmek istiyor. Tepsiyi kaldırıyorsun.",
+              "echo": "Suçlamanın altından bir imza siliniyor."
+            },
+            {
+              "label": "Bardağın izini sür",
+              "result": "Resepsiyonda çekilmiş bir fotoğrafta çırak beyaz saçlı bir kadına su uzatıyor. Öbür eli piyanonun kapağındaki yansımada görünüyor. Pirinç pimi tutuyor. Kadının yaka kartı omzuna doğru dönmüş. Yansımada üç harfi güçlükle seçebiliyorsun. ADA. Çırağın artık bir tanığı var.",
+              "echo": "Restorasyon odasına Ada’nın fotoğrafıyla gidiyorsun."
+            }
+          ],
+          "terms": [
+            "tanık belleği",
+            "yönlendirici sorular",
+            "bellek yanılması",
+            "yanlış bilgi etkisi",
+            "sahte anı",
+            "hatırlama",
+            "çerçeveleme"
+          ],
+          "next": "Restoratör tablodaki kadına bir daha bakmanı istiyor. Ellerinden başla.",
+          "exercise": "Anlatıdaki en güçlü fiili tarafsız bir fiille değiştir. İki sürümü de sesli oku ve zihninde bıraktıkları görüntüleri karşılaştır."
+        }
+      },
+      {
+        "sources": [
+          {
+            "title": "Drew, Võ & Wolfe · Psychological Science (2013)",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3964612/"
+          }
+        ],
+        "en": {
+          "title": "The woman in the hinge",
+          "body": "Recall the first picture of the pianist. Which hand was on the keys? Now picture his other hand. Did you supply him with ten fingers?\n\nThe conservator tilts a lamp. A tiny painted hand reaches around the edge of the piano. It holds a tuning key. A narrow silver ring circles its thumb. In the second picture the woman wears the same ring. For thirty years the catalogue has described the glint beside the piano as light falling on a hinge.\n\nIn a study by Trafton Drew and colleagues, experienced radiologists searching for lung nodules often missed a gorilla image inserted into the scans. Some looked directly at its location. A trained eye can be exquisitely sensitive to the thing it seeks.\n\nThe conservator checks the empty pinhole and rotates the frame. The pianist swings into view. On the reverse, the woman has been waiting for someone to turn her round.",
+          "choices": [
+            {
+              "label": "Read the workshop book",
+              "result": "The workshop made a rotating frame for a double portrait called Duet. The fee included two bells tuned to the notes played at the opening of each recital. A pencil line in the margin specifies a half turn at every interval. The apprentice has restored a piece of equipment the museum spent thirty years treating as decoration.",
+              "echo": "The original stage direction now lies on the director’s desk."
+            },
+            {
+              "label": "Meet the woman",
+              "result": "Ada comes in wearing a silver thumb ring. She tuned the piano for thirty years. At each recital her brother played two notes to thank her before he began. She has been to the museum once every winter to see her own face reflected in the glass over her brother’s face. This winter she saw herself in paint.",
+              "echo": "Ada takes the chair beside you at the hearing."
+            }
+          ],
+          "terms": [
+            "expertise",
+            "inattentional blindness",
+            "visual search",
+            "eye tracking",
+            "expectation",
+            "portraiture",
+            "recognition"
+          ],
+          "next": "A signature in the catalogue explains why only one member of the duet made it onto the wall.",
+          "exercise": "List the clues a specialist would be trained to look for. Read once more for a clue that fits none of those categories."
+        },
+        "tr": {
+          "title": "Menteşedeki kadın",
+          "body": "Piyanistin ilk resmini hatırla. Hangi eli tuşların üzerindeydi? Şimdi öteki elini hayal et. Ona on parmağı da sen mi verdin?\n\nRestoratör lambayı eğiyor. Piyanonun kenarından minicik bir el uzanıyor. Elinde bir akort anahtarı, başparmağında ince gümüş bir yüzük var. İkinci resimde kadının parmağında aynı yüzük duruyor. Katalog otuz yıldır piyanonun yanındaki parıltıyı menteşeye düşen ışık diye tarif ediyor.\n\nTrafton Drew ve çalışma arkadaşlarının bir deneyinde, akciğerde nodül arayan deneyimli radyologların çoğu tarama görüntülerine yerleştirilmiş bir goril resmini fark etmedi. Bazıları gözlerini tam da resmin olduğu yere çevirmişti. Eğitimli bir göz aradığı şeye olağanüstü duyarlı olabiliyor.\n\nRestoratör boş pim deliğini kontrol edip çerçeveyi döndürüyor. Piyanist karşına çıkıyor. Arka yüzdeki kadın, birinin onu çevirmesini bekliyormuş.",
+          "choices": [
+            {
+              "label": "Atölye defterini aç",
+              "result": "Atölye, Düet adlı iki yüzlü bir portre için döner çerçeve yapmış. Her resitalin açılışındaki iki notaya ayarlanmış çanlar da ücrete dâhil. Kenara kurşun kalemle her arada yarım tur çevrileceği yazılmış. Çırak, müzenin otuz yıldır süs diye baktığı bir düzeneği yeniden çalışır hâle getirmiş.",
+              "echo": "Özgün sahne talimatı artık müdürün masasında."
+            },
+            {
+              "label": "Kadınla tanış",
+              "result": "Ada, başparmağında gümüş bir yüzükle içeri giriyor. Otuz yıl boyunca piyanonun akordunu o yapmış. Ağabeyi her resitalin başında ona teşekkür etmek için iki nota çalarmış. Ada her kış bir kez müzeye gelir, ağabeyinin yüzünü örten camdaki kendi yansımasına bakarmış. Bu kış ilk kez kendi portresini gördü.",
+              "echo": "Toplantıda yanındaki sandalyeye Ada oturuyor."
+            }
+          ],
+          "terms": [
+            "uzmanlık",
+            "dikkat körlüğü",
+            "görsel arama",
+            "göz takibi",
+            "beklenti",
+            "portre",
+            "tanıma"
+          ],
+          "next": "Katalogdaki bir imza düetin neden tek kişiye kaldığını açıklıyor.",
+          "exercise": "Bir uzmanın aramak üzere eğitildiği ipuçlarını listele. Bu grupların hiçbirine girmeyen bir ipucu için yeniden oku."
+        }
+      },
+      {
+        "sources": [
+          {
+            "title": "Fischhoff · Journal of Experimental Psychology, Human Perception and Performance (2025)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/39913490/"
+          }
+        ],
+        "en": {
+          "title": "Your name under the hinge",
+          "body": "You signed the last edition of the catalogue. You remember the afternoon you spent correcting the spelling of a piano maker’s name. You copied the description of the hinge from the previous edition without taking your eyes off the page.\n\nNow that you know about Ada, her hand seems absurdly obvious. Baruch Fischhoff’s research on hindsight bias describes how learning the outcome can make it difficult to recover what seemed plausible earlier. Try to remember what you expected to find when you first entered the gallery.\n\nThe apprentice had found the workshop instructions and freed the mechanism during installation. The little boy pulled the cord. The bells played. For the first time in thirty years the painting did exactly what it was made to do.\n\nYou return the apprentice’s keys. The museum opens in fifteen minutes. A queue is forming under the poster of the pianist. You have to decide whose face they will see first.",
+          "choices": [
+            {
+              "label": "Give Ada the opening",
+              "result": "You turn Ada towards the entrance. The first visitor studies the tuning key, then asks who played the piano. At the interval the apprentice offers Ada the cord. She pulls it, the bells answer and her brother takes his place. For once, the most famous man in town enters the room as Ada’s older brother."
+            },
+            {
+              "label": "Let visitors discover the turn",
+              "result": "You hang the portrait edge on, with room to walk around it. A father and daughter approach from opposite sides. Each begins explaining the picture to the other. Halfway through his account the father stops. His daughter has been describing a woman. He takes her hand and asks her to show him where she stood."
+            }
+          ],
+          "terms": [
+            "hindsight bias",
+            "perspective taking",
+            "assumptions",
+            "authorship",
+            "art history",
+            "memory",
+            "recognition"
+          ],
+          "next": "Two people can stand a metre apart and each have something real to show the other.",
+          "exercise": "Cover the ending. Stop at the last decision and name two outcomes the evidence still allowed at that point."
+        },
+        "tr": {
+          "title": "Menteşenin altında senin imzan",
+          "body": "Kataloğun son baskısında senin imzan var. Bir piyano ustasının adının yazımını düzeltmekle geçirdiğin öğleden sonrayı hatırlıyorsun. Menteşenin tarifini önceki baskıdan alırken başını sayfadan bile kaldırmamıştın.\n\nAda’yı öğrendikten sonra eli gözüne inanılmaz derecede belirgin görünüyor. Baruch Fischhoff’un geriye bakış yanlılığı üzerine araştırmaları, sonucu öğrenince daha önce neyi makul bulduğumuzu hatırlamanın nasıl zorlaştığını anlatıyor. Galeriye ilk girdiğinde ne bulmayı beklediğini hatırlamaya çalış.\n\nÇırak montaj sırasında atölye talimatını bulup düzeneği serbest bırakmış. Küçük oğlan kordonu çekmiş. Çanlar çalmış. Tablo otuz yıl sonra ilk kez yapılış amacına uygun çalışmış.\n\nÇırağa anahtarlarını geri veriyorsun. Müze on beş dakika sonra açılacak. Piyanistin afişinin altında kuyruk oluşuyor. İçeri girince ilk kimin yüzünü göreceklerine sen karar vereceksin.",
+          "choices": [
+            {
+              "label": "Açılışı Ada yapsın",
+              "result": "Ada’yı girişe doğru çeviriyorsun. İlk ziyaretçi akort anahtarını inceliyor, sonra piyanoyu kimin çaldığını soruyor. Arada çırak kordonu Ada’ya uzatıyor. Ada çekiyor, çanlar yanıt veriyor ve ağabeyi yerini alıyor. Bu kez kasabanın en ünlü adamı salona birinin ağabeyi olarak giriyor."
+            },
+            {
+              "label": "Dönüşü ziyaretçiler keşfetsin",
+              "result": "Portreyi ince kenarı girişe bakacak şekilde asıyor, etrafında dolaşacak yer bırakıyorsun. Bir baba ve kızı iki ayrı taraftan yaklaşıyor. İkisi de gördüğü resmi ötekine anlatmaya başlıyor. Baba sözünün ortasında duruyor. Kızı bir kadını tarif ediyor. Kızının elini tutup nerede durduğunu göstermesini istiyor."
+            }
+          ],
+          "terms": [
+            "geriye bakış yanlılığı",
+            "bakış açısı",
+            "varsayımlar",
+            "eser sahipliği",
+            "sanat tarihi",
+            "bellek",
+            "tanıma"
+          ],
+          "next": "Bir metre arayla duran iki insanın da ötekine gösterebileceği gerçek bir şey olabilir.",
+          "exercise": "Sonu kapat. Son kararda dur ve o ana kadar eldeki kanıtlara göre hâlâ mümkün olan iki sonucu yaz."
+        }
       }
-    },
-    "en": {
-      "title": "What was ticking every 1.33 seconds?",
-      "hook": "In Cambridge in 1967, a young researcher named Jocelyn Bell spotted half a centimetre of odd markings in a sky survey that used 128 metres of paper. A closer look revealed a beat of astonishing precision. The team suspected local interference. Which clock did the signal actually keep?",
-      "choices": [
-        "The time kept by the stars",
-        "The time on a wristwatch"
-      ],
-      "payoff": "An Earth-bound machine on a daily timer would follow the wristwatch. The signal did something stranger. It returned with the stars, a little earlier each day. A separate telescope heard it too. Bell’s team even entertained the possibility of a transmission from another civilisation.\n\nThen she found a second patch of strange marks in a different part of the sky. This one pulsed every 1.25 seconds. A whole family of celestial clocks came into view. Today we call them pulsars. Picture a spinning neutron star whose beam sweeps past Earth like the light from a lighthouse.",
-      "teaser": "On a 128-metre roll of paper, Jocelyn Bell noticed a mark half a centimetre long.",
-      "topic": "Space",
-      "bridges": [
-        "A dot on paper",
-        "A signal falls silent",
-        "A missing beat"
-      ]
-    },
-    "tr": {
-      "title": "Gökyüzünde 1,33 saniyede bir neyin nabzı atıyordu?",
-      "hook": "1967’de Cambridge’de genç bir araştırmacı olan Jocelyn Bell, tek bir gökyüzü taraması için kullanılan 128 metrelik kâğıtta yarım santimlik tuhaf bir iz fark etti. Yakından bakınca şaşırtıcı derecede düzenli bir ritim ortaya çıktı. Ekip yakındaki bir cihazdan şüpheleniyordu. Peki sinyal hangi saate uyuyordu?",
-      "choices": [
-        "Yıldızların tuttuğu saate",
-        "Kolumuzdaki saate"
-      ],
-      "payoff": "Dünya’daki bir zamanlayıcı kol saatimize uyardı. Oysa sinyal yıldızlarla birlikte, her gün biraz daha erken dönüyordu. Başka bir teleskop da onu yakaladı. Bell’in ekibi, sinyalin başka bir uygarlıktan gelmiş olabileceğini bile düşündü.\n\nSonra Bell, göğün bambaşka bir köşesinde benzer izler gördü. Bu kez ritim 1,25 saniyeydi. Gökyüzünde sanki bir saat ailesi belirmişti. Bugün onlara pulsar diyoruz. Kendi çevresinde dönen bir nötron yıldızı düşün. Yaydığı ışın tıpkı bir deniz fenerinin ışığı gibi her dönüşte Dünya’yı tarıyor.",
-      "teaser": "Jocelyn Bell, 128 metrelik kâğıtta yarım santimlik bir iz fark etti.",
-      "topic": "Uzay",
-      "bridges": [
-        "Kâğıtta bir nokta",
-        "Sinyal susunca",
-        "Eksik bir vuruş"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      27,
-      26,
-      7
     ]
   },
   {
-    "key": "voyager",
-    "source": {
-      "label": "NASA Jet Propulsion Laboratory · 2024",
-      "url": "https://www.jpl.nasa.gov/news/nasas-voyager-1-resumes-sending-engineering-updates-to-earth/"
-    },
+    "id": "systems",
     "en": {
-      "title": "How do you fix a computer 24 billion km away?",
-      "hook": "For five months Voyager 1 could hear us, but its replies made no sense. One memory chip had stopped working. The spacecraft needed the software it had lost, and no single free space was big enough to hold it. Which part of the conversation did NASA restore first?",
-      "choices": [
-        "The scientific observations",
-        "The spacecraft’s own health report"
-      ],
-      "payoff": "The team needed Voyager to tell them how it was doing. They split the damaged section of code into pieces, found a home for each and rewrote the directions that allowed one piece to find another. On 18 April 2024, they sent the change for the engineering reports.\n\nThen came the part nobody could speed up. The command took about 22½ hours to get there. Its reply needed another 22½. On 20 April the engineers could finally read the state of the spacecraft. Imagine waiting two days for your computer to answer a single question. Did that work?",
-      "teaser": "Voyager 1 was still listening. For five months, nobody could make sense of its replies.",
-      "topic": "Space",
-      "bridges": [
-        "Waiting for a reply",
-        "Limits of memory",
-        "A growing delay"
-      ]
+      "title": "The bus that lost eleven people",
+      "kicker": "Systems",
+      "teaser": "Two buses arrive on time. Eleven people lose half an hour. By Friday you have to decide whether their route should disappear."
     },
     "tr": {
-      "title": "24 milyar km uzaktaki bilgisayar nasıl onarılır?",
-      "hook": "Voyager 1 beş aydır komutlarımızı alıyor ama anlaşılmaz yanıtlar yolluyordu. Bellek yongalarından biri bozulmuştu. Uzay aracının kaybettiği yazılıma ihtiyacı vardı ve bellekte onu tek parça hâlinde alacak kadar büyük bir boşluk yoktu. NASA önce hangi bilgiyi geri getirdi?",
-      "choices": [
-        "Bilimsel gözlemleri",
-        "Aracın kendi durum raporunu"
-      ],
-      "payoff": "Ekibin önce Voyager’ın nasıl olduğunu öğrenmesi gerekiyordu. Kaybolan kodu parçalara ayırıp her birine ayrı bir yer buldular. Parçaların birbirini bulabilmesi için adresleri de değiştirdiler. 18 Nisan 2024’te teknik durum raporlarını hazırlayan bölüm için ilk düzeltmeyi yolladılar.\n\nSıra kimsenin hızlandıramayacağı aşamaya gelmişti. Komutun araca ulaşması yaklaşık 22 buçuk saat sürdü. Yanıtın dönüşü de bir o kadar. 20 Nisan’da mühendisler sonunda aracın ne durumda olduğunu okuyabildi. Bilgisayarına tek bir soru sorup cevabı için iki gün beklediğini düşün. İşe yaradı mı?",
-      "teaser": "Voyager 1 hâlâ bizi duyuyordu. Beş ay boyunca kimse yanıtlarını çözemedi.",
-      "topic": "Uzay",
-      "bridges": [
-        "Yanıt beklerken",
-        "Belleğin sınırları",
-        "Büyüyen gecikme"
-      ]
+      "title": "On bir yolcuyu kaybeden otobüs",
+      "kicker": "Sistemler",
+      "teaser": "İki otobüs de dakik. On bir kişi yarım saat kaybediyor. Cuma gününe kadar hattın kaldırılıp kaldırılmayacağına karar vereceksin."
     },
-    "correct": 1,
-    "doors": [
-      29,
-      32,
-      12
-    ]
-  },
-  {
-    "key": "neptune",
-    "source": {
-      "label": "NASA History · 2021",
-      "url": "https://www.nasa.gov/history/175-years-ago-astronomers-discover-neptune-the-eighth-planet/",
-      "extra": {
-        "label": "ABC Science · 2009",
-        "url": "https://www.abc.net.au/science/archive/articles/2009/07/27/3169109.htm"
+    "chapters": [
+      {
+        "en": {
+          "title": "Two green ticks",
+          "body": "At 5.42 on Monday morning you watch the number 8 pull out of the interchange. Through the back window you can see the driver checking his mirror. He can see you too. All eleven of you.\n\nYou work for the city. On Friday you have to sign a recommendation to cancel this particular departure for lack of passengers. Someone has slipped an envelope under your office door containing a bus ticket and a request to try the journey before you sign.\n\nThe number 3 dropped you at the opposite end of the interchange at 5.41, precisely on schedule. The walk takes three minutes. The next 8 leaves at 6.12. Beside you, Derya unbuttons a white baker’s jacket and folds it into her bag. The bakery puts a replacement on the ovens if she misses the six o’clock start.\n\nAt your desk, both trips have green ticks. Your signature is already printed in pale grey at the bottom of the report. You have four mornings left.",
+          "choices": [
+            {
+              "label": "Walk the transfer again",
+              "result": "You time the crossing carrying a suitcase, then without it. The signal at the road accounts for most of the variation. A runner catching a green light might just make it in a minute. The marked route without stairs takes you five. On the map in your report the two stops occupy a single dot. You draw the street through it.",
+              "echo": "You bring a street map to the depot."
+            },
+            {
+              "label": "Follow Derya home",
+              "result": "Derya invites you to share a taxi back up the hill. On her phone are six receipts for trips to the bakery. She has started paying for the ride whenever she can split the fare. Today her usual companion has a sick child. Six times she got to work on time. Six times your office counted an empty seat.",
+              "echo": "Derya’s six taxi fares go into your case file."
+            }
+          ],
+          "terms": [
+            "public transport",
+            "bus timetable",
+            "transfers",
+            "commuting",
+            "accessibility",
+            "passenger demand",
+            "punctuality"
+          ],
+          "next": "The old timetable shows exactly the same departure times. Something else changed.",
+          "exercise": "Choose a result reported as a success. Draw its timeline from the perspective of the person who had to wait."
+        },
+        "tr": {
+          "title": "İki yeşil tik",
+          "body": "Pazartesi sabahı saat 05.42. Sekiz numaralı otobüs perondan ayrılırken arka camdan şoförün aynaya baktığını görüyorsun. O da sizi görüyor. On birinizi birden.\n\nBelediyede çalışıyorsun. Cuma günü, yolcu azlığından bu seferin kaldırılmasını öneren raporu imzalaman gerekiyor. Biri odanın kapısının altından bir zarf atmış. İçinden bir otobüs biletiyle küçük bir rica çıkmış. İmzayı atmadan önce o yolu bir kez olsun kendin git.\n\nÜç numara seni tam vaktinde, 05.41’de, aktarma merkezinin öbür ucunda indirdi. Buraya yürümek üç dakika sürüyor. Bir sonraki sekiz 06.12’de kalkacak. Yanında Derya, beyaz fırıncı önlüğünün düğmelerini çözüyor. Önlüğü katlayıp çantasına koyuyor. Altı vardiyasına yetişemezse fırının başına başkasını geçiriyorlar.\n\nMasana döndüğünde iki seferin de yanında yeşil birer tik var. Sayfanın altına imzanı bile soluk griyle basmışlar. Önünde dört sabah kaldı.",
+          "choices": [
+            {
+              "label": "Aktarma yolunu yeniden yürü",
+              "result": "Önce bavulla, sonra elin boşken karşıya geçip süre tutuyorsun. Aradaki farkın çoğu trafik ışığına denk gelip gelmemenden kaynaklanıyor. Koşan biri yeşile denk gelirse belki bir dakikada yetişir. Tabelaları izleyip merdivensiz yoldan gidince beş dakika sürüyor. Rapordaki haritada iki durak tek bir noktaya sığmış. Noktanın içinden geçen caddeyi çiziyorsun.",
+              "echo": "Garaja yanında bir sokak haritası götürüyorsun."
+            },
+            {
+              "label": "Derya’yla eve dön",
+              "result": "Derya yokuşun başına kadar taksiyi paylaşmayı öneriyor. Telefonunda fırına taksiyle gittiği altı sabahın makbuzları var. Ücreti bölüşecek birini bulduğunda taksi tutmaya başlamış. Bu sabah birlikte gittiği arkadaşının çocuğu hastalanmış. Derya o altı sabah işe zamanında yetişmiş. Belediye her defasında otobüste bir koltuğun boş kaldığını kaydetmiş.",
+              "echo": "Dosyana Derya’nın altı taksi ücretini ekliyorsun."
+            }
+          ],
+          "terms": [
+            "toplu taşıma",
+            "otobüs tarifesi",
+            "aktarma",
+            "işe gidiş",
+            "erişilebilirlik",
+            "yolcu talebi",
+            "dakiklik"
+          ],
+          "next": "Eski tarifede kalkış saatleri tıpatıp aynı. Değişen başka bir şey var.",
+          "exercise": "Başarı diye sunulan bir sonucu seç. Süreci beklemek zorunda kalan kişinin gözünden zaman çizgisine dök."
+        },
+        "sources": [
+          {
+            "title": "Muller & Furth · Transfer scheduling and control, 2009",
+            "url": "https://www.worldtransitresearch.info/research/32/"
+          },
+          {
+            "title": "Kieu et al. · Timed transfers in South East Queensland, 2017",
+            "url": "https://www.sciencedirect.com/science/article/abs/pii/S0968090X1730058X"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The price of waiting",
+          "body": "On Tuesday the driver hands you a box of old departure slips. For years the first 8 often left at 5.45. On the back of one slip somebody has drawn a little loaf of bread. That was how the drivers told each other the bakery crew had made it across.\n\nSix months ago the council renewed the operating contract. A departure more than a minute late now counts against the depot’s monthly performance payment. The city had good reasons. Workers on the far side of town were losing wages because buses arrived whenever the drivers pleased.\n\nYou helped draft that clause. You remember the satisfaction of finding something both sides could verify with a clock.\n\nThis is one way Goodhart’s law can play out. Departure time once gave you useful evidence about dependable journeys. Then you attached money to it. Waiting for a connection became an expensive kindness, and the old relationship between the two began to break down. Every clock in the city could be telling the truth.",
+          "choices": [
+            {
+              "label": "Audit the driver",
+              "result": "You compare the driver’s slips with vehicle tracking records. The largest discrepancy is nine seconds. The two mornings he waited last month are circled on his supervisor’s sheet. The bakery crew got through both times. If you file a disciplinary finding against him for leaving on time, his appeal will contain the very instruction you wrote.",
+              "echo": "You clear the driver and turn to the complaint records."
+            },
+            {
+              "label": "Trace the bonus",
+              "result": "The performance payment goes into a depot fund that covers weekend relief shifts. On the wall is a list of drivers waiting for a Saturday off. The supervisor has a baby at home. You had pictured a company executive pocketing the difference. Now you can see which other people stand to lose something if the driver waits.",
+              "echo": "The Saturday roster stays beside you as you read."
+            }
+          ],
+          "terms": [
+            "Goodhart",
+            "incentives",
+            "performance indicators",
+            "performance pay",
+            "targets",
+            "metrics",
+            "measurement",
+            "proxy",
+            "gaming"
+          ],
+          "next": "A second rule takes each empty seat as a reason to create more of them.",
+          "exercise": "Imagine your pay rises whenever this number improves. Find the cheapest way to improve it while leaving the real problem exactly as bad."
+        },
+        "tr": {
+          "title": "Beklemenin bedeli",
+          "body": "Salı günü şoför sana eski hareket fişleriyle dolu bir kutu uzatıyor. Yıllarca sekizin ilk seferi çoğu sabah 05.45’te kalkmış. Fişlerden birinin arkasına biri küçük bir somun çizmiş. Şoförler fırın ekibinin karşıya geçtiğini birbirine böyle haber verirmiş.\n\nAltı ay önce belediye işletme sözleşmesini yenilemiş. Artık bir dakikadan fazla geciken her kalkış, garajın aylık performans primini riske atıyor. Belediyenin gerekçesi sağlamdı. Kentin öbür ucunda otobüsler şoförün keyfine göre geliyordu. İşçilerin ücretinden kesiliyordu.\n\nO maddeyi sen de kaleme almıştın. İki tarafın da saatine bakıp doğrulayabileceği bir ölçü bulduğun gün nasıl rahatladığını hatırlıyorsun.\n\nGoodhart yasası işte böyle karşına çıkabilir. Eskiden kalkış saatine bakarak insanların gidecekleri yere vaktinde varıp varamayacağını az çok kestirebiliyordun. Sonra o saate para bağladın. Aktarma yapacak yolcuları beklemek pahalı bir iyilik hâline geldi. İki olay arasındaki bağ çözülmeye başladı. Üstelik şehirdeki bütün saatler doğruyu gösteriyor olabilir.",
+          "choices": [
+            {
+              "label": "Şoförün kayıtlarını denetle",
+              "result": "Hareket fişleriyle araç takip kayıtlarını karşılaştırıyorsun. En büyük fark dokuz saniye. Şoförün geçen ay yolcuları beklediği iki sabahı amiri çizelgede daire içine almış. Fırın ekibi ikisinde de yetişmiş. Vaktinde kalktığı için şoför hakkında disiplin işlemi başlatırsan itiraz dilekçesine ekleyeceği talimatın altında senin imzan olacak.",
+              "echo": "Şoförü aklayıp şikâyet kayıtlarına dönüyorsun."
+            },
+            {
+              "label": "Primin izini sür",
+              "result": "Prim, garajın hafta sonları yedek şoför çalıştırmak için kullandığı fona gidiyor. Duvarda bir cumartesi olsun izin kullanabilmek için sıra bekleyenlerin listesi asılı. Garaj amirinin evde bebeği var. Sen ise aradaki farkı cebine indiren bir şirket yöneticisi hayal etmiştin. Şoför yolcuları beklerse başka kimlerin bir şeyler kaybedebileceğini şimdi görüyorsun.",
+              "echo": "Raporu okurken cumartesi nöbet listesi masanda duruyor."
+            }
+          ],
+          "terms": [
+            "Goodhart",
+            "teşvikler",
+            "performans göstergeleri",
+            "performans primi",
+            "hedefler",
+            "ölçüt",
+            "ölçüm",
+            "gösterge",
+            "prim"
+          ],
+          "next": "İkinci bir kural, boş kalan her koltuğu daha fazlasını boşaltmak için gerekçe sayıyor.",
+          "exercise": "Bu sayı iyileştikçe ücretinin arttığını düşün. Asıl sorun aynı kalırken sayıyı iyileştirmenin en ucuz yolunu bul."
+        },
+        "sources": [
+          {
+            "title": "Manheim & Garrabrant · Variants of Goodhart’s law, 2018",
+            "url": "https://arxiv.org/abs/1803.04585"
+          },
+          {
+            "title": "Bevan & Hood · Targets and gaming in public services, 2006",
+            "url": "https://onlinelibrary.wiley.com/doi/full/10.1111/j.1467-9299.2006.00600.x"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The passenger who stopped complaining",
+          "body": "On Wednesday you find a small triumph in the quarterly report. Complaints about the morning connection have fallen from thirty-one to two. The call centre manager has put a gold star beside the figure.\n\nOne name occurs nine times in the earlier complaints. With her permission you call. Ece used to run the opening shift at the fish market. She changed jobs in April and now cleans offices near her flat. The new job pays less. She sounds embarrassed that she kept calling for so long.\n\nThe city reviews any departure carrying fewer than 25 people on average. The first 8 now carries 24. Cancelling it would also make the first 3 useless to anyone catching that connection. The 3 averages 27. Losing just three regulars could put it under review too.\n\nYou draw a circle on the report. A worse service drives riders away. Fewer boardings justify further cuts. The effects of a decision become evidence in favour of repeating it. This is a reinforcing feedback loop. The gold star sits right in the middle.",
+          "choices": [
+            {
+              "label": "Count the people who left",
+              "result": "Outside the market, seven former riders agree to mark a calendar. Four have changed their shifts. Two share a car. Ece has changed employers. You cross out your estimate that all seven would come back on Monday. It took one meeting to break a connection. Reassembling seven lives around a repaired timetable could take months.",
+              "echo": "You leave the seven former riders out of tomorrow’s estimate."
+            },
+            {
+              "label": "Defend the cut",
+              "result": "You follow the proposed saving to its destination. The freed bus would take trainees to a college that opens before its first regular service. Their petition carries forty signatures. Restoring the old route now has a visible opportunity cost. You put the petition beside your bus ticket. No one has counted how many trainees would actually ride.",
+              "echo": "The college petition goes up beside your whiteboard."
+            }
+          ],
+          "terms": [
+            "feedback loop",
+            "reinforcing feedback",
+            "ridership",
+            "selection bias",
+            "opportunity cost",
+            "service cuts",
+            "demand",
+            "systems thinking"
+          ],
+          "next": "The cheapest repair takes three minutes. The bill lands at a railway station.",
+          "exercise": "Find the group counted in the final report. Trace who would stop appearing in the figures precisely because the service got worse."
+        },
+        "tr": {
+          "title": "Şikâyet etmekten vazgeçen yolcu",
+          "body": "Çarşamba günü, üç aylık raporda küçük bir başarı gözüne çarpıyor. Sabah aktarmasıyla ilgili şikâyet sayısı otuz birden ikiye düşmüş. Çağrı merkezi müdürü rakamın yanına altın bir yıldız koymuş.\n\nEski şikâyetlerin dokuzunda aynı isim var. İznini alıp arıyorsun. Ece eskiden balık halinde sabah vardiyasını yönetiyormuş. Nisanda iş değiştirmiş. Şimdi evine yakın ofisleri temizliyor. Kazancı düşmüş. Sesinden, bunca zaman belediyeyi arayıp durduğu için mahcup olduğunu seziyorsun.\n\nBelediye ortalama 25 yolcunun altına düşen seferleri incelemeye alıyor. Sekizin ilk seferinde ortalama 24 kişi var. Seferi kaldırmak, bu aktarmayı yapanlar için üçün ilk seferini de işe yaramaz hâle getirecek. Üçün ortalaması 27. Her gün binen üç yolcuyu kaybetse o da incelemeye girebilir.\n\nRapora bir çember çiziyorsun. Hizmet kötüleştikçe yolcu kaçıyor. Azalan yolcu sayısı yeni sefer kesintilerine gerekçe oluyor. Bir kararın sonuçları aynı kararı yinelemeyi haklı çıkarıyor. Buna pekiştirici geri besleme döngüsü deniyor. Altın yıldız tam ortasında kalıyor.",
+          "choices": [
+            {
+              "label": "Vazgeçenleri say",
+              "result": "Halin önünde eskiden otobüse binen yedi kişi bir takvimi işaretlemeyi kabul ediyor. Dördü vardiya değiştirmiş. İkisi aynı arabayla gidiyor. Ece iş değiştirmiş. Yedisinin de pazartesi döneceği yönündeki tahmininin üstünü çiziyorsun. Aktarmayı bozmak için tek toplantı yetti. Yedi insanın hayatını düzeltilmiş tarifeye göre yeniden düzenlemesi aylar sürebilir.",
+              "echo": "Ertesi günkü hesaba o yedi eski yolcuyu katmıyorsun."
+            },
+            {
+              "label": "Seferi kaldırmayı savun",
+              "result": "Tasarrufun nereye gideceğini araştırıyorsun. Boşa çıkan otobüs, ilk düzenli seferden önce derslerin başladığı bir meslek okuluna kursiyer taşıyacak. Dilekçelerinde kırk imza var. Eski seferi korumanın fırsat maliyeti artık gözünün önünde. Dilekçeyi otobüs biletinin yanına koyuyorsun. Kursiyerlerin kaçının gerçekten bineceğini kimse saymamış.",
+              "echo": "Kursiyerlerin dilekçesini tahtanın yanına asıyorsun."
+            }
+          ],
+          "terms": [
+            "geri besleme",
+            "pekiştirici döngü",
+            "yolcu sayısı",
+            "seçim yanlılığı",
+            "fırsat maliyeti",
+            "sefer kesintisi",
+            "talep",
+            "sistem düşüncesi"
+          ],
+          "next": "En ucuz çözüm üç dakika sürüyor. Faturası tren istasyonuna çıkıyor.",
+          "exercise": "Son raporda kimlerin sayıldığını bul. Hizmet kötüleştiği için rakamlardan kaybolacak kişilerin izini sür."
+        },
+        "sources": [
+          {
+            "title": "International Transport Forum · Bus service in Korea, p. 39",
+            "url": "https://www.itf-oecd.org/sites/default/files/docs/lee-korean-casestudy.pdf#page=39"
+          },
+          {
+            "title": "Donella Meadows · Leverage Points, 1999",
+            "url": "https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The arithmetic of a closed door",
+          "body": "On Thursday the depot offers to let the 8 leave at 5.45 again. You put Monday’s eleven on the whiteboard and erase yourself. Ten regulars could have caught that bus. Compared with taking the 6.12, each could reach a direct destination 27 minutes sooner.\n\nYou give the proposal a generous hearing. Assume all ten would otherwise have waited, every minute of delay survives to the end of the line, and each minute counts equally. Ten times 27 buys 270 minutes. Delaying 24 existing riders by three minutes costs 72. A handsome saving.\n\nThen a station attendant sends over a timetable. Eight of the 24 catch a train with just two minutes to spare. Miss it and they reach their destinations half an hour later.\n\nBefore you read on, try the sum again. Count each person’s delay at their final stop only once. The attendant is waiting on the phone. He needs to know whose connection you intend to protect.",
+          "choices": [
+            {
+              "label": "Hold the bus",
+              "result": "Sixteen riders lose three minutes each. Eight lose thirty apiece. Together the two groups lose 288 minutes. Against a gain of 270, that costs eighteen minutes overall. Derya could keep her shift. Eight people would miss a train. You’ve spent all week making ten people visible and almost lost sight of eight more. You erase the first total.",
+              "echo": "Eight stranded rail passengers send you back to the depot."
+            },
+            {
+              "label": "Protect the train",
+              "result": "You keep the original departure. On paper you save the city eighteen minutes compared with holding the bus. The sixteen direct passengers save 48 and the eight rail passengers save 240, while ten people forgo 270. Then you remember Derya changing clothes. Her loss that morning was a shift’s wages. Your arithmetic gave each minute the same price.",
+              "echo": "You bring Derya’s lost wages to the budget meeting."
+            }
+          ],
+          "terms": [
+            "cost benefit analysis",
+            "waiting time",
+            "trade-offs",
+            "transport economics",
+            "distributional effects",
+            "missed connections",
+            "passenger delay"
+          ],
+          "next": "A pencilled note in the driver’s log gives you a third option.",
+          "exercise": "Replace the average with the experience of the single person who loses the most. Try defending the same decision to that person."
+        },
+        "tr": {
+          "title": "Kapanan kapının hesabı",
+          "body": "Perşembe günü garaj yönetimi sekizin yeniden 05.45’te kalkmasına izin verebileceğini söylüyor. Pazartesi sabahı durakta kalan on bir kişiyi tahtaya yazıp kendini siliyorsun. Düzenli yolculardan on kişi o otobüse yetişebilirdi. Doğrudan gidecekleri yere 06.12 seferine kıyasla 27 dakika erken varabilirlerdi.\n\nÖneriyi en elverişli koşullarda sınamaya karar veriyorsun. On kişinin de bir sonraki otobüsü bekleyeceğini, seferdeki gecikmenin yol boyunca kapanmayacağını ve herkesin bir dakikasının eşit değerde olduğunu varsay. On kere 27, toplam 270 dakika kazanç. Zaten otobüste olan 24 yolcuyu üçer dakika geciktirmenin bedeli 72 dakika. Hatırı sayılır bir tasarruf.\n\nDerken bir istasyon görevlisi tren tarifesini gönderiyor. O 24 yolcudan sekizi trene ucu ucuna yetişiyor. İki dakika payları var. Kaçırırlarsa gidecekleri yere yarım saat geç varıyorlar.\n\nDevam etmeden hesabı bir daha yap. Her yolcunun son durağındaki gecikmesini bir kez say. Görevli telefonda bekliyor. Hangi aktarmayı koruyacağını öğrenmesi gerek.",
+          "choices": [
+            {
+              "label": "Otobüsü beklet",
+              "result": "On altı kişi üçer dakika kaybediyor. Sekiz kişi de otuzar dakika. İki grubun kaybı toplam 288 dakika. Öteki yolcuların kazandığı 270 dakikayı düşünce geriye on sekiz dakikalık kayıp kalıyor. Derya vardiyasını kurtarabilir. Sekiz kişi treni kaçıracak. On kişiyi görünür kılmak için bütün haftanı harcadın. Az kalsın sekiz kişiyi daha gözden kaçırıyordun. İlk toplamı tahtadan siliyorsun.",
+              "echo": "Treni kaçıracak sekiz kişi için yeniden garaja gidiyorsun."
+            },
+            {
+              "label": "Trene yetişmelerini sağla",
+              "result": "Kalkış saatine dokunmuyorsun. Kâğıt üzerinde, otobüsü bekletmeye kıyasla kente on sekiz dakika kazandırıyorsun. Doğrudan giden on altı kişi toplam 48, trene binen sekiz kişi 240 dakika kazanıyor. On kişiyse 270 dakikalık kazançtan vazgeçiyor. Derken Derya’nın önlüğünü çıkardığı an gözünün önüne geliyor. O sabah kaybettiği bir vardiyanın ücretiydi. Senin hesabında ise her dakika aynı değerdeydi.",
+              "echo": "Bütçe toplantısında Derya’nın kaybettiği yevmiyeyi gündeme getiriyorsun."
+            }
+          ],
+          "terms": [
+            "fayda maliyet analizi",
+            "bekleme süresi",
+            "ödünleşim",
+            "ulaşım ekonomisi",
+            "bölüşüm",
+            "aktarmayı kaçırmak",
+            "yolcu gecikmesi"
+          ],
+          "next": "Şoförün defterine kurşunkalemle düştüğü bir not üçüncü bir yol açıyor.",
+          "exercise": "Ortalamanın yerine en çok kaybeden kişinin yaşadıklarını koy. Aynı kararı o kişiye savunmayı dene."
+        },
+        "sources": [
+          {
+            "title": "Muller & Furth · Transfer scheduling and control, 2009",
+            "url": "https://www.worldtransitresearch.info/research/32/"
+          },
+          {
+            "title": "Kieu et al. · Timed transfers in South East Queensland, 2017",
+            "url": "https://www.sciencedirect.com/science/article/abs/pii/S0968090X1730058X"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The four-minute experiment",
+          "body": "Friday. The pencilled entry records four minutes at the first stop on the hill, waiting for permission to start. The number 3 is there early every morning. The depot can publish an earlier departure without adding a vehicle.\n\nThere is a catch. A woman who unlocks the childcare centre takes the 3 after handing over her own children to their father at the end of his night shift. Four minutes may be all she has.\n\nIn the meeting you ask for six weeks. Keep both departures, move the 3 forward by four minutes after a fortnight’s notice, and pay observers to count missed connections at both ends. Include the people at the first stop who watch the bus disappear. The council defers the cancellation vote.\n\nDuring the trial the 8 gains seven riders per morning on average. Your director wants the result on a billboard. You notice that roadworks began at the market car park on the same day the timetable changed.\n\nYou can afford one more investigation before the vote.",
+          "choices": [
+            {
+              "label": "Compare a second route",
+              "result": "Another line serving the same market gained two riders per morning. Subtract that change from seven and you get five. That estimate only works if the two lines would have changed in parallel without the trial. Their winter figures move together, but the second route passes a new car park. You write the assumption beside the number.",
+              "echo": "You bring two figures to the hearing. Seven observed, five tentatively explained."
+            },
+            {
+              "label": "Visit the first stop",
+              "result": "You stand where the number 3 begins. The woman from the childcare centre arrives after it has left on two of five mornings. Her father-in-law now gets up before dawn to cover the gap. The centre opens on time and the readings at the interchange improve. A household has quietly taken over part of the city’s job.",
+              "echo": "You recognise the woman from the first stop."
+            }
+          ],
+          "terms": [
+            "counterfactual",
+            "causality",
+            "difference in differences",
+            "comparison group",
+            "natural experiment",
+            "confounding",
+            "pilot study"
+          ],
+          "next": "The woman who sent the envelope takes the microphone at the final hearing.",
+          "exercise": "Before accepting a claim that a change worked, find a comparison group that faced the same conditions without the change. Mark it as missing if the text supplies none."
+        },
+        "tr": {
+          "title": "Dört dakikalık deney",
+          "body": "Cuma. Kurşunkalemle yazılan nota göre şoför, tepedeki ilk durakta hareket izni için dört dakika beklemiş. Üç numara her sabah durağa erken geliyormuş. Garaj yeni bir araca gerek duymadan ilk kalkışı erkene alabilir.\n\nBir pürüz var. Kreşin kapısını sabahları açan kadın, gece vardiyası bitip eve dönen eşine çocuklarını teslim ettikten sonra üçe biniyor. Belki de elindeki bütün pay o dört dakika.\n\nToplantıda altı hafta istiyorsun. İki sefer de kalsın. Yolculara iki hafta önceden haber verilsin, ardından üç numara dört dakika erken kalksın. Hattın iki ucunda da aktarmayı kaçıranları saymak için gözlemci tutulsun. İlk durağa varıp otobüsün arkasından bakanlar da sayılsın. Meclis, seferi kaldırma oylamasını erteliyor.\n\nDeneme süresince sekizin yolcu sayısı sabahları ortalama yedi kişi artıyor. Müdürün sonucu ilan panolarına taşımak istiyor. Tarifenin değiştiği gün, halin otoparkında da yol çalışmasının başladığını fark ediyorsun.\n\nOylamaya kadar tek bir araştırma daha yapacak paran var.",
+          "choices": [
+            {
+              "label": "İkinci bir hatla karşılaştır",
+              "result": "Aynı hale giden bir başka hatta sabahları ortalama iki yolcu artışı var. Yediden ikiyi çıkarınca beş kalıyor. Bu tahmin ancak deneme yapılmasa iki hattın yolcu sayılarının paralel değişeceği varsayımıyla geçerli. Kış verileri birlikte hareket ettiklerini gösteriyor ama ikinci hat yeni açılan bir otoparktan geçiyor. Rakamın yanına dayandığı varsayımı da yazıyorsun.",
+              "echo": "Kurula iki rakam sunuyorsun. Gözlenen artış yedi, denemenin tahminî payı beş."
+            },
+            {
+              "label": "İlk durağa git",
+              "result": "Üç numaranın kalktığı durakta bekliyorsun. Kreşi açan kadın beş sabahın ikisinde otobüs gittikten sonra geliyor. Aradaki boşluğu kapatmak için artık kayınpederi gün ağarmadan uyanıyor. Kreş zamanında açılıyor ve aktarma merkezinde rakamlar düzeliyor. Bir aile, belediyenin işinin bir kısmını sessiz sedasız üstlenmiş.",
+              "echo": "İlk durakta gördüğün kadını tanıyorsun."
+            }
+          ],
+          "terms": [
+            "karşıolgusal",
+            "nedensellik",
+            "farkların farkı",
+            "karşılaştırma grubu",
+            "doğal deney",
+            "karıştırıcı değişken",
+            "pilot çalışma"
+          ],
+          "next": "Son oturumda sana zarfı gönderen kadın mikrofonun başına geçiyor.",
+          "exercise": "Bir değişikliğin işe yaradığını kabul etmeden önce aynı koşulları değişiklik olmadan yaşayan bir grup ara. Metinde yoksa bunu eksik olarak işaretle."
+        },
+        "sources": [
+          {
+            "title": "World Bank · Assumptions behind difference-in-differences, 2013",
+            "url": "https://blogs.worldbank.org/en/impactevaluations/often-unspoken-assumptions-behind-difference-difference-estimator-practice"
+          },
+          {
+            "title": "Donella Meadows · Leverage Points, 1999",
+            "url": "https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/"
+          }
+        ]
+      },
+      {
+        "en": {
+          "title": "The woman with the second ticket",
+          "body": "The woman who opens the childcare centre comes to the microphone holding a bus ticket. She bought two the Sunday before your first ride. She kept one and slipped the other under your door.\n\nHer husband used to take the 8 to a second job at the market. He gave it up after missing too many connections. When she asked you to try the journey, she had no idea the solution would take four minutes out of her own morning.\n\nThe council votes to keep the 8. Then the chair hands you the contract. Someone has already typed a fresh bonus into the margin for the percentage of successful transfers. You imagine how easily a planner could improve that figure by removing the difficult connections from the timetable.\n\nDonella Meadows wrote about the power of changing who gets information and who makes the rules. The woman at the microphone has already done both with a paper ticket.\n\nYou have the deciding vote on how to spend the money set aside for the bonus. She waits for you to use it.",
+          "choices": [
+            {
+              "label": "Give riders a vote",
+              "result": "The fund pays passengers for time on a timetable panel, including people who stopped riding. They negotiate a two-minute advance for the 3 and a one-minute hold for the 8. It works for Derya on most mornings. The step-free crossing still takes longer. At the next meeting, the first item is a proposed move for the bus stop. The woman from the centre chairs the meeting."
+            },
+            {
+              "label": "Move the bays together",
+              "result": "You agree to a trial moving the two bays beside each other, with a marshal where buses turn. The 3 returns to its original time. Derya catches the 8. The woman from the centre gets her four minutes back. A driver files a report about a blind corner on the way out. This time, before renewing the arrangement, you take a seat beside him and ride the whole route."
+            }
+          ],
+          "terms": [
+            "policy design",
+            "unintended consequences",
+            "leverage points",
+            "decision making",
+            "governance",
+            "public participation",
+            "urban planning",
+            "information flows"
+          ],
+          "next": "You still have your ticket. Turn it over and write down a figure at work that improved when someone stopped being counted.",
+          "exercise": "Give the people who live with this rule the power to choose one measure of success. Compare it with the one the decision maker chose."
+        },
+        "tr": {
+          "title": "İkinci biletin sahibi",
+          "body": "Kreşi açan kadın elinde bir otobüs biletiyle mikrofona geliyor. Senin ilk yolculuğundan önceki pazar günü iki bilet almış. Birini kendine saklamış, öbürünü kapının altından atmış.\n\nKocası eskiden haldeki ikinci işine sekiz numarayla gidiyormuş. Aktarmayı defalarca kaçırınca işi bırakmış. Kadın senden o yolu bir kez gitmeni rica ederken bulacağın çözümün kendi sabahından dört dakika alacağı hiç aklına gelmemiş.\n\nMeclis sekizin ilk seferini koruma kararı alıyor. Ardından başkan sözleşmeyi sana uzatıyor. Biri kenara şimdiden yeni bir prim maddesi eklemiş. Tutarı, yolcuların aktarmaya yetişme oranına bağlı. Bir planlamacının zor aktarmaları tarifeden çıkararak bu oranı ne kadar kolay yükseltebileceğini düşünüyorsun.\n\nDonella Meadows, bilginin kime ulaştığını ve kuralları kimin koyduğunu değiştirmenin gücünü anlatmıştı. Mikrofonun başındaki kadın bir kâğıt biletle ikisini de değiştirdi bile.\n\nPrime ayrılan paranın nereye harcanacağını senin oyun belirleyecek. Kadın kararını bekliyor.",
+          "choices": [
+            {
+              "label": "Yolculara oy hakkı ver",
+              "result": "Bu parayla tarife kuruluna katılan yolculara ayırdıkları zaman için ücret ödeniyor. Otobüse binmekten vazgeçenler de kurulda. Üçün iki dakika erken kalkması, sekizin de bir dakika beklemesi için anlaşıyorlar. Derya çoğu sabah yetişiyor. Merdivensiz yoldan geçmek hâlâ daha uzun sürüyor. Bir sonraki toplantının ilk gündem maddesi durağın taşınması. Toplantıyı kreşi açan kadın yönetiyor."
+            },
+            {
+              "label": "Peronları yan yana taşı",
+              "result": "İki peronu deneme amacıyla yan yana taşıyıp otobüslerin döndüğü yere bir görevli koymakta anlaşıyorsunuz. Üç numara eski saatine dönüyor. Derya sekize yetişiyor. Kreşi açan kadın dört dakikasını geri alıyor. Bir şoför çıkışta görüşünü engelleyen bir köşe olduğunu bildiriyor. Bu kez uygulamayı uzatmadan önce şoförün yanına oturup hattı baştan sona gidiyorsun."
+            }
+          ],
+          "terms": [
+            "politika tasarımı",
+            "beklenmeyen sonuçlar",
+            "kaldıraç noktaları",
+            "karar alma",
+            "yönetişim",
+            "halkın katılımı",
+            "şehir planlaması",
+            "bilgi akışı"
+          ],
+          "next": "Biletin hâlâ masanda. Çevirip arkasına işyerinde birileri sayım dışı kalınca düzelen bir göstergeyi yaz.",
+          "exercise": "Kuralla yaşayan kişilere tek bir başarı ölçütü seçme hakkı ver. Seçtikleri ölçütü kararı alanın kullandığıyla karşılaştır."
+        },
+        "sources": [
+          {
+            "title": "Donella Meadows · Leverage Points, 1999",
+            "url": "https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/"
+          },
+          {
+            "title": "Manheim & Garrabrant · Variants of Goodhart’s law, 2018",
+            "url": "https://arxiv.org/abs/1803.04585"
+          }
+        ]
       }
-    },
-    "en": {
-      "title": "Could you find a planet with a pencil?",
-      "hook": "Something was tugging on Uranus. Even after accounting for the known planets, astronomers could not quite get its orbit right. In Paris, Urbain Le Verrier worked backwards from those tiny errors. In September 1846, an astronomer in Berlin pointed a telescope where his calculations suggested. How close was the prediction?",
-      "choices": [
-        "Within about one degree",
-        "Only the right half of the sky"
-      ],
-      "payoff": "Johann Galle found Neptune about one degree from the predicted position. Hold your little finger at arm’s length. Its width gives you a rough sense of the gap. In England, John Couch Adams had also worked out a location independently.\n\nThe strangest part is how long Neptune had been hiding in plain sight. Galileo had already seen it through a telescope in 1612. Against the background of the stars it moved so slowly that he missed what it was. More than two centuries separated a human eye seeing that dot and a human mind knowing where to look for a planet.",
-      "teaser": "A man in Paris sent a letter to Berlin telling an astronomer where to look that night.",
-      "topic": "Space",
-      "bridges": [
-        "Same man, new planet",
-        "In plain sight",
-        "What maps hide"
-      ]
-    },
-    "tr": {
-      "title": "Kalemle bir gezegen bulabilir misin?",
-      "hook": "Bir şey Uranüs’ü kendine çekiyordu. Gökbilimciler bilinen gezegenlerin etkisini hesaba katınca bile yörünge tam tutmuyordu. Paris’te Urbain Le Verrier bu küçük sapmalardan yola çıkarak hesabı tersten yaptı. Eylül 1846’da Berlin’de bir gökbilimci teleskobunu onun işaret ettiği yere çevirdi. Tahmin ne kadar isabetliydi?",
-      "choices": [
-        "Yaklaşık bir derece şaştı",
-        "Sadece göğün doğru yarısını tutturdu"
-      ],
-      "payoff": "Johann Galle, Neptün’ü tahmin edilen noktadan yaklaşık bir derece ötede buldu. Kolunu uzatıp serçe parmağını göğe tut. Aradaki fark kabaca o genişlikteydi. İngiltere’de John Couch Adams da bağımsız olarak bir konum hesaplamıştı.\n\nİşin tuhafı, Neptün bunca yıldır gözümüzün önündeydi. Galileo 1612’de teleskobuyla onu görmüştü bile. Gezegen, arkasındaki yıldızlara göre o kadar yavaş hareket ediyordu ki Galileo neye baktığını anlayamadı. Bir insanın o noktayı görmesiyle orada bir gezegen araması gerektiğini bilmesi arasında iki asırdan fazla zaman geçti.",
-      "teaser": "Paris’ten Berlin’e bir mektup gitti. Bir gökbilimci o gece nereye bakacağını artık biliyordu.",
-      "topic": "Uzay",
-      "bridges": [
-        "Aynı adam, yeni gezegen",
-        "Gözümüzün önünde",
-        "Haritanın sakladıkları"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      28,
-      31,
-      15
-    ]
-  },
-  {
-    "key": "vulcan",
-    "source": {
-      "label": "Sheehan & Misch · The Antiquarian Astronomer, 2016",
-      "url": "https://societyforthehistoryofastronomy.com/wp-content/uploads/2018/07/aa10.pdf#page=4",
-      "extra": {
-        "label": "Smithsonian Magazine",
-        "url": "https://www.smithsonianmag.com/smart-news/why-everyone-went-wild-goose-chase-looking-planet-vulcan-180964822/"
-      }
-    },
-    "en": {
-      "title": "What became of the Sun’s missing planet?",
-      "hook": "The man whose calculations had led observers to Neptune found a tiny error in Mercury’s orbit. Then a French doctor wrote to him. The doctor had seen a dark spot crossing the Sun. Urbain Le Verrier travelled to question him and came away convinced. Which discovery finally explained Mercury’s odd behaviour?",
-      "choices": [
-        "A belt of unseen rocks",
-        "A different theory of gravity"
-      ],
-      "payoff": "The proposed planet even had a name, Vulcan. Yet observers could never reliably find it. Mercury’s orbit kept turning a little farther than the old calculations allowed. The unexplained difference amounted to just 43 arcseconds over a whole century.\n\nIn 1915 Einstein accounted for that tiny discrepancy with general relativity. The Sun’s mass changes the geometry of the space and time around it. In that geometry Mercury followed the observed path without any help from Vulcan. With Uranus, the missing piece had been a planet. With Mercury, it was a better account of gravity.",
-      "teaser": "A doctor saw a dot cross the Sun. One of Europe’s best astronomers went to his house.",
-      "topic": "Space",
-      "bridges": [
-        "Letting go of a theory",
-        "Defending a choice",
-        "Closer to home"
-      ]
-    },
-    "tr": {
-      "title": "Merkür’ün yörüngesinin içindeki gezegen nereye gitti?",
-      "hook": "Hesaplarıyla Neptün’ün bulunmasını sağlayan Urbain Le Verrier bu kez Merkür’ün yörüngesinde küçük bir sapma fark etti. Derken Fransız bir doktordan mektup geldi. Doktor Güneş’in önünden geçen karanlık bir nokta görmüştü. Le Verrier onunla görüşmeye gitti ve ikna olmuş hâlde döndü. Peki Merkür’ün tuhaf hareketini sonunda ne açıkladı?",
-      "choices": [
-        "Görünmeyen bir kaya kuşağı",
-        "Farklı bir kütleçekim kuramı"
-      ],
-      "payoff": "Varsayılan gezegene bir ad bile verilmişti. Vulkan. Ama gözlemciler onu güvenilir biçimde tekrar bulamadı. Merkür’ün yörüngesi, eski hesapların öngördüğünden biraz daha fazla dönüyordu. Açıklanamayan fark, koca bir yüzyılda yalnızca 43 yay saniyesiydi.\n\n1915’te Einstein genel görelilik kuramıyla bu küçücük sapmayı açıkladı. Güneş’in kütlesi çevresindeki uzayın ve zamanın geometrisini değiştiriyordu. Bu geometride Merkür, Vulkan’ın yardımı olmadan gözlenen yolu izliyordu. Uranüs’ün hesabında eksik olan bir gezegendi. Merkür’ün hesabında ise kütleçekimi daha iyi açıklayan bir kuram.",
-      "teaser": "Bir doktor Güneş’in önünden geçen bir nokta gördü. Ünlü bir gökbilimci onu ziyarete geldi.",
-      "topic": "Uzay",
-      "bridges": [
-        "Bir teoriden vazgeçmek",
-        "Bir seçimi savunmak",
-        "Sandığından yakın"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      2,
-      30,
-      24
-    ]
-  },
-  {
-    "key": "dream",
-    "source": {
-      "label": "Konkoly et al. · 2021",
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/"
-    },
-    "en": {
-      "title": "Can you answer a question from inside a dream?",
-      "hook": "One moment he was in a car park at night. The next, it was broad daylight and he was inside his favourite video game. Back in the sleep lab, a researcher asked the sleeping 19-year-old to subtract six from eight. When did the team get an answer?",
-      "choices": [
-        "While he was still dreaming",
-        "Only after he woke up"
-      ],
-      "payoff": "Within three seconds, his eyes swept left and right twice. That was the code for two. The researcher asked again. Two more sweeps. The monitors showed he was still in REM sleep.\n\nAcross four teams, 158 attempts to reach people who knew they were dreaming yielded just 29 correct answers. Most questions got no response at all. But this particular exchange left two records to compare. When he woke up, the young man thought he’d heard three problems. The recording had two. Asleep, he’d got the arithmetic exactly right. Awake, he’d lost count.",
-      "teaser": "A teenager dreams he’s in a video game. A scientist asks him to subtract six from eight.",
-      "topic": "Mind",
-      "bridges": [
-        "Words before speech",
-        "A code in the dark",
-        "When time stretches"
-      ]
-    },
-    "tr": {
-      "title": "Rüyadayken dışarıdan gelen bir soruyu yanıtlayabilir misin?",
-      "hook": "Gece vakti bir otoparktaydı. Birden hava aydınlandı ve genç kendini en sevdiği video oyununun içinde buldu. O sırada uyku laboratuvarındaki araştırmacı, uyumakta olan 19 yaşındaki gence sekizden altı çıkarsa kaç kalacağını sordu. Sence araştırma ekibi bu sorunun yanıtını ilk kez ne zaman aldı?",
-      "choices": [
-        "Genç hâlâ rüya görürken",
-        "Ancak genç uyandıktan sonra"
-      ],
-      "payoff": "Üç saniye içinde genç gözlerini iki kez sola ve sağa çevirdi. Uyumadan önce araştırmacılarla bir şifre kararlaştırmışlardı. İki kez gözlerini gezdirmesi, cevabın iki olduğu anlamına geliyordu. Araştırmacı soruyu tekrarladı. Gencin gözleri iki kez daha gidip geldi. Cihazlara göre genç hâlâ REM uykusundaydı.\n\nDört araştırma ekibi, rüya gördüğünün farkında olan kişilere toplam 158 kez ulaşmayı denedi. Yalnızca 29 doğru yanıt alabildiler. Çoğu soru yanıtsız kaldı. Bu seferse gencin anlattıklarını laboratuvar kaydıyla karşılaştırma şansları vardı. Genç uyandığında üç soru duyduğunu sanıyordu. Kayıtta iki soru vardı. Uykusunda hesabı doğru yapmış, uyanınca kaç kez hesap yaptığını şaşırmıştı.",
-      "teaser": "Rüyasında bir video oyununun içinde. O sırada bir bilim insanı sekizden altı çıkarmasını istiyor.",
-      "topic": "Zihin",
-      "bridges": [
-        "Konuşmadan önce",
-        "Karanlıkta bir şifre",
-        "Zaman uzadığında"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      33,
-      25,
-      6
-    ]
-  },
-  {
-    "key": "jam",
-    "source": {
-      "label": "Hall et al. · 2010",
-      "url": "https://www.lucs.lu.se/fileadmin/user_upload/lucs/2011/01/Hall-et-al.-2010-Magic-at-the-Marketplace-Choice-Blindness-for-the-Taste-of-Jam-and-the-Smell-of-Tea.pdf#page=1"
-    },
-    "en": {
-      "title": "Would you defend a jam you just turned down?",
-      "hook": "At a supermarket stand, you taste two jams, pick a favourite and get a second spoonful to help explain why you chose it. The jar looks right. The spoon holds the jam you rejected. In the actual experiment, how often did shoppers flag the switch straight away?",
-      "choices": [
-        "About twice in three swaps",
-        "About once in seven swaps"
-      ],
-      "payoff": "The trick was in the bottom of the jar. Two glass containers were joined base to base, with a paper band hiding the seam. A quick flip put a different jam under the lid. Shoppers spoke up immediately in just 14.4% of swapped jam trials.\n\nCount even a passing remark that the flavour had changed, or a suspicion voiced afterwards, and the figure rose to a third. One pairing pitted bitter grapefruit against cinnamon apple. Imagine trying to put your finger on why you picked the apple while tasting grapefruit.",
-      "teaser": "Two jars, a spoon and a hidden seam put supermarket shoppers’ taste buds on trial.",
-      "topic": "Mind",
-      "bridges": [
-        "A bigger switch",
-        "A sweeter choice",
-        "Protecting a belief"
-      ]
-    },
-    "tr": {
-      "title": "Az önce beğenmediğin reçeli savunur muydun?",
-      "hook": "Marketteki tadım standında iki reçeli deniyor, birini seçiyorsun. Neden onu beğendiğini anlatman için sana aynı kavanozdan bir kaşık daha veriyorlar. En azından kavanoz aynı görünüyor ama kaşıktaki reçel az önce geri çevirdiğin reçel. Gerçek deneyde müşteriler, reçelin değiştirildiği tadımların kaçında hemen itiraz etti?",
-      "choices": [
-        "Yaklaşık her üç seferden ikisinde",
-        "Yaklaşık her yedi seferden birinde"
-      ],
-      "payoff": "İşin sırrı kavanozun dibindeydi. Araştırmacılar iki cam kavanozu tabanlarından birbirine yapıştırıp ek yerini bir kâğıt şeritle gizlemişti. Kavanozu ters çevirdikleri anda kapağın altındaki reçel değişiyordu. Reçelin değiştirildiği denemelerin yalnızca %14,4’ünde müşteriler o an bir terslik olduğunu söylediler.\n\nTadın biraz değiştiğinden söz edenleri ve şüphelerini sonradan dile getirenleri de hesaba katınca oran üçte bire çıktı. Üstelik bu reçellerin birbirine çok benzemesi de gerekmiyordu. Bir tadımda kaşığın birinde acımsı greyfurt, öbüründe tarçınlı elma vardı. Düşünsene, ağzında hâlâ greyfurt tadı varken elmalı reçeli neden daha çok sevdiğini anlatmaya çalışıyorsun.",
-      "teaser": "İki kavanoz, bir kaşık ve gizli bir ek yeri. Markette damak tadın sınanıyor.",
-      "topic": "Zihin",
-      "bridges": [
-        "Daha büyük bir değişim",
-        "Daha tatlı bir seçim",
-        "İnancı korumak"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      31,
-      38,
-      0
-    ]
-  },
-  {
-    "key": "door",
-    "source": {
-      "label": "Simons & Levin · 1998",
-      "url": "https://link.springer.com/article/10.3758/BF03208840"
-    },
-    "en": {
-      "title": "Would you notice a new face halfway through a chat?",
-      "hook": "A stranger with a campus map stops you for directions. Ten seconds in, two men carrying a door squeeze between you. Behind it, the stranger trades places with one of them. When researchers asked real pedestrians what struck them as odd, what did most mention?",
-      "choices": [
-        "How rude the door carriers were",
-        "The new man holding the map"
-      ],
-      "payoff": "The interruption got plenty of complaints. Only seven of the fifteen pedestrians said they’d spotted the switch, even after the researchers asked directly. The men wore different clothes, sounded different and differed in height by about five centimetres. Each carried an identical map.\n\nThe door blocked the view for about a second. Once it passed, people typically looked the replacement in the eye before going on with their directions. And here’s why you couldn’t tell who’d seen through the trick just by watching. Even some people who caught the switch carried on helping the second stranger.",
-      "teaser": "A stranger stops you for directions. For one second, you lose sight of his face.",
-      "topic": "Mind",
-      "bridges": [
-        "Attention has a cost",
-        "A face to remember",
-        "Trust your taste"
-      ]
-    },
-    "tr": {
-      "title": "Sana yol soran kişi bir anda değişse fark eder misin?",
-      "hook": "Elinde kampüs haritası olan bir yabancı seni durdurup yol soruyor. Sen yolu tarif etmeye başlayalı henüz on saniye olmuşken kapı taşıyan iki adam aranızdan geçiyor. Kapının arkasında yabancı, adamlardan biriyle yer değiştiriyor. Deneyin sonunda araştırmacılar tuhaflarına giden bir şey olup olmadığını sorunca yayaların çoğu neyi dile getirdi?",
-      "choices": [
-        "Kapıyı taşıyanların kabalığını",
-        "Haritayı artık başkasının tuttuğunu"
-      ],
-      "payoff": "Aralarından geçen adamların kabalığından yakınan çoktu. Araştırmacılar açıkça sorduğunda bile on beş yayadan yalnızca yedisi yer değişikliğini fark ettiğini söyledi. İki adamın kıyafetleri de sesleri de farklıydı. Aralarında yaklaşık beş santim boy farkı vardı. Ellerindeki haritalar ise birbirinin aynıydı.\n\nKapı, karşılarındaki adamı yaklaşık bir saniye boyunca gizlemişti. Kapı geçince yayalar genellikle yeni gelen adamın gözlerinin içine bakıp yolu tarif etmeyi sürdürdü. Peki ya sen bu konuşmayı dışarıdan izleseydin kimin numarayı fark ettiğini kolayca anlayabilir miydin? İşi çözenlerin bile bir kısmı ikinci yabancıya yolu tarif etmeye devam etmişti.",
-      "teaser": "Bir yabancı sana yol soruyor. Bir saniyeliğine yüzünü göremiyorsun.",
-      "topic": "Zihin",
-      "bridges": [
-        "Dikkatin bedeli",
-        "Unutulmayan bir yüz",
-        "Damak tadına güven"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      5,
-      41,
-      30
-    ]
-  },
-  {
-    "key": "taxi",
-    "source": {
-      "label": "Woollett & Maguire · 2011",
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3268356/"
-    },
-    "en": {
-      "title": "Can you memorise a city and forget a sketch?",
-      "hook": "To earn a London taxi licence, trainees had to learn the layout of some 25,000 streets. Researchers gave the newly qualified drivers a smaller challenge. Reproduce an unfamiliar, intricate drawing from memory after half an hour. How did they score against men who hadn’t trained?",
-      "choices": [
-        "The drivers scored higher",
-        "The drivers scored lower"
-      ],
-      "payoff": "Before training, the groups had scored much the same on memory tests. Three to four years later, the 39 men who qualified beat the comparison group at judging distances between London landmarks. On the delayed drawing test, the advantage went the other way.\n\nBrain scans showed an increase in grey matter in the back of the hippocampus, a region involved in navigation, among those who qualified. That doesn’t prove that learning London crowded out other memories. It does leave a lovely puzzle. How can a whole city be easier to hold in mind than a few lines on paper?",
-      "teaser": "After years of memorising London, the drivers faced a test with no streets at all.",
-      "topic": "Mind",
-      "bridges": [
-        "A different navigator",
-        "What survives forgetting",
-        "A twist in the map"
-      ]
-    },
-    "tr": {
-      "title": "Koca bir şehri ezberleyip bir çizimi unutabilir misin?",
-      "hook": "Londra’da taksi şoförü olmak isteyenlerin yaklaşık 25 bin sokağın birbirine nasıl bağlandığını öğrenmesi gerekiyordu. Araştırmacılar, sınavı geçenlere daha küçük bir görev verdi. İlk kez gördükleri karmaşık bir şekli yarım saat sonra akıllarından çizeceklerdi. Sence taksiciler bu testte, eğitim almayan diğer katılımcılara kıyasla nasıl bir puan aldı?",
-      "choices": [
-        "Taksicilerin puanı daha yüksekti",
-        "Taksicilerin puanı daha düşüktü"
-      ],
-      "payoff": "Eğitimden önce iki grubun hafıza testlerindeki puanları birbirine yakındı. Aradan üç dört yıl geçti. Sınavı kazanan 39 şoför, Londra’nın tanınmış yerleri arasındaki mesafeleri tahmin etmede diğer grubu geride bıraktı. Yarım saat önce gördükleri şekli çizmeye gelince sonuç tersine döndü.\n\nBeyin görüntülerinde de bir değişiklik vardı. Başarılı adaylarda, yön bulmada rol oynayan hipokampusun arka kısmında gri madde miktarı artmıştı. Buradan Londra’yı öğrenmenin başka anılara yer bırakmadığı sonucunu çıkaramayız. Yine de insan merak ediyor. Nasıl oluyor da koca bir şehri aklında tutan biri kâğıt üzerindeki birkaç çizgide zorlanabiliyor?",
-      "teaser": "Yıllarca Londra’yı ezberleyen taksicilerin önünde şimdi bir kâğıt ve kalem var.",
-      "topic": "Zihin",
-      "bridges": [
-        "Başka bir yol bulucu",
-        "Unuttuktan sonra kalan",
-        "Haritadaki sapma"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      42,
-      33,
-      15
-    ]
-  },
-  {
-    "key": "language",
-    "source": {
-      "label": "Choi, Broersma & Cutler · 2017",
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5514759/"
-    },
-    "en": {
-      "title": "What stays of a language you heard before you spoke?",
-      "hook": "Fourteen babies left Korea for Dutch homes at just three to five months old. As adults, they had no conscious knowledge of Korean. Researchers invited them and other listeners to learn to tell three Korean consonants apart. Where would a trace of those first months show up?",
-      "choices": [
-        "In their very first scores",
-        "In how quickly they learned"
-      ],
-      "payoff": "To Dutch ears, all three consonants can sound like a single ‘t’. At first, the 29 adults adopted from Korea and the 29 Dutch listeners in the comparison group performed about equally. Halfway through practice, the adoptees had already made clear gains. The other group took longer to get going.\n\nThe pattern held even for those who had left Korea before six months of age. By the final test the gap between groups was too small to rule out chance. And none of the adoptees showed any recall of the Korean childhood words tested. Test everyone just once at the start and you’d have missed the story.",
-      "teaser": "They left Korea as babies. Decades later, three sounds put their memories to the test.",
-      "topic": "Mind",
-      "bridges": [
-        "An unexpected conversation",
-        "Learning without words",
-        "Years of practice"
-      ]
-    },
-    "tr": {
-      "title": "Konuşmadan önce duyduğun bir dilden geriye ne kalır?",
-      "hook": "On dört bebek henüz üç ila beş aylıkken Kore’den ayrılıp Hollandalı ailelerin yanında büyüdü. Yetişkin olduklarında Koreceye dair hiçbir şey hatırlamıyorlardı. Araştırmacılar onlara ve başka katılımcılara Korecedeki üç ünsüzü birbirinden ayırt etmeyi öğretti. Sence o ilk ayların izi nerede ortaya çıktı?",
-      "choices": [
-        "İlk testte aldıkları puanlarda",
-        "Sesleri ayırt etmeyi öğrenme hızlarında"
-      ],
-      "payoff": "Ana dili Hollandaca olan biri bu üç sesi de aynı ‘t’ sesi gibi duyabilir. Başlangıçta Kore’den evlat edinilen 29 yetişkinle karşılaştırma grubundaki 29 Hollandalının puanları birbirine çok yakındı. Çalışmanın yarısına gelindiğinde evlat edinilenler belirgin bir ilerleme kaydetmişti. Diğer grubun ilerleme göstermesi biraz daha uzun sürdü.\n\nKore’den henüz altı aylık bile olmadan ayrılanlarda da durum aynıydı. Son testte gruplar arasındaki fark artık istatistiksel açıdan anlamlı değildi. Oysa evlat edinilenlerden hiçbiri, çocukların küçük yaşta öğrendiği Korece kelimelerle yapılan testte bu kelimeleri hatırladığına dair bir işaret vermemişti. Araştırmacılar tek bir test yapıp bıraksalardı o ilk aylardan kalan izi hiç göremeyeceklerdi.",
-      "teaser": "Kore’den bebekken ayrıldılar. Yıllar sonra hafızaları üç sesle sınandı.",
-      "topic": "Zihin",
-      "bridges": [
-        "Beklenmedik bir sohbet",
-        "Sözsüz öğrenmek",
-        "Yıllarca pratik"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      29,
-      40,
-      32
-    ]
-  },
-  {
-    "key": "fine",
-    "source": {
-      "label": "Uri Gneezy & Aldo Rustichini · 2000",
-      "url": "https://rady.ucsd.edu/_files/faculty-research/uri-gneezy/fine.pdf"
-    },
-    "en": {
-      "title": "Can you put a price on a teacher’s patience?",
-      "hook": "It’s four o’clock in Haifa. The day care centre is closing, and one teacher has to wait for the last parent to arrive. Six centres posted a new rule that put a ten-shekel fine on the monthly bill for each pickup more than ten minutes late. Which way did the number of late pickups go?",
-      "choices": [
-        "Late pickups rose",
-        "Late pickups fell"
-      ],
-      "payoff": "Within weeks, late pickups settled at nearly twice the original rate. The four centres that kept their old rules saw no comparable surge. Then the researchers took the fine away. For the remaining four weeks of the study, the parents kept coming late.\n\nImagine having to look a tired teacher in the eye and ask for a favour. Now imagine ticking a box for extra time on the monthly bill. The researchers thought the fine might have turned one experience into the other. Taking down the notice was easy. How do you make it a favour again?",
-      "teaser": "A day care tried fining parents who arrived late. Then it took the fine away.",
-      "topic": "Choices",
-      "bridges": [
-        "What a penny buys",
-        "Honesty at a price",
-        "Too much correction"
-      ]
-    },
-    "tr": {
-      "title": "Bir öğretmenin sabrına fiyat biçilir mi?",
-      "hook": "Hayfa’da saat öğleden sonra dört. Kreş kapanıyor ama bir öğretmen son çocuğun ailesi gelene kadar beklemek zorunda. Altı kreşte panoya asılan duyuruya göre çocuğunu almaya on dakikadan fazla gecikenlerin aylık faturasına her seferinde on şekel ceza eklenecek. Sence gecikme sayısı nasıl değişti?",
-      "choices": [
-        "Gecikme sayısı arttı",
-        "Gecikme sayısı azaldı"
-      ],
-      "payoff": "Birkaç hafta içinde gecikme sayısı eski düzeyinin neredeyse iki katına çıktı ve orada kaldı. Kuralları değişmeyen diğer dört kreşte benzer bir artış görülmedi. Derken araştırmacılar cezayı kaldırdı. Araştırmanın kalan dört haftasında da veliler geç gelmeye devam etti.\n\nYorgun bir öğretmenin yüzüne bakıp ondan bir iyilik istediğini düşün. Şimdi de kayıt formunda bir kutucuğu işaretliyorsun ve küçük bir ücret karşılığında çocuğun kreşte biraz daha kalabiliyor. Araştırmacılara göre ceza, velilerin gözünde ilk durumu ikinciye dönüştürmüş olabilirdi. Panodaki kâğıdı indirmek kolaydı. Peki bir kez fiyat biçtiğin o iyiliği nasıl geri getirirdin?",
-      "teaser": "Bir kreş geç kalan velilere para cezası koydu. Sonra cezayı kaldırdı.",
-      "topic": "Seçimler",
-      "bridges": [
-        "Bir kuruşun değeri",
-        "Dürüstlüğün bedeli",
-        "Ayarı kaçırmak"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      38,
-      35,
-      13
-    ]
-  },
-  {
-    "key": "wallet",
-    "source": {
-      "label": "University of Michigan · 2019",
-      "url": "https://www.si.umich.edu/about-umsi/news/moral-concerns-override-desire-profit-finding-lost-wallet"
-    },
-    "en": {
-      "title": "Would cash help a lost wallet find its owner?",
-      "hook": "A stranger hurries into a hotel, hands the receptionist a wallet they say they found outside and rushes off. Through the clear front you can see a shopping list and three business cards with an email address. In one version there’s also about $13 in cash. Across hundreds of cities and all kinds of workplaces, which wallet was more likely to prompt an email?",
-      "choices": [
-        "The wallet with cash",
-        "The wallet without cash"
-      ],
-      "payoff": "The researchers handed over 17,303 wallets at hotels, banks and other institutions in 355 cities. Across the study, people contacted the owner 40% of the time when there was no money inside. Slip in the small sum and the figure rose to 51%. The same pattern appeared in 38 of 40 countries.\n\nA message can’t tell you whether every banknote made it home. But a separate survey turned up a clue about that first decision. As the amount rose, staying silent felt more like stealing. The cash made the wallet worth keeping and harder to keep.",
-      "teaser": "Across 355 cities, researchers handed in 17,303 wallets and waited by their inboxes.",
-      "topic": "Choices",
-      "bridges": [
-        "The price of being late",
-        "Somebody else’s money",
-        "A deal on the reef"
-      ]
-    },
-    "tr": {
-      "title": "Bir cüzdanın içindeki para sahibini bulmayı kolaylaştırır mı?",
-      "hook": "Biri telaşla otele giriyor, dışarıda bulduğunu söylediği cüzdanı resepsiyona bırakıp çıkıyor. Şeffaf kapaktan bir alışveriş listesi ve üzerinde e-posta adresi yazan üç kartvizit görünüyor. Deneyin bir başka versiyonunda cüzdanda yaklaşık 13 dolar değerinde nakit de var. Yüzlerce şehirde, farklı işyerlerinde tekrarlanan bu deneyde kime haber verilme ihtimali daha yüksekti?",
-      "choices": [
-        "Cüzdanında para olana",
-        "Cüzdanında para olmayana"
-      ],
-      "payoff": "Araştırmacılar 355 şehirde otellere, bankalara ve başka kurumlara toplam 17.303 kayıp cüzdan teslim etti. İçinde para olmayan cüzdanları teslim alanların %40’ı cüzdanın sahibine ulaştı. Araya biraz para sıkıştırıldığında bu oran %51’e çıktı. Kırk ülkenin 38’inde sonuç aynı yöndeydi.\n\nBir e-posta, her banknotun sahibine geri döndüğünü göstermez. Ama ayrı bir ankette o ilk karara ilişkin bir ipucu çıktı. Cüzdandaki para arttıkça, sahibine haber vermemek insanların gözünde hırsızlığa daha çok benziyordu. Para, cüzdanı alıkoymayı bir yandan daha cazip hâle getiriyor, bir yandan da insanın bunu kendine açıklamasını zorlaştırıyordu.",
-      "teaser": "Araştırmacılar 355 şehirde 17.303 kayıp cüzdan teslim edip e-posta beklemeye başladı.",
-      "topic": "Seçimler",
-      "bridges": [
-        "Geç kalmanın bedeli",
-        "Başkasının parası",
-        "Resifte bir anlaşma"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      34,
-      37,
-      43
-    ]
-  },
-  {
-    "key": "song",
-    "source": {
-      "label": "Salganik, Dodds & Watts · 2006",
-      "url": "https://www.bitbybitbook.com/en/1st-ed/running-experiments/exp-advice/zero-variable-cost/"
-    },
-    "en": {
-      "title": "Would the same song win in eight parallel worlds?",
-      "hook": "Researchers built eight versions of a music site and sent listeners to one at random. All eight offered the same 48 tracks, but visitors saw only the download counts from their own world. In one, a band called 52Metro took first place with Lockdown. Did the song stay in the top half everywhere?",
-      "choices": [
-        "It made the top half every time",
-        "It slipped into the bottom half"
-      ],
-      "payoff": "In another world, Lockdown finished 40th. Just eight songs did worse. Nobody changed the recording or swapped out a rival. All it took to get a different chart was a different crowd watching what the people before them had picked.\n\nA separate group chose songs without seeing download counts. The tracks those listeners loved rarely sank to the bottom elsewhere, so taste still mattered. But on a public chart, your download changes what the next stranger sees. Think of a song you found because it was already everywhere. Who heard it when the counter still read zero?",
-      "teaser": "Same 48 tracks. Eight separate charts. Each listener could see only one of them.",
-      "topic": "Choices",
-      "bridges": [
-        "Watching a neighbour",
-        "How a trick spreads",
-        "Following the crowd"
-      ]
-    },
-    "tr": {
-      "title": "Sekiz paralel evrende de aynı şarkı mı kazanırdı?",
-      "hook": "Araştırmacılar bir müzik sitesinin sekiz kopyasını hazırladı. Dinleyiciler rastgele birine yönlendirildi ve aynı 48 şarkının yalnızca kendi evrenlerinde kaç kez indirildiğini görebildi. Bir evrende 52Metro grubunun Lockdown adlı şarkısı birinci oldu. Peki diğer yedi evrenin hepsinde ilk 24’e girebildi mi?",
-      "choices": [
-        "Her seferinde ilk 24’e girdi",
-        "İlk 24’ü kaçırdığı da oldu"
-      ],
-      "payoff": "Bir başka evrende Lockdown 40. sırada kaldı. Altında yalnızca sekiz şarkı vardı. Kayıt aynıydı, rakiplerden tek biri bile değişmemişti. Bambaşka bir liste ortaya çıkması için, kendinden öncekilerin seçimlerini gören farklı bir dinleyici kitlesi yetmişti.\n\nAyrı bir grup, indirme sayılarını görmeden seçim yaptı. O grubun çok sevdiği parçalar diğer listelerde nadiren dibe vurdu. Demek ki müzik zevkinin hâlâ payı vardı. Ama listenin herkese açık olduğu bir dünyada, indirdiğin her şarkı senden sonra gelenin gördüğü ekranı değiştiriyor. Her yerde çaldığı için keşfettiğin bir şarkıyı düşün. Sayaç henüz sıfırdayken onu kim dinledi?",
-      "teaser": "Aynı 48 şarkı. Sekiz ayrı liste. Her dinleyici yalnızca birini görebiliyordu.",
-      "topic": "Seçimler",
-      "bridges": [
-        "Komşunun etkisi",
-        "Yayılan bir numara",
-        "Kalabalığa uymak"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      37,
-      39,
-      10
-    ]
-  },
-  {
-    "key": "ticket",
-    "source": {
-      "label": "Kuhn et al. · IZA, 2010",
-      "url": "https://www.iza.org/publications/dp/4950"
-    },
-    "en": {
-      "title": "Can a lottery change a life next door?",
-      "hook": "In the Dutch Postcode Lottery, a single draw can make winners of several neighbours at once. Imagine your next-door neighbour has just won a cash prize. You never bought a ticket, so your bank balance hasn’t moved. What happened to car buying in households like yours over the next six months?",
-      "choices": [
-        "They were more likely to buy a car",
-        "Their car buying barely changed"
-      ],
-      "payoff": "Having a winner right next door raised the estimated chance of buying a car by nearly seven percentage points. Researchers saw the effect among households that hadn’t even entered the draw. Their main cars were also about six months younger, on average.\n\nIt’s tempting to picture a gleaming prize BMW in the next driveway and call it envy. Most winners of those BMWs actually sold them or took cash instead. A survey of what people drive can’t tell us what they said over the fence. What passed between those houses is still a mystery.",
-      "teaser": "You never bought a ticket. Six months later, researchers want to see your driveway.",
-      "topic": "Choices",
-      "bridges": [
-        "The power of popularity",
-        "Money changes the rules",
-        "Reading the room"
-      ]
-    },
-    "tr": {
-      "title": "Piyango yan komşuya çıkarsa sana ne olur?",
-      "hook": "Hollanda’da posta koduna göre çekilen bir piyangoda aynı sokaktan birkaç kişi birden ikramiye kazanabiliyor. Diyelim ki bu kez para hemen yanındaki komşuya çıktı. Sen bilet bile almamıştın, hesabındaki para da yerli yerinde duruyor. Sonraki altı ayda senin durumundaki ailelerin otomobil alma ihtimali nasıl değişti?",
-      "choices": [
-        "Otomobil alma ihtimalleri arttı",
-        "Kayda değer bir değişiklik olmadı"
-      ],
-      "payoff": "Araştırmacıların hesabına göre hemen yan evde birinin ikramiye kazanması, bir ailenin otomobil satın alma olasılığını yaklaşık yedi puan artırdı. Bu fark, her yüz ailede fazladan yedi otomobil alıcısı demek. Üstelik bu etki, çekilişe hiç katılmayan ailelerde görülüyordu. En çok kullandıkları otomobiller de ortalama altı ay daha yeniydi.\n\nİnsanın aklına yan evin önünde pırıl pırıl bir BMW geliyor. Komşular birbirine özenmiş olmalı, değil mi? Oysa piyangodan BMW kazananların çoğu arabayı satmış ya da yerine nakit almıştı. Kapının önünde hangi arabanın durduğunu anketle öğrenebilirsin. İki komşunun o kapının önünde ne konuştuğu ise hâlâ bir sır.",
-      "teaser": "Bilet bile almadın. Altı ay sonra araştırmacılar kapının önünde hangi araba var diye soruyor.",
-      "topic": "Seçimler",
-      "bridges": [
-        "Popülerliğin gücü",
-        "Para kuralları değiştirince",
-        "Ortamı sezmek"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      36,
-      34,
-      1
-    ]
-  },
-  {
-    "key": "free",
-    "source": {
-      "label": "Shampanier, Mazar & Ariely · 2007",
-      "url": "https://people.duke.edu/~dandan/webfiles/PapersPI/Zero%20as%20a%20Special%20Price.pdf"
-    },
-    "en": {
-      "title": "Can one cent flip a chocolate vote?",
-      "hook": "At an MIT cafeteria till, customers could add one chocolate to their order, a Hershey’s Kiss for a cent or a Lindt truffle for fourteen. Most chocolate takers picked Lindt. Researchers knocked a cent off each price, leaving the gap exactly the same. Which treat won the new vote?",
-      "choices": [
-        "The Lindt truffle at 13 cents",
-        "The free Hershey’s Kiss"
-      ],
-      "payoff": "Among customers who took a chocolate, Lindt’s share plunged from 79% to 29%. The price signs changed roughly every forty minutes, so the researchers were comparing different groups of people. We can’t tell how any one shopper would have picked on a second visit.\n\nHere’s why the lunch mattered. Everyone was paying for something anyway. Nobody needed to dig out a wallet just to buy a sweet. The gap was still thirteen cents, but look at what the Lindt now cost you. To take it home, you had to turn down a gift.",
-      "teaser": "At an MIT cafeteria, two prices fell. The gap between them stayed exactly the same.",
-      "topic": "Choices",
-      "bridges": [
-        "Another taste test",
-        "A free hour",
-        "Cash left behind"
-      ]
-    },
-    "tr": {
-      "title": "Bir sent çikolata yarışının galibini değiştirir mi?",
-      "hook": "MIT’de bir kafeteryanın kasasında yemeğinin yanına tek bir çikolata alabiliyordun. Hershey’s Kiss bir sent, Lindt trüf ise on dört sentti ve çikolata alanların çoğu Lindt’i seçti. Araştırmacılar iki fiyatı da birer sent indirince aradaki fark yine aynı kaldı. Bu kez çoğunluk hangisini seçti?",
-      "choices": [
-        "On üç sentlik Lindt trüfü",
-        "Bedava Hershey’s Kiss’i"
-      ],
-      "payoff": "Çikolata alanlar arasında Lindt’i seçenlerin oranı %79’dan %29’a düştü. Fiyat etiketleri yaklaşık kırk dakikada bir değişiyordu. Yani bu rakamlar farklı müşteri gruplarının seçimlerini gösteriyor. Aynı kişilerin iki ayrı fiyat karşısında nasıl karar vereceğini bilmiyoruz.\n\nPeki deneyi neden yemek sırasında yaptılar? Kasaya gelen herkes zaten bir şeylerin parasını ödeyecekti. Kimsenin sırf çikolata için cüzdanını çıkarması gerekmiyordu. Aradaki fiyat farkı da hâlâ on üç sentti. Ama bir de Lindt’i seçmenin artık sana neye mal olduğunu düşün. O çikolatayı almak için sana uzatılan bir hediyeyi geri çevirmen gerekiyordu.",
-      "teaser": "MIT’de bir kafeteryada iki fiyat da düştü. Aradaki fark hiç değişmedi.",
-      "topic": "Seçimler",
-      "bridges": [
-        "Bir tadım daha",
-        "Bedava bir saat",
-        "Geride kalan para"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      30,
-      4,
-      35
-    ]
-  },
-  {
-    "key": "cockatoos",
-    "source": {
-      "label": "Max Planck Institute of Animal Behavior · 2021",
-      "url": "https://www.mpg.de/17217291/0718-ornr-clever-cockatoos-learn-through-social-interaction-987453-x"
-    },
-    "en": {
-      "title": "Who taught Sydney’s cockatoos to raid the bins?",
-      "hook": "A sulphur-crested cockatoo prises up a wheelie bin lid, braces it with one foot and sidesteps along the rim until the lid flips over. In Sydney, by the end of 2019, people in 44 areas had seen birds opening bins. Which suburbs tended to report the trick next?",
-      "choices": [
-        "Those near an earlier sighting",
-        "Scattered suburbs across the city"
-      ],
-      "payoff": "The reports spread fastest between neighbours. Then the researchers spotted something a map couldn’t show. Birds in different suburbs had developed local styles for handling practically identical lids. The evidence points to cockatoos picking up the trick from each other, though one bird in northern Sydney appears to have invented it independently.\n\nAt three popular raiding spots, researchers marked around 500 birds with tiny dots of paint. Only about one in ten could open a bin. The others had a perfectly good way to get lunch. They waited for a specialist to arrive.",
-      "teaser": "In one suburb, a bird learns a trick. Soon, whole neighbourhoods have their own styles.",
-      "topic": "Wildlife",
-      "bridges": [
-        "Another clever pupil",
-        "A hit goes viral",
-        "Word gets around"
-      ]
-    },
-    "tr": {
-      "title": "Sidney’de kakadulara çöp kutusu açmayı kim öğretti?",
-      "hook": "Sarı tepeli bir kakadu, tekerlekli çöp kutusunun kapağını gagasıyla kaldırıyor. Bir ayağıyla kapağı tutup kutunun kenarında yan yan ilerliyor ve kapak geriye düşüyor. 2019 yılının sonuna gelindiğinde Sidney’in 44 semtinden bu yönde haber gelmişti. Peki bu numara en hızlı nerelere yayılıyordu?",
-      "choices": [
-        "Daha önce görüldüğü semtlerin çevresine",
-        "Şehrin dört yanına dağılmış semtlere"
-      ],
-      "payoff": "Haberler en hızlı komşu semtlerden geliyordu. Sonra araştırmacılar haritaya bakarak göremeyecekleri bir ayrıntı fark etti. Kapaklar hemen hemen aynıydı ama her semtin kuşları onları açmak için kendilerine özgü bir yol bulmuştu. Bulgular, kakaduların birbirlerini izleyerek öğrendiğine işaret ediyor. Hatta Sidney’in kuzeyinde bir kuş bu numarayı kendi başına keşfetmiş gibi görünüyor.\n\nAraştırmacılar kuşların sık uğradığı üç bölgede yaklaşık 500 kakaduyu küçük boya noktalarıyla işaretledi. Her on kuştan yalnızca biri kapağı açabiliyordu. Geri kalanların da öğle yemeği için gayet iyi bir planı vardı. İşin ustası gelene kadar bekliyorlardı.",
-      "teaser": "Bir semtte bir kuş yeni bir numara öğreniyor. Derken her mahallenin kendi usulü ortaya çıkıyor.",
-      "topic": "Yaban hayatı",
-      "bridges": [
-        "Başka bir zeki öğrenci",
-        "Bir şarkının yükselişi",
-        "Haber yayılıyor"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      40,
-      36,
-      41
-    ]
-  },
-  {
-    "key": "bumblebees",
-    "source": {
-      "label": "Bridges et al. · Nature · 2024",
-      "url": "https://chittkalab.sbcs.qmul.ac.uk/2024/s41586-024-07126-4.htm"
-    },
-    "en": {
-      "title": "Could a bee learn a move that paid nothing?",
-      "hook": "Inside a puzzle box sat a drop of sugar water. A bumblebee could reach it by pushing a red tab, but a blue tab blocked the way. Moving blue earned nothing. One colony had 24 days to try. Other bees spent far less time with a trained partner. Which group managed to open the box?",
-      "choices": [
-        "Bees with weeks of unaided practice",
-        "Some bees with a trained partner"
-      ],
-      "payoff": "Across three colonies working without a trained bee, nobody opened a box. Of the 15 bees paired with an experienced forager, five later solved it on their own. Even the experienced bees had needed a temporary sweet reward under the blue tab during training. Their pupils never got that bonus.\n\nThen the team looked at the footage. All five successful learners had worked with bees that squeezed between the parts, almost merging the two moves. The sample was small, but it raises a lovely question. How much depends on which teacher you get?",
-      "teaser": "To get the sugar, a bee had to move two tabs in order. One colony had 24 days to try.",
-      "topic": "Wildlife",
-      "bridges": [
-        "Learning on the move",
-        "A city catches on",
-        "A different sweet reward"
-      ]
-    },
-    "tr": {
-      "title": "Bir arı, ödül getirmeyen hamleyi öğrenebilir mi?",
-      "hook": "Kutunun içinde bir damla şekerli su var. Bir bombus arısının ona ulaşmak için kırmızı parçayı itmesi gerekiyor ama önünde mavi bir parça duruyor. Maviyi oynatmanın ödülü yok. Bir koloni 24 gün boyunca denedi, başka arılarsa işi bilen bir eşle çok daha kısa süre çalıştı. Kutuyu kim açabildi?",
-      "choices": [
-        "Haftalarca kendi başına deneyenler",
-        "İşi bilen bir eşle çalışanların bir kısmı"
-      ],
-      "payoff": "Eğitimli bir arının bulunmadığı üç kolonide tek bir kutu bile açılmadı. Deneyimli bir eşle çalışan 15 arıdan beşi ise daha sonra kutuyu tek başına açtı. Üstelik araştırmacılar, işi öğreten arıları eğitirken mavi parçanın altına bir süreliğine tatlı bir ödül koymak zorunda kalmıştı. Öğrenciler bu ödülü hiç almadı.\n\nGörüntülerde ilginç bir ayrıntı vardı. Başarılı beş arının da öğretmeni, parçaların arasına sıkışarak iki hamleyi neredeyse tek harekette yapıyordu. Bu kadar az örnekle kesin bir sonuca varmak güç. Yine de insan merak ediyor. Acaba öğretmenimiz değişse neleri başarırdık?",
-      "teaser": "Şekere ulaşmak için iki parçayı sırayla itmek gerekiyordu. Bir arı kolonisine 24 gün verildi.",
-      "topic": "Yaban hayatı",
-      "bridges": [
-        "Yolda öğrenmek",
-        "Bir şehir öğreniyor",
-        "Başka bir tatlı ödül"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      42,
-      39,
-      38
-    ]
-  },
-  {
-    "key": "crows",
-    "source": {
-      "label": "Cornell, Marzluff & Pecoraro · 2012",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/21715408/"
-    },
-    "en": {
-      "title": "How far can a bad reputation travel among crows?",
-      "hook": "Near Seattle, researchers wore a distinctive mask while catching wild crows, fitting them with identification bands and letting them go. Afterwards, the birds squawked when that face came back. At one site the team kept coming back for five years. What happened to the uproar?",
-      "choices": [
-        "The scolding grew more frequent",
-        "The scolding gradually died away"
-      ],
-      "payoff": "The rate of scolding doubled. The warning spread at least 1.2 kilometres from where the birds had been caught. Some crows with no band on their legs sounded the alarm even when alone. Youngsters that had learned the warning from their parents could deliver it independently.\n\nThe rumour lost a little precision along the way. When researchers brought out other masks, birds that had actually been caught were better at telling the faces apart. Imagine the advantage of getting a warning before you’ve ever met someone. Now imagine being the person who looks a bit like them.",
-      "teaser": "For five years, the same masked face kept turning up near Seattle. The crows had opinions.",
-      "topic": "Wildlife",
-      "bridges": [
-        "Mistaken identity",
-        "An early memory",
-        "A protective neighbour"
-      ]
-    },
-    "tr": {
-      "title": "Kargalar arasında kötü şöhret ne kadar uzağa gider?",
-      "hook": "Seattle yakınlarında araştırmacılar, yabani kargaları yakalayıp ayaklarına tanıtım halkası takarken yüzlerine ayırt edici bir maske geçirdi. Serbest kalan kargalar daha sonra bu maskeyi kimin yüzünde görseler bağırmaya başladı. Ekip bir bölgede beş yıl boyunca ziyaretlerini sürdürdü. Zamanla bu yaygaraya ne oldu?",
-      "choices": [
-        "Giderek sıklaştı",
-        "Giderek seyrekleşti"
-      ],
-      "payoff": "Kargaların maskeye bağırma sıklığı iki katına çıktı. Tepki, kuşların yakalandığı yerden en az 1,2 kilometre öteye yayıldı. Ayağında halka olmayan bazı kargalar, yanlarında başka kuş yokken bile alarm veriyordu. Anne babalarından bu tepkiyi öğrenen yavrular da maskeyi görünce kendi başlarına bağırmaya başlıyordu.\n\nFakat haber kulaktan kulağa yayılırken bir ayrıntı bulanıklaşmıştı. Araştırmacılar farklı maskelerle ortaya çıkınca yüzleri en iyi ayırt edenler, bizzat yakalanmış olan kuşlardı. Biriyle daha karşılaşmadan onun hakkında uyarı almanın ne büyük avantaj olduğunu düşün. Şimdi de o kişiye birazcık benzeyen birinin yerinde olduğunu hayal et.",
-      "teaser": "Seattle yakınlarında beş yıl boyunca aynı maskeli yüz belirdi. Kargaların da söyleyecekleri vardı.",
-      "topic": "Yaban hayatı",
-      "bridges": [
-        "Karışan yüzler",
-        "Eski bir anı",
-        "Koruyucu bir komşu"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      31,
-      33,
-      43
-    ]
-  },
-  {
-    "key": "bats",
-    "source": {
-      "label": "Current Biology · 2022",
-      "url": "https://www.sciencedirect.com/science/article/pii/S0960982221015347"
-    },
-    "en": {
-      "title": "Can a passenger learn a route upside down?",
-      "hook": "An Egyptian fruit bat pup spent two hours in a tree beside its cave. On earlier nights its mother had carried it upside down to a particular tree 850 metres away. Tonight the pup would fly alone. With dozens of fruit trees along the route, where would it stop first?",
-      "choices": [
-        "At the familiar drop-off tree",
-        "At a nearer fruit tree"
-      ],
-      "payoff": "The GPS track followed a highway the pup could have seen on those rides. It turned off at the right place, flew past dozens of fruit trees and landed where its mother had left it on earlier nights. It visited a new tree on the return trip.\n\nSix young bats tracked on their first independent journeys headed for their last drop-off trees. The tracks can’t tell us exactly which landmarks they used. But think about the view from that upside-down seat. A passenger can be learning every turn long before anyone hands over the wheel.",
-      "teaser": "A young bat heads out alone for the first time. Its mother used to carry it along this road.",
-      "topic": "Wildlife",
-      "bridges": [
-        "A tougher route",
-        "Old paths in water",
-        "A winged apprentice"
-      ]
-    },
-    "tr": {
-      "title": "Baş aşağı giderken yol öğrenebilir misin?",
-      "hook": "Bir Mısır meyve yarasası yavrusu mağaranın yanındaki ağaçta iki saat geçirdi. Önceki gecelerde annesine baş aşağı asılıp 850 metre ötedeki bir ağaca kadar yolculuk etmişti. Bu gece annesi yanında olmadan tek başına uçacaktı. Yol boyunca onlarca meyve ağacı vardı. İlk nerede duracaktı?",
-      "choices": [
-        "Annesinin onu bıraktığı tanıdık ağaçta",
-        "Daha yakındaki bir meyve ağacında"
-      ],
-      "payoff": "GPS kaydında yavrunun, annesiyle yolculuk ederken görmüş olabileceği bir otoyolu izlediği görülüyordu. Tam yerinde yön değiştirdi, onlarca meyve ağacını geçti ve annesinin önceki gecelerde onu bıraktığı ağaca kondu. Yeni bir ağaca uğramayı dönüş yoluna sakladı.\n\nİlk bağımsız yolculuklarında izlenen altı yavrunun her biri, annesinin onu en son bıraktığı ağaca yöneldi. Karanlıkta yollarını bulurken tam olarak hangi işaretlerden yararlandıklarını GPS kaydından anlayamıyoruz. Yine de dünyaya bir an o baş aşağı yolcunun gözünden bak. Bazen bir yolcu, direksiyona geçmesine daha çok varken bile yolun her dönüşünü öğreniyor.",
-      "teaser": "Yavru yarasa ilk kez tek başına uçuyor. Daha önce bu yoldan annesine tutunarak geçti.",
-      "topic": "Yaban hayatı",
-      "bridges": [
-        "Daha zor bir rota",
-        "Sudaki eski yollar",
-        "Kanatlı bir çırak"
-      ]
-    },
-    "correct": 0,
-    "doors": [
-      32,
-      20,
-      40
-    ]
-  },
-  {
-    "key": "reef",
-    "source": {
-      "label": "Nature Communications · 2020",
-      "url": "https://www.nature.com/articles/s41467-020-19958-5.pdf#page=3",
-      "extra": {
-        "label": "PubMed Central · 2020",
-        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7721709/"
-      }
-    },
-    "en": {
-      "title": "What drew a swarm back to an underwater farm?",
-      "hook": "On a reef in Belize, a small fish called the longfin damselfish tends a patch of algae. By day, tiny shrimp-like animals called mysids gather above some of these gardens. At night they vanish. Researchers tested the smells that might guide them back. Which scent attracted them?",
-      "choices": [
-        "The algae growing in the garden",
-        "The fish guarding the garden"
-      ],
-      "payoff": "In the scent tests, mysids showed no preference for the smell of the algae. They were drawn to the fish. When researchers temporarily removed the resident fish from its patch, attacks on the swarm jumped. The gardener was also a bodyguard.\n\nAnd the bodyguard appeared to get paid. Fish with swarms chased intruders more often and fed less frequently, yet showed signs of greater energy reserves. One possible explanation drifted down from the swarm itself. The animals’ waste supplies nutrients that can fertilise the crop. Imagine tenants who pay rent simply by digesting lunch.",
-      "teaser": "On a reef in Belize, tiny tenants vanish after dark. By day they gather above the same crop.",
-      "topic": "Wildlife",
-      "bridges": [
-        "Another way to eat",
-        "A favour for a stranger",
-        "A living shelter"
-      ]
-    },
-    "tr": {
-      "title": "Sürüyü su altındaki tarlaya hangi koku çekiyordu?",
-      "hook": "Belize açıklarında bir mercan resifinde, küçük bir balık kendine ayırdığı alanda yosun yetiştiriyor. Gündüzleri bu bahçelerin bazılarının üstünde karidesi andıran, misid denen minik canlılar toplanıyor. Geceleri ortadan kayboluyorlar. Araştırmacılar geri dönerken onlara yol gösterebilecek kokuları sınadı. Misidleri hangi koku kendine çekti?",
-      "choices": [
-        "Bahçede yetişen yosunun kokusu",
-        "Bahçeyi koruyan balığın kokusu"
-      ],
-      "payoff": "Koku deneylerinde yosunun kokusu misidlerin ilgisini çekmedi. Balığın kokusuna ise yöneldiler. Araştırmacılar bahçenin sahibi olan balığı bir süreliğine uzaklaştırınca sürüye yönelik saldırılar birden arttı. Bahçıvan aynı zamanda sürünün korumalığını yapıyordu.\n\nGörünüşe bakılırsa balık da emeğinin karşılığını alıyordu. Bahçesinde sürü bulunan balıklar daha sık davetsiz misafir kovalıyor, daha seyrek besleniyordu. Buna rağmen vücutlarında daha fazla enerji depoladıklarına dair işaretler vardı. Olası açıklamalardan biri, yukarıdaki sürüden usulca dibe çöküyordu. Misidlerin atıklarındaki besin maddeleri yosunlara gübre olabiliyordu. Bir düşün, bu kiracıların kirayı ödemek için öğle yemeğini sindirmeleri yeterli.",
-      "teaser": "Belize’de bir resifin minik kiracıları hava kararınca kayboluyor. Gündüz aynı tarlada toplanıyorlar.",
-      "topic": "Yaban hayatı",
-      "bridges": [
-        "Başka bir sofra",
-        "Bir yabancıya iyilik",
-        "Canlı bir barınak"
-      ]
-    },
-    "correct": 1,
-    "doors": [
-      39,
-      35,
-      21
     ]
   }
 ];

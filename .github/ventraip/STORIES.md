@@ -1,71 +1,114 @@
-# Rabbit Holes · True stories
+# Neon Rabbit Holes · 9.3
 
-The 20 stories are available in English and Turkish. These are original short retellings of published investigations, experiments and field observations. The questions ask readers to predict the result in that particular setting. The reveals give the finding and relevant limits.
+These bilingual stories use fictional scenes and choices. Each chapter lists the work, research or background reading that informs it. External links open only on request.
 
-## Try three paths
+## How much of your personality did you actually choose?
 
-- Start at Parkes and follow the next signal to Jocelyn Bell. Follow the mark on paper to Neptune, then see how the same astronomer handled Mercury.
-- From the sleeping teenager, follow a memory of language to bees that learn a new skill. Next, watch how the trick of opening a wheelie bin spreads in Sydney.
-- Follow the eight music charts into the Dutch lottery, then visit the day care centres in Haifa. Consider what happens when a private decision becomes public.
+### 1 · The promise on side B / B yüzündeki söz
 
-## Source index
+- [Stanford Encyclopedia of Philosophy · Personal Identity, §1](https://plato.stanford.edu/entries/identity-personal/)
 
-Use the original publication or institutional account linked beside each story. Some links open PDFs. A press summary, author’s account or secondary history is labelled with its publisher. Further links are provided when a separate example or an accessible edition is useful.
+### 2 · The price of the front seat / Ön koltuğun bedeli
 
-### Space · Uzay
+- [Assor, Roth & Deci · The emotional costs of parents’ conditional regard (2004)](https://pubmed.ncbi.nlm.nih.gov/14686884/)
 
-- **Why did the universe keep calling at lunchtime?** Evren neden hep öğle arasında arıyordu?  
-  [Petroff et al. · MNRAS 2015](https://academic.oup.com/mnras/article/451/4/3933/1119649) · [arXiv · 1504.02165](https://arxiv.org/abs/1504.02165)
-- **What was ticking every 1.33 seconds?** Gökyüzünde 1,33 saniyede bir neyin nabzı atıyordu?  
-  [Jocelyn Bell Burnell · Proceedings of Science](https://pos.sissa.it/099/014/pdf#page=3) · [PBS · A Science Odyssey](https://www.pbs.org/wgbh/aso/databank/entries/dp67be.html)
-- **How do you fix a computer 24 billion km away?** 24 milyar km uzaktaki bilgisayar nasıl onarılır?  
-  [NASA Jet Propulsion Laboratory · 2024](https://www.jpl.nasa.gov/news/nasas-voyager-1-resumes-sending-engineering-updates-to-earth/)
-- **Could you find a planet with a pencil?** Kalemle bir gezegen bulabilir misin?  
-  [NASA History · 2021](https://www.nasa.gov/history/175-years-ago-astronomers-discover-neptune-the-eighth-planet/) · [ABC Science · 2009](https://www.abc.net.au/science/archive/articles/2009/07/27/3169109.htm)
-- **What became of the Sun’s missing planet?** Merkür’ün yörüngesinin içindeki gezegen nereye gitti?  
-  [Sheehan & Misch · The Antiquarian Astronomer, 2016](https://societyforthehistoryofastronomy.com/wp-content/uploads/2018/07/aa10.pdf#page=4) · [Smithsonian Magazine](https://www.smithsonianmag.com/smart-news/why-everyone-went-wild-goose-chase-looking-planet-vulcan-180964822/)
+### 3 · The woman on the other side of the glass / Camın öbür tarafındaki kadın
 
-### Mind · Zihin
+- [C. G. Jung · Two Essays on Analytical Psychology, CW 7 · IAAP abstracts](https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/)
+- [APA Dictionary of Psychology · Persona](https://dictionary.apa.org/persona)
 
-- **Can you answer a question from inside a dream?** Rüyadayken dışarıdan gelen bir soruyu yanıtlayabilir misin?  
-  [Konkoly et al. · 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8162929/)
-- **Would you defend a jam you just turned down?** Az önce beğenmediğin reçeli savunur muydun?  
-  [Hall et al. · 2010](https://www.lucs.lu.se/fileadmin/user_upload/lucs/2011/01/Hall-et-al.-2010-Magic-at-the-Marketplace-Choice-Blindness-for-the-Taste-of-Jam-and-the-Smell-of-Tea.pdf#page=1)
-- **Would you notice a new face halfway through a chat?** Sana yol soran kişi bir anda değişse fark eder misin?  
-  [Simons & Levin · 1998](https://link.springer.com/article/10.3758/BF03208840)
-- **Can you memorise a city and forget a sketch?** Koca bir şehri ezberleyip bir çizimi unutabilir misin?  
-  [Woollett & Maguire · 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3268356/)
-- **What stays of a language you heard before you spoke?** Konuşmadan önce duyduğun bir dilden geriye ne kalır?  
-  [Choi, Broersma & Cutler · 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5514759/)
+### 4 · Who got to call it loyalty? / Buna sadakat adını kim verdi?
 
-### Choices · Seçimler
+- [Nadeem J. Z. Hussain · The role of life in the Genealogy · Cambridge University Press](https://www.cambridge.org/core/books/abs/nietzsches-on-the-genealogy-of-morality/role-of-life-in-the-genealogy/6788510378B87A005AA7D2AA813C0174)
+- [Stanford Encyclopedia of Philosophy · Nietzsche’s Life and Works](https://plato.stanford.edu/entries/nietzsche-life-works/)
 
-- **Can you put a price on a teacher’s patience?** Bir öğretmenin sabrına fiyat biçilir mi?  
-  [Uri Gneezy & Aldo Rustichini · 2000](https://rady.ucsd.edu/_files/faculty-research/uri-gneezy/fine.pdf)
-- **Would cash help a lost wallet find its owner?** Bir cüzdanın içindeki para sahibini bulmayı kolaylaştırır mı?  
-  [University of Michigan · 2019](https://www.si.umich.edu/about-umsi/news/moral-concerns-override-desire-profit-finding-lost-wallet)
-- **Would the same song win in eight parallel worlds?** Sekiz paralel evrende de aynı şarkı mı kazanırdı?  
-  [Salganik, Dodds & Watts · 2006](https://www.bitbybitbook.com/en/1st-ed/running-experiments/exp-advice/zero-variable-cost/)
-- **Can a lottery change a life next door?** Piyango yan komşuya çıkarsa sana ne olur?  
-  [Kuhn et al. · IZA, 2010](https://www.iza.org/publications/dp/4950)
-- **Can one cent flip a chocolate vote?** Bir sent çikolata yarışının galibini değiştirir mi?  
-  [Shampanier, Mazar & Ariely · 2007](https://people.duke.edu/~dandan/webfiles/PapersPI/Zero%20as%20a%20Special%20Price.pdf)
+### 5 · Leave my name off the poster / Afişe adımı yazmayın
 
-### Wildlife · Yaban hayatı
+- [Al-Ghazali · On Intention, Sincerity and Truthfulness, Book 37 · Islamic Texts Society](https://its.org.uk/catalogue/al-ghazali-on-intention-sincerity-and-truthfulness-paperback/)
+- [Al-Ghazali · Ihya, vol. IV · Will or Intention](https://ghazali.org/books/ihya-v4.pdf#page=165)
 
-- **Who taught Sydney’s cockatoos to raid the bins?** Sidney’de kakadulara çöp kutusu açmayı kim öğretti?  
-  [Max Planck Institute of Animal Behavior · 2021](https://www.mpg.de/17217291/0718-ornr-clever-cockatoos-learn-through-social-interaction-987453-x)
-- **Could a bee learn a move that paid nothing?** Bir arı, ödül getirmeyen hamleyi öğrenebilir mi?  
-  [Bridges et al. · Nature · 2024](https://chittkalab.sbcs.qmul.ac.uk/2024/s41586-024-07126-4.htm)
-- **How far can a bad reputation travel among crows?** Kargalar arasında kötü şöhret ne kadar uzağa gider?  
-  [Cornell, Marzluff & Pecoraro · 2012](https://pubmed.ncbi.nlm.nih.gov/21715408/)
-- **Can a passenger learn a route upside down?** Baş aşağı giderken yol öğrenebilir misin?  
-  [Current Biology · 2022](https://www.sciencedirect.com/science/article/pii/S0960982221015347)
-- **What drew a swarm back to an underwater farm?** Sürüyü su altındaki tarlaya hangi koku çekiyordu?  
-  [Nature Communications · 2020](https://www.nature.com/articles/s41467-020-19958-5.pdf#page=3) · [PubMed Central · 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7721709/)
+### 6 · A thought with a thumb of its own / Parmağına söz geçiren düşünce
 
-## Offline behaviour
+- [Bernstein et al. · Decentering and Related Constructs (2015)](https://pubmed.ncbi.nlm.nih.gov/26385999/)
 
-The code in `trail-stories.js` holds the text and source URLs. `trail-data.js` keeps IDs 0–23 for the original readings and appends IDs 24–43. The three paths on each new reading use hand-written connections, and all 44 readings are reachable from any start. Local Library suggestions use shared words. Reading and revealing a story do not send out a request. Following a reference opens a new tab without a referrer.
+### 7 · Take away every borrowed thing / Başkasından aldığın her şeyi çıkar
 
-The reader remembers the latest trail separately per language, with an opened flag on revealed steps. It does not record which option was chosen. Returning to a finished story in that trail shows the answer, while starting from the catalogue gives a fresh choice.
+- [Stanford Encyclopedia of Philosophy · Authenticity, §1.2](https://plato.stanford.edu/entries/authenticity/)
+
+### 8 · Who is asking? / Bu soruyu soran kim?
+
+- [Stanford Encyclopedia of Philosophy · Phenomenological Approaches to Self-Consciousness](https://plato.stanford.edu/entries/self-consciousness-phenomenological/)
+
+## The pianist vanished at the interval
+
+### 1 · Watch the white gloves / Beyaz eldivenleri izle
+
+- [Simons & Chabris · Perception (1999)](https://journals.sagepub.com/doi/10.1068/p281059)
+
+### 2 · The travelling moon / Yer değiştiren hilal
+
+- [Rensink, O’Regan & Clark · Psychological Science (1997)](https://journals.sagepub.com/doi/10.1111/j.1467-9280.1997.tb00427.x)
+
+### 3 · Two notes in the dark / Karanlıkta iki nota
+
+- [Raveh & Lavie · Attention, Perception, & Psychophysics (2015)](https://pubmed.ncbi.nlm.nih.gov/25287617/)
+
+### 4 · A painting grows handles / Tabloya kulp takılıyor
+
+- [Loftus & Palmer · Journal of Verbal Learning and Verbal Behavior (1974)](https://www.sciencedirect.com/science/article/pii/S0022537174800113)
+
+### 5 · The woman in the hinge / Menteşedeki kadın
+
+- [Drew, Võ & Wolfe · Psychological Science (2013)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3964612/)
+
+### 6 · Your name under the hinge / Menteşenin altında senin imzan
+
+- [Fischhoff · Journal of Experimental Psychology, Human Perception and Performance (2025)](https://pubmed.ncbi.nlm.nih.gov/39913490/)
+
+## The bus that lost eleven people
+
+### 1 · Two green ticks / İki yeşil tik
+
+- [Muller & Furth · Transfer scheduling and control, 2009](https://www.worldtransitresearch.info/research/32/)
+- [Kieu et al. · Timed transfers in South East Queensland, 2017](https://www.sciencedirect.com/science/article/abs/pii/S0968090X1730058X)
+
+### 2 · The price of waiting / Beklemenin bedeli
+
+- [Manheim & Garrabrant · Variants of Goodhart’s law, 2018](https://arxiv.org/abs/1803.04585)
+- [Bevan & Hood · Targets and gaming in public services, 2006](https://onlinelibrary.wiley.com/doi/full/10.1111/j.1467-9299.2006.00600.x)
+
+### 3 · The passenger who stopped complaining / Şikâyet etmekten vazgeçen yolcu
+
+- [International Transport Forum · Bus service in Korea, p. 39](https://www.itf-oecd.org/sites/default/files/docs/lee-korean-casestudy.pdf#page=39)
+- [Donella Meadows · Leverage Points, 1999](https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/)
+
+### 4 · The arithmetic of a closed door / Kapanan kapının hesabı
+
+- [Muller & Furth · Transfer scheduling and control, 2009](https://www.worldtransitresearch.info/research/32/)
+- [Kieu et al. · Timed transfers in South East Queensland, 2017](https://www.sciencedirect.com/science/article/abs/pii/S0968090X1730058X)
+
+### 5 · The four-minute experiment / Dört dakikalık deney
+
+- [World Bank · Assumptions behind difference-in-differences, 2013](https://blogs.worldbank.org/en/impactevaluations/often-unspoken-assumptions-behind-difference-difference-estimator-practice)
+- [Donella Meadows · Leverage Points, 1999](https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/)
+
+### 6 · The woman with the second ticket / İkinci biletin sahibi
+
+- [Donella Meadows · Leverage Points, 1999](https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/)
+- [Manheim & Garrabrant · Variants of Goodhart’s law, 2018](https://arxiv.org/abs/1803.04585)
+
+
+## Personal-library conceptual discoveries (review revision 2)
+
+A local bilingual lens vocabulary recognises ten transferable mechanisms
+(feedback, proxy metrics, selection, attention, trade-offs, expectations,
+adaptation, agency, thresholds and alternative causal paths). Each lens
+displays the source expression and its limitations, and can suggest a
+different expression in another saved article or card. It does not claim
+the original authors agree. Later matches jump to their exact offsets.
+For unfamiliar material the reading cues, literal search and manual pairing
+remain available. Saved links without text cannot support conceptual lenses.
+Saving a hypothesis attaches the current record and the highest-ranked peer
+(at most two references, preserving backup compatibility). All analysis
+is performed locally in the selected language; no API or external lookup
+is used. The lens vocabulary is intentionally finite, not generative.

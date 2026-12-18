@@ -837,6 +837,12 @@ function library(focus) {
     }
   }
 
+  // Rabbit Holes offers a paste editor for saved titles. The reader
+  // must still explicitly request an import to contact an outside site.
+  shelf.addEventListener('add-saved-text',event=>{
+    const item=savedTexts().find(a=>a.language===language&&a.id===event.detail&&!a.body.trim());
+    if(item)editArticle(item);
+  });
   saveButton.onclick = () => editArticle();
   query.oninput = () => draw();
   filter.onchange = () => draw();

@@ -1,42 +1,54 @@
 'use strict';
 
-// Rabbit Holes use only local material. A bookmark contains typed pointers
-// and positions plus reveal state, never guesses, titles or search terms.
+// A trail stores only local references, offsets and fictional scene choices.
+// It never contains the text of a highlight, search, article, URL or note.
 const Trails = (() => {
-  const stories = () => TrailData[language];
+  const stories = () => TrailData[language]||[];
+  const ready = () => !!stories()[0]?.series && typeof InquirySources!=='undefined';
   const trim = (v,n=86) => CollisionSources.trim(v,n);
-  const libraryKeyFor = () => 'neon-rabbit-hole-v1-'+language;
-  const brand = () => text('Neon Rabbit Holes','Neon Rabbit Holes');
+  const libraryKeyFor = () => 'neon-investigation-v1-'+language;
+  const previousKey = () => 'neon-rabbit-hole-v1-'+language;
+  const brand = () => 'Neon Rabbit Holes';
   const titleFor = row => row.insight ? text('Insight','Çıkarım') : CollisionSources.label(row.kind,language);
   const originName = row => ['note','highlight'].includes(row.kind) ? row.origin || titleFor(row) : row.name;
-  const question = index => stories()[index].title;
   const stepOf = (row,offset=0) => ({key:row.key,offset});
-  const same = (a,b) => a.key ? a.key===b.key && a.offset===b.offset && a.lens===b.lens : a.id===b.id;
-  const glyphs = ['brain','clock','chart','cpu','palette','leaf'];
-  const firstStory=24;
-  const hasStories=typeof TrueStories!=='undefined' && TrueStories.length>0;
-  const series=i=>i<firstStory?Math.floor(i/4):[6,0,2,5][Math.floor((i-firstStory)/5)];
-  const topicIcon=i=>glyphs[series(i)]||'telescope';
+  const series = i => ['identity','attention','systems'].indexOf(stories()[i].series);
+  const topicIcon = i => ['brain','telescope','chart'][series(i)]||'book';
+  const chapterNumber = s => text('Chapter ','Bölüm ')+s.part+' / '+s.total;
+  const starters = () => stories().flatMap((s,i)=>s.part===1?[i]:[]);
+  const paragraphs = s => s.split(/\n\n/).map(p=>`<p>${esc(p)}</p>`).join('');
+  function waitForUpdate(){
+    screen(brand(),`<p>${text('New investigations are installing. Reopen Discover in a moment.','Yeni araştırmalar yükleniyor. Birazdan Keşfet’i tekrar aç.')}</p>`,false);
+  }
+
   const chevron = () => glyph('next',17);
   const arrow = '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
   const rabbit = '<svg width="24" height="24" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 24H9c-6 0-6-9 1-11C8 10 4 3 6 2s6 5 8 9c1-6 5-10 6-9s0 8-2 11c2 1 5 3 5 6 0 2-1 3-4 3z"/><path d="M11 24c4-4-2-7-4-3m-2 1c-4 2-5-4-1-4"/><circle cx="19" cy="17" r="1" fill="currentColor" stroke="none"/></svg>';
-  let route=[], sessionLang, from='train', feature=hasStories?firstStory:0, shuffle=0;
+  let route=[], sessionLang, from='train', feature=0;
   const maxSteps=40;
-  function resolve(list,source) {
+  const chosen=step=>step && (step.choice===0||step.choice===1);
+  function resolve(list,source,old=false) {
     if(!Array.isArray(list))return [];
     const out=[];
     for(const step of list.slice(-maxSteps)){
-      if(Number.isInteger(step?.id) && stories()[step.id]){
-        const id=step.id;
-        out.push(stories()[id].source && step.seen===true?{id,seen:true}:{id});
-      }
-      else if(typeof step?.key==='string' && source.rows.has(step.key)){
+      if(!old&&Number.isInteger(step?.id)&&stories()[step.id]?.series){
+        out.push({id:step.id,...(chosen(step)?{choice:step.choice}:{})});
+      }else if(typeof step?.key==='string' && source.rows.has(step.key)){
         const row=source.rows.get(step.key);
         const offset=Number.isSafeInteger(step.offset) && step.offset>=0 && step.offset<row.body.length ? step.offset : 0;
-        out.push({...stepOf(row,offset),...([1,2].includes(step.lens)?{lens:step.lens}:{})});
+        if(out.at(-1)?.key!==row.key||out.at(-1)?.offset!==offset)out.push(stepOf(row,offset));
       }
     }
     return out;
+  }
+  function latest(source){
+    // Missing means this is an upgrade. An explicitly cleared trail is [].
+    const saved=Words.load(libraryKeyFor());
+    let exists=false;
+    try{exists=localStorage.getItem(libraryKeyFor())!==null}catch{}
+    if(exists)return {steps:resolve(saved,source)};
+    const old=Words.load(previousKey());
+    return {steps:resolve(old,source,true),legacy:Array.isArray(old)&&old.some(s=>Number.isInteger(s?.id))};
   }
   function bookmark() {
     try {localStorage.setItem(libraryKeyFor(),JSON.stringify(route));return true} catch {return false}
@@ -52,6 +64,7 @@ const Trails = (() => {
     route=steps.slice(-maxSteps);
     render(true);
   }
+  const follow = target => move([...route,target]);
   function openSource(ref) {
     visit([{key:CollisionSources.key(ref),offset:0}]);
   }
@@ -108,7 +121,7 @@ const Trails = (() => {
     if($('rh-new-trail'))$('rh-new-trail').onclick=()=>visit([{id:feature}]);
     renderBackupReminder();
   }
-  function pick() {
+  function pick(append=false,seed="",replace=false) {
     const source=TrailSources.build();
     const kinds=['article','link','highlight','note','bookmark','concept','insight','word'];
     Studio.sheet(text('Explore your library','Kitaplığını keşfet'),`<div class="rh-picker">
@@ -133,15 +146,19 @@ const Trails = (() => {
           'Başlamak için Türkçe bir kayıt ekle veya İngilizce kitaplığın için uygulamanın dilini değiştir.')}</p>`;
       if(results.length>size)box.insertAdjacentHTML('beforeend',`<button id="rh-more">${text('Show more','Daha fazla göster')}</button>`);
     }
-    function refresh(){size=30;results=source.search($('rh-query').value,$('rh-kind').value);draw();box.scrollTop=0}
+    function refresh(){size=30;results=source.search($('rh-query').value,$('rh-kind').value);
+      if(append===true)results=results.filter(r=>r.row.key!==route.at(-1)?.key||r.offset!==route.at(-1)?.offset);
+      draw();box.scrollTop=0}
     $('rh-query').oninput=$('rh-kind').onchange=refresh;
     box.onclick=e=>{
       const hit=e.target.closest('button');if(!hit)return;
       if(hit.id==='rh-more'){size+=30;draw();box.children[size-30]?.focus();return}
       const {row,offset}=results[hit.dataset.item];
-      visit([stepOf(row,offset)]);
+      if(append===true) {modal.close();if(replace)move([...route.slice(0,-1),stepOf(row,offset)]);else follow(stepOf(row,offset))}
+      else visit([stepOf(row,offset)]);
     };
     $('rh-add').onclick=()=>{modal.close();navigate('library');$('save-article').click()};
+    $('rh-query').value=seed;
     refresh();
   }
 
@@ -163,35 +180,31 @@ const Trails = (() => {
       </g><g stroke="${color}" fill="none" stroke-width=".85"><circle cx="60" cy="60" r="47"/><path opacity=".6" d="M27 102A54 54 0 0 1 60 6m17 3a54 54 0 0 1-17 105"/></g>
       <circle cx="77" cy="9" r="2" fill="${color}"/></svg>`;
   }
+
   function discover(){
+    if(!ready())return waitForUpdate();
     const source=TrailSources.build();
-    const last=resolve(Words.load(libraryKeyFor()),source);
-    // Use only this language's existing trail to keep the next feature fresh.
-    if(hasStories){
-      const finished=new Set(last.filter(step=>step.seen).map(step=>step.id));
-      const latest=last.slice().reverse().find(step=>step.seen);
-      feature=latest?latest.id:firstStory;
-      for(let n=0;n<TrueStories.length && finished.has(feature);n++)
-        feature=firstStory+(feature-firstStory+7)%TrueStories.length;
-    }
+    const {steps:last,legacy}=latest(source);
+    feature=0;
     const tail=last.at(-1), recent=source.search().filter(r=>!['note','highlight'].includes(r.row.kind));
     const articleIndex=recent.findIndex(item=>item.row.kind==='article');
     if(articleIndex>0)recent.unshift(...recent.splice(articleIndex,1));
     // Keep a note private until its author intentionally reopens the trail.
-    const caption=!tail?'':tail.key?titleFor(source.rows.get(tail.key)):question(tail.id);
+    const caption=!tail?'':tail.key?titleFor(source.rows.get(tail.key)):stories()[tail.id].title;
     const root=$('overview');
     root.innerHTML=`
       <section id="rh-hero" aria-labelledby="rh-hero-title">
         <div class="rh-hero-content">
           <div class="rh-label">${rabbit} ${brand()}</div>
           <h1 tabindex="-1" id="rh-hero-title" aria-live="polite"></h1>
-          ${hasStories?'<p id="rh-teaser"></p>':''}
-          <div class="rh-meta"><span id="rh-topic"></span><i></i>${text('1 min read','1 dk okuma')}<i></i>${hasStories?text('True story','Gerçek öykü'):text('3 paths','3 yol')}</div>
-          <div class="rh-hero-actions"><button id="rh-start">${text('Follow the rabbit','Tavşanı takip et')} ${arrow}</button>
-            <button id="rh-shuffle" aria-label="${text('Show another question','Başka bir soru göster')}" title="${text('Show another question','Başka bir soru göster')}"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-3.5m4-5C15 8 16 6 19 6h2m-3-3 3 3-3 3"/></svg></button>
+          <p id="rh-teaser"></p>
+          <div class="rh-meta"><span id="rh-topic"></span><i></i><span id="rh-count-parts"></span><i></i>${text('Interactive fiction','Etkileşimli kurgu')}</div>
+          <div class="rh-hero-actions"><button id="rh-start">${text('Start reading','Okumaya başla')} ${arrow}</button>
+            <button id="rh-shuffle" aria-label="${text('Another investigation','Başka bir araştırma')}" title="${text('Another investigation','Başka bir araştırma')}"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-3.5m4-5C15 8 16 6 19 6h2m-3-3 3 3-3 3"/></svg></button>
           </div>
         </div>
       </section>
+      ${legacy?`<p id="rh-legacy">${text('The old questions have retired. Your library, notes and saved ideas are still here.','Eski sorular kaldırıldı. Kitaplığın, notların ve kayıtlı fikirlerin burada.')}</p>`:''}
       ${last.length?`<div class="rh-resume-bar"><button id="rh-resume">${glyph('bookmark',20)}
         <span>${text('Continue trail','Keşfe devam et')} <strong>${esc(caption)}</strong></span>${chevron()}</button>
         <button id="rh-clear">${text('Clear','Temizle')}</button></div>`:''}
@@ -203,46 +216,35 @@ const Trails = (() => {
           `<button id="rh-empty">${glyph('plus',23)}<span><strong>${text('Start with your own article','Kendi makalenle başla')}</strong><small>${text('Turn a saved link, passage or note into a trail.','Kayıtlı bir bağlantı, metin veya notla keşfe çık.')}</small></span>${chevron()}</button>`}</div>
       </section>
       <section class="rh-horizons">
-        <div class="rh-line"><h2>${text('More rabbit holes','Yeni keşifler')}</h2>
-          <button class="rh-link" id="rh-all">${text('All questions','Tüm sorular')} ${chevron()}</button></div>
+        <div class="rh-line"><h2>${text('More investigations','Diğer araştırmalar')}</h2>
+          <button class="rh-link" id="rh-all">${text('All chapters','Tüm bölümler')} ${chevron()}</button></div>
         <div id="rh-options"></div>
       </section>
       <div id="rh-extras"></div>`;
     function show(){
-      $('rh-hero-title').textContent=question(feature);
-      if(hasStories)$('rh-teaser').textContent=stories()[feature].teaser;
-      $('rh-topic').textContent=stories()[feature].topic;
-      const picks=hasStories ? [5,12,15].map(delta=>firstStory+(feature-firstStory+delta)%TrueStories.length) :
-        [4,20,16,8,12,1].map(i=>(i+shuffle)%stories().length).filter(i=>i!==feature).slice(0,3);
-      $('rh-options').innerHTML=picks.map(i=>`<button data-pick="${i}">${scene(i)}
-        <span><small>${esc(stories()[i].topic)}</small><strong>${esc(question(i))}</strong></span></button>`).join('');
+      const s=stories()[feature];
+      $('rh-hero').dataset.book=s.series;
+      $('rh-hero-title').textContent=s.seriesTitle;
+      $('rh-teaser').textContent=s.teaser;
+      $('rh-topic').textContent=s.topic;
+      $('rh-count-parts').textContent=s.total+text(' chapters',' bölüm');
+      const picks=starters().filter(i=>i!==feature);
+      $('rh-options').innerHTML=picks.map(i=>{
+        const item=stories()[i];
+        return `<button data-pick="${i}">${scene(i)}
+          <span><small>${esc(item.topic)} · ${item.total} ${text('chapters','bölüm')}</small><strong>${esc(item.seriesTitle)}</strong></span></button>`;
+      }).join('');
     }
     show();
     $('rh-start').onclick=()=>visit([{id:feature}]);
-    $('rh-shuffle').onclick=()=>{shuffle++;feature=hasStories?firstStory+(feature-firstStory+7)%TrueStories.length:(feature+7)%stories().length;show()};
+    $('rh-shuffle').onclick=()=>{const a=starters();feature=a[(a.indexOf(feature)+1)%a.length];show()};
     $('rh-options').onclick=e=>{
       const node=e.target.closest('[data-pick]');if(node)visit([{id:Number(node.dataset.pick)}]);
     };
     $('rh-all').onclick=()=>{
-      const tabs=hasStories?`<div class="rh-shelves">
-        <button id="rh-all-true">${text('True stories','Gerçek öyküler')} · ${TrueStories.length}</button>
-        <button id="rh-all-classic">${text('Classics','Klasikler')} · ${firstStory}</button></div>`:'';
-      Studio.sheet(text('All rabbit holes','Tüm keşifler'),tabs+'<div class="rh-catalog"></div>');
-      const catalog=modal.querySelector('.rh-catalog');
-      function shelf(real){
-        if(hasStories){
-          $('rh-all-true').setAttribute('aria-pressed',String(real));
-          $('rh-all-classic').setAttribute('aria-pressed',String(!real));
-        }
-        catalog.innerHTML=stories().map((s,i)=>!!s.source===real?
-          `<button data-story="${i}">${glyph(topicIcon(i))}<span><small>${esc(s.topic)}</small>${esc(s.title)}</span>${chevron()}</button>`:'').join('');
-        catalog.scrollTop=0;
-      }
-      if(hasStories){
-        $('rh-all-true').onclick=()=>shelf(true);
-        $('rh-all-classic').onclick=()=>shelf(false);
-      }
-      shelf(hasStories);
+      Studio.sheet(text('Chapter index','Bölüm dizini'),`<div class="rh-catalog">${stories().map((s,i)=>
+        `${s.part===1?`<h3>${esc(s.seriesTitle)}</h3>`:''}<button data-story="${i}">
+        <b>${String(s.part).padStart(2,'0')}</b><span>${esc(s.title)}</span>${chevron()}</button>`).join('')}</div>`);
       modal.querySelector('.rh-catalog').onclick=e=>{
         const el=e.target.closest('[data-story]');if(el)visit([{id:Number(el.dataset.story)}]);
       };
@@ -250,9 +252,9 @@ const Trails = (() => {
     if(tail){
       $('rh-resume').onclick=()=>visit(last);
       $('rh-clear').onclick=()=>{
-        try{localStorage.removeItem(libraryKeyFor())}catch{return}
+        try{localStorage.setItem(libraryKeyFor(),'[]')}catch{return}
         if(sessionLang===language)route=[];
-        $('rh-resume').parentElement.remove();$('rh-library').focus({preventScroll:true});
+        $('rh-resume').parentElement.remove();$('rh-legacy')?.remove();$('rh-library').focus({preventScroll:true});
       };
     }
     $('rh-library').onclick=pick;
@@ -273,96 +275,155 @@ const Trails = (() => {
     $('rh-courses').onclick=()=>openCourses();
   }
 
-  const angles=()=>text([
-    ['What would have to be true?', 'Pick one claim in this passage. Imagine it fails tomorrow. Which missing condition would explain the failure?'],
-    ['Who might see it differently?', 'Read it as the person who would lose most if everyone followed this advice. Which detail would they question first?'],
-    ['What would change your mind?', 'Choose the detail you find most convincing. What would you expect to see if a different explanation were true?'],
-    ['What changes at a larger scale?', 'Picture one person doing this, then a whole city. At what point does the result change?']
-  ],[
-    ['Bunun için neyin doğru olması gerekir?', 'Bir iddia seç. Yarın geçersiz kaldığını düşün. Hangi koşulun eksikliği bunu açıklayabilir?'],
-    ['Kim farklı düşünebilir?', 'Herkes bu fikri benimserse en çok kim kaybeder? Metni onun gözünden oku. Önce hangi ayrıntıyı sorgulardı?'],
-    ['Fikrini ne değiştirirdi?', 'En ikna edici ayrıntıyı seç. Başka bir açıklama doğru olsaydı ne görmeyi beklerdin?'],
-    ['Ölçek büyüdüğünde ne değişir?', 'Önce tek bir kişinin, sonra bütün bir şehrin bunu yaptığını düşün. Sonuç hangi noktada değişiyor?']
-  ]);
-  function angle(step,excerpt){
-    if(!step.lens)return null;
-    if(excerpt.row.kind==='link')return step.lens===1?
-      text(['What does the headline promise?', 'Before opening the article, name the evidence you would need to trust its headline.'],
-        ['Başlık ne vaat ediyor?','Makaleyi açmadan önce başlığa güvenmek için nasıl bir kanıt görmen gerektiğini düşün.']):
-      text(['How else could you write that headline?', 'Try a more cautious version. What would a reader expect to learn from each one?'],
-        ['Başlığı başka nasıl yazardın?','Daha temkinli bir başlık düşün. Okur her birinden ne öğrenmeyi bekler?']);
-    if(['concept','word'].includes(excerpt.row.kind))return step.lens===1?
-      text(['Could you recognise it in the wild?', 'Think of a moment from this week that fits. What detail makes it a good example?'],
-        ['Günlük hayatta tanır mıydın?', 'Bu haftadan bir örnek bul. Hangi ayrıntı onu iyi bir örnek yapıyor?']):
-      text(['What could be mistaken for it?', 'Think of a similar idea. What small detail would help you tell them apart?'],
-        ['Neyle karıştırılabilir?', 'Benzer bir fikir düşün. Hangi küçük ayrıntı onları ayırt etmene yardım eder?']);
-    return angles()[step.lens-1+(excerpt.text.length%2)*2];
-  }
-  const shared=words=>text('Shared words','Ortak sözcükler')+' · '+words.slice(0,2).join(' / ');
-  function paths(step,snippet,source) {
-    const name=(node)=>stories()[node.id].title;
-    const story=id=>({target:{id},title:name({id}),hint:stories()[id].topic});
-    if(!step.key)return stories()[step.id].doors.map(story);
-    const {row,next}=snippet;
-    const extras=[];
-    if(next!=null)extras.push({target:stepOf(row,next),title:text('Read the next passage','Sonraki bölümü oku'),hint:originName(row)});
-    const used=other=>route.some(s=>same(s,other));
-    if(row.kind!=='article' && row.kind!=='link'){
-      const parent=source.rows.get(CollisionSources.key({kind:'article',id:row.ref.id}));
-      if(parent && !used(stepOf(parent,row.position)))extras.push({target:stepOf(parent,row.position),
-        title:text('See it in the article','Makalede gör'),hint:parent.name});
-    }
-    if(row.kind==='article'){
-      const related=[...source.rows.values()].filter(r=>r.ref.id===row.ref.id&&r.key!==row.key&&!used(stepOf(r)));
-      related.sort((a,b)=>Math.abs(snippet.start-a.position)-Math.abs(snippet.start-b.position));
-      const part=related[0];
-      if(part && !extras.length)extras.push({target:stepOf(part),title:text('Revisit your ','Kaydına dön · ')+titleFor(part).toLocaleLowerCase(language),hint:trim(part.name,70)});
-    }
-    for(const lens of [1,2]){
-      const target={...step,lens};
-      if(!used(target))extras.push({target,title:angle(target,snippet)[0],hint:text('A question for this passage','Bu metne bir soru')});
-    }
-    // A shared word can invite comparison, never imply that two authors agree.
-    const words=row.name+' '+snippet.text;
-    const targets=stories().map((s,id)=>({id,match:TrailSources.overlap(words,s.title+' '+s.body,language)}));
-    const start=Array.from(words.slice(0,120)).reduce((n,c)=>n+c.codePointAt(0),0)%targets.length;
-    const mixed=targets.slice(start).concat(targets.slice(0,start)).sort((a,b)=>Number(used(a))-Number(used(b))||b.match.length-a.match.length);
-    for(const {id,match} of mixed){
-      if(extras.length>=3)break;
-      const door=story(id);
-      if(match.length)door.hint=shared(match);
-      extras.push(door);
-    }
-    return extras.slice(0,3);
-  }
-  function saveIdea(title,origins) {
+  function saveIdea(title,origins,draft="") {
     newConcept({source:brand(),depth:2,studyType:'insight',originRows:origins,onSaved:card=>{
       navigate('galaxy',false);galaxy(true,card.id);
     }});
     $('concept-question').value=trim(title,160);
+    if(draft)$('concept-answer').value=draft.slice(0,1500);
     $('concept-answer').focus({preventScroll:true});
   }
-  function storyPanel(story,seen,guess){
-    if(!seen)return `<div id="rh-predict" role="group" aria-label="${text('Make a prediction','Tahmin et')}">
-      ${story.choices.map((option,i)=>`<button class="rh-guess" data-guess="${i}"><i aria-hidden="true">${i?'B':'A'}</i><span>${esc(option)}</span></button>`).join('')}
-      <button id="rh-skip">${text('Just tell me','Cevabı göster')} ${chevron()}</button>
-    </div>`;
-    const lead=guess==null?text('What happened','Ne oldu?'):guess===story.correct?
-      text('You called it','Bildin'):text('A twist','Beklenmedik sonuç');
-    const sources=[story.source,story.source.extra].filter(Boolean);
-    return `<section id="rh-payoff" tabindex="-1" aria-labelledby="rh-answer">
-      <div class="rh-tag">${lead}</div>
-      <h2 id="rh-answer">${esc(story.choices[story.correct])}</h2>
-      ${story.payoff.split(/\n\n/).map(p=>`<p>${esc(p)}</p>`).join('')}
-      <div class="rh-references">
-        <small>${text('Read the source online','Kaynağı çevrimiçi oku')}</small>
-        ${sources.map((ref,i)=>`<a ${i?'':'id="rh-source"'} class="rh-reference" href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(ref.label)} <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></a>`).join('')}
-      </div>
+
+  function evidence(s){
+    return `<div class="rh-references">
+      <small>${text('Behind the fiction · Read the sources online','Kurgunun arka planı · Kaynakları çevrimiçi oku')}</small>
+      ${s.sources.map((r,i)=>`<a ${i?'':'id="rh-source"'} class="rh-reference" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(r.title)} ↗</a>`).join('')}
+      </div>`;
+  }
+  function carry(s,id){
+    const prev=route.slice(0,-1).reverse().find(r=>r.id===id-1);
+    const echo=s.part>1 && chosen(prev) && stories()[prev.id].choices[prev.choice].echo;
+    return echo?`<aside class="rh-echo"><small>${text('From your last decision','Önceki kararının ardından')}</small>${esc(echo)}</aside>`:
+      s.part>1?`<button class="rh-link" id="rh-begin">${text('Read from the beginning','Baştan oku')} ${chevron()}</button>`:'';
+  }
+  function decision(s,step){
+    if(!chosen(step))return `<section id="rh-decide" aria-labelledby="rh-decision">
+      <h2 id="rh-decision">${text('Choose a path','Bir yol seç')}</h2>
+      ${s.choices.map((c,i)=>`<button data-choice="${i}"><span>${esc(c.label)}</span>${arrow}</button>`).join('')}
+      </section>`;
+    const selected=s.choices[step.choice],other=s.choices[1-step.choice];
+    const end=s.part===s.total;
+    return `<section id="rh-payoff" data-branch="${step.choice}" tabindex="-1" aria-labelledby="rh-answer">
+      <div class="rh-tag">${end?text('Your ending','Senin sonun'):text('Your decision','Kararın')}</div>
+      <h2 id="rh-answer">${esc(selected.label)}</h2>
+      ${paragraphs(selected.result)}
+      </section>
+      <button class="rh-link" id="rh-other">${text('Try the other path','Diğer yolu dene')} · ${esc(other.label)}</button>
+      ${evidence(s)}`;
+  }
+  function onward(s,step){
+    if(!chosen(step))return '';
+    if(s.part===s.total){
+      const stops=route.filter(r=>chosen(r)&&stories()[r.id]?.series===s.series);
+      return `<div id="rh-ending">
+        <strong>${esc(s.next)}</strong>
+        <details><summary>${text('Revisit your decisions','Kararlarına dön')} · ${stops.length}</summary>
+        ${stops.map(r=>{
+          const chapter=stories()[r.id],way=chapter.choices[r.choice];
+          return `<button data-return="${route.indexOf(r)}"><small>${chapter.part} · ${esc(chapter.title)}</small>${esc(way.label)}</button>`;
+        }).join('')}</details>
+        <button id="rh-finish">${text('Back to Discover','Keşfet’e dön')} ${arrow}</button>
+      </div>`;
+    }
+    const next=stories()[step.id+1];
+    return `<button id="rh-next"><span><small>${chapterNumber(next)}</small>
+      <strong>${esc(next.title)}</strong>${esc(s.next)}</span>${arrow}</button>`;
+  }
+
+  // Open a specific connection at the contributing passage. Always quote the
+  // underlying library text directly, without inventing a link or a conclusion.
+  function connections(related,chapters,targets){
+    const words=list=>esc(list.slice(0,3).map(w=>'“'+w+'”').join(' · '));
+    return !related.length&&!chapters.length?'':`<section class="rh-connect">
+      <h2>${text('Follow a thread','İzin peşinden git')}</h2>
+      ${related.map(({row,offset,quote,words:why})=>`<button data-related="${targets.push(stepOf(row,offset))-1}">
+       <small>${esc(titleFor(row))} · ${words(why)}</small>
+       <strong dir="auto">${esc(trim(originName(row),118))}</strong>
+       ${!['link','note','highlight'].includes(row.kind)?`<span dir="auto">${esc(trim(quote||'',230))}</span>`:''}${chevron()}</button>`).join('')}
+      ${chapters.map(({id,words:why})=>`<button data-chapter="${id}">
+       <small>${esc(stories()[id].topic)} · ${chapterNumber(stories()[id])}</small>
+       <strong>${esc(stories()[id].title)}</strong><span>${text('In your text','Metninde')} · ${words(why)}</span>${chevron()}</button>`).join('')}
     </section>`;
   }
-  function render(focus,guess=null) {
+  // Show the actual observations beside the conceptual lens. A suggested
+  // analogy is never presented as an established fact about either article.
+  function conceptual(discoveries,targets,later,row){
+    if(!discoveries.length&&!later.length)return '';
+    return `<section class="rh-deep"><h2>${text('Conceptual discoveries','Kavramsal keşifler')}</h2>
+      ${discoveries.map((d,i)=>`<article class="rh-lens">
+        <small>${text('Possible mechanism · Local analysis','Olası mekanizma · Yerel analiz')}</small>
+        <h3>${esc(d.title)}</h3>
+        <p>${esc(d.detail)}</p>
+        <div class="rh-evidence">${text('Clues in this passage','Bu bölümdeki ipuçları')} · ${esc(d.words.join(' · '))}</div>
+        ${d.peers.length?`<div class="rh-bridges"><h4>${text('Across your library','Kitaplığındaki bağlantılar')}</h4>
+          ${d.peers.map(p=>`<button data-trace="${targets.push(stepOf(p.row,p.offset))-1}">
+            <small>${p.novel?text('Different wording, similar lens','Farklı ifade, benzer bakış'):text('Related wording','Benzer ifade')} · ${esc(p.words.join(' · '))}</small>
+            <strong dir="auto">${esc(trim(originName(p.row),118))}</strong>
+            <span dir="auto">${esc(trim(p.quote,480))}</span>
+            <span class="rh-lens-open">${text('Explore passage','Bölümü keşfet')} ${chevron()}</span>
+          </button>`).join('')}</div>`:''}
+        <p class="rh-caution">${esc(d.caution)}</p>
+        <button class="rh-link" data-save-lens="${i}">${glyph('galaxy',17)} ${(d.peers.length?text('Keep with top source','İlk kaynakla kaydet'):text('Keep this hypothesis','Bu varsayımı kaydet'))}</button>
+      </article>`).join('')}
+      ${later.length?`<div class="rh-bridges rh-lens"><h4>${text('Deeper in this article','Bu makalenin derinliklerinde')}</h4>
+        ${later.map(p=>`<button data-trace="${targets.push(stepOf(row,p.offset))-1}"><small>${esc(p.words.join(' · '))}</small><strong>${esc(p.title)}</strong><span dir="auto">${esc(trim(p.quote,300))}</span><span class="rh-lens-open">${text('Jump to this passage','Bu bölüme geç')} ${chevron()}</span></button>`).join('')}</div>`:''}
+      </section>`;
+  }
+
+  function personal(row,snippet,x,targets){
+    const item=({label,quote,detail,target,offset,action,query})=>{
+      if(action==='search')return `<div class="rh-trace"><button data-search-phrase="${esc(query)}">${glyph('library',17)} ${esc(label)}</button></div>`;
+      const jump=target?stepOf(target.row,target.offset):Number.isInteger(offset)&&offset!==snippet.start?stepOf(row,offset):null;
+      return `<details class="rh-finding">
+        <summary>${esc(label)}</summary>
+        ${quote?`<blockquote dir="auto">${esc(quote)}</blockquote>`:''}
+        <div>${esc(detail)}</div>
+        ${jump?`<button data-trace="${targets.push(jump)-1}">${text('Open in context','Bağlamıyla aç')} ${chevron()}</button>`:''}
+      </details>`;
+    };
+    const findings=x.findings.filter(f=>f.action!=='add');
+    const link=row.kind==='link';
+    return `${link?`<aside class="rh-echo">${text('Only the saved title is available. Add the text to follow the argument.','Yalnızca kayıtlı başlık var. İçeriği incelemek için metni ekle.')}
+        <button class="rh-link" id="rh-add-text">${text('Add article text','Makale metnini ekle')} ${chevron()}</button></aside>`:''}
+      ${findings.length?`<div class="rh-inquiry">${findings.map(item).join('')}</div>`:''}`;
+  }
+  function excerpt(body,phrase){
+    const at=phrase&&phrase.length>4 && phrase.length<body.length*.86?body.indexOf(phrase):-1;
+    if(at<0)return esc(body);
+    return esc(body.slice(0,at))+'<span class="rh-focus">'+esc(phrase)+'</span>'+esc(body.slice(at+phrase.length));
+  }
+  // Readers can explicitly pair an unrelated item, even with no keyword overlap.
+  function compare(source,step){
+    const prev=route.at(-2);
+    if(!prev?.key||!step.key||prev.key===step.key)return '';
+    const row=source.rows.get(prev.key);
+    return `<details class="rh-compare" open><summary>${text('Previous passage','Önceki bölüm')} · ${esc(trim(originName(row),64))}</summary>
+      <blockquote dir="auto">${esc(source.passage(row,prev.offset).text)}</blockquote></details>`;
+  }
+
+  // Exercises are written for individual chapters. A reader may choose the
+  // passage to try one on, even when automatic matching finds nothing.
+  function applyChapter(source,step) {
+    const prev=route.at(-2);
+    const chapter=stories()[step.key?prev?.id:step.id];
+    if(!chapter)return '';
+    const ref=step.key?step:prev;
+    const row=source.rows.get(ref?.key);
+    if(row?.kind==='link'||(!row&&!chosen(step)))return '';
+    const context=!step.key&&row?source.passage(row,ref.offset).text:'';
+    const title=row?text('Try it on this passage','Bu metinde dene'):text('Try it in your library','Kitaplığında dene');
+    return `<details id="rh-apply" ${row?'open':''}>
+        <summary>${title}</summary>
+        <small>${esc(chapter.title)}</small>
+        ${context?`<blockquote dir="auto">${esc(context)}</blockquote>`:''}
+        <div>${esc(chapter.exercise)}</div>
+        <button id="rh-use" class="rh-link">${glyph('library',17)}${row?text('Choose a different passage','Başka bir metin seç'):text('Choose a passage','Bir metin seç')} ${chevron()}</button>
+      </details>`;
+  }
+  function render(focus){
+    if(!ready())return waitForUpdate();
     const source=TrailSources.build();
-    route=resolve(sessionLang===language?route:Words.load(libraryKeyFor()),source);
+    route=resolve(sessionLang===language?route:latest(source).steps,source);
     sessionLang=language;
     if(!route.length){
       screen(brand(),`<p>${text('This trail is no longer available. Your other material is unchanged.','Bu keşif artık kullanılamıyor. Diğer kayıtların değişmedi.')}</p><button id="rh-exit">${text('Discover','Keşfet')}</button>`,focus);
@@ -372,75 +433,89 @@ const Trails = (() => {
     const saved=bookmark(), step=route.at(-1);
     const row=source.rows.get(step.key), story=stories()[step.id];
     const snippet=row?{...source.passage(row,step.offset),row}:null;
-    const lens=angle(step,snippet);
-    const title=lens?lens[0]:story?story.title:originName(row);
+    const title=story?story.title:originName(row);
     const body=story?story.body:snippet.text;
-    const pending=story?.source && !step.seen;
     const canHide=typeof Invisible!=='undefined' && Invisible.available() && (story || (row?.kind==='article' && mode==='classic'));
     const stayHidden=canHide && document.body.classList.contains('invisible-reader');
-    // Avoid echoing the word or question twice. The excerpt stays unchanged
-    // in the underlying record and in the on-device matching index.
-    const displayBody=story || lens ? body : row.kind==='link' ? '' :
-      (['concept','word'].includes(row.kind) && body.startsWith(title+' ')) ?
-        body.slice(title.length).trimStart() : body;
+    const displayBody=story?body:row.kind==='link'?'':(['concept','word'].includes(row.kind) && body.startsWith(title+' '))?
+        body.slice(title.length).trimStart():body;
     const topic=story?story.topic:titleFor(row);
-    const doors=paths(step,snippet,source);
-    const excluded=new Set(route.filter(s=>s.key).map(s=>source.rows.get(s.key).ref.id));
-    const match=!pending && source.match(title+' '+body,excluded)[0];
-    const labels=story?.bridges||text(['Go deeper','Change perspective','Connect the unexpected'],['Derinleş','Bakış açını değiştir','Beklenmedik bir bağ kur']);
+    const focusItem=row?InquirySources.inspect({row,snippet,source,stories:stories(),lang:language}):null;
+    const targets=[];
+    const discoveries=row?InquirySources.discoveries({row,snippet,source,lang:language}):[];
+    const later=row?InquirySources.deeper({row,snippet,source,lang:language}).filter(p=>!route.some(st=>st.key===row.key&&st.offset===p.offset)):[];
+    const neighbors=story?InquirySources.connections({story,source,lang:language}):focusItem.related;
+    const related=neighbors.filter(m=>!route.some(st=>st.key===m.row.key)).slice(0,2);
+    const chapters=story?[]:focusItem.chapters.filter(m=>!route.some(st=>st.id===m.id)).slice(0,2);
     const refs=[...new Set(route.slice(-2).reverse().map(s=>s.key).filter(Boolean))];
     const raw=refs.length?CollisionSources.current():null;
     const origins=refs.map(k=>raw.get(k)).filter(Boolean).map(r=>({...r,displayName:source.rows.get(r.key).name}));
     const article=row&&['article','highlight','bookmark','note'].includes(row.kind);
-    const note=row?.kind==='link'?text('Only the saved title is available. Add the article text in Read to explore the full piece.',
-      'Yalnızca kayıtlı başlık var. Tam metni keşfetmek için Oku bölümünden ekleyebilirsin.'):'';
-    const label=s=>s.key?titleFor(source.rows.get(s.key)):question(s.id);
+    const label=s=>s.key?titleFor(source.rows.get(s.key)):stories()[s.id].title;
     const trailTitle=text('Your trail','Keşif yolun');
+    const continueText=snippet?.next!=null?source.passage(row,snippet.next).text:'';
+    const deeper=story?onward(story,step):continueText?
+      `<button id="rh-next"><span><small>${text('Next passage','Sonraki bölüm')}</small><strong dir="auto">${esc(trim(continueText,125))}</strong></span>${arrow}</button>`:'';
     screen(brand(),`<div class="rh-toolbar">
         <button id="rh-back" ${route.length>1?'':'disabled'}>${chevron()} ${text('Back','Geri')}</button>
         <button id="rh-history" aria-haspopup="dialog" aria-label="${trailTitle}">${route.slice(-7).map((_,i,arr)=>`<i class="${i===arr.length-1?'now':''}"></i>`).join('')} <span>${text('Step','Adım')} ${route.length}</span></button>
         <button id="rh-exit">${text('Exit','Çık')} <span aria-hidden="true">×</span></button>
       </div>
-      <article class="rh-read">
-        <div class="rh-tag">${glyph(row?'book':topicIcon(step.id),17)} ${esc(topic)}${story?.source?' · '+text('True story','Gerçek öykü'):''}${canHide?Invisible.entry(true):''}</div>
+      <article class="rh-read" data-book="${story?.series||'library'}">
+        <div class="rh-tag">${glyph(row?'book':topicIcon(step.id),17)} <span>${esc(topic)}${story?' · '+chapterNumber(story):''}</span>${canHide?Invisible.entry(true):''}</div>
+        ${story?`<div class="rh-meter" aria-hidden="true">${Array.from({length:story.total},(_,i)=>`<i class="${i+1===story.part?'here':route.some(r=>r.id===step.id-story.part+1+i&&chosen(r))?'read':''}"></i>`).join('')}</div>`:''}
         <h1 tabindex="-1" id="rh-title" dir="auto">${esc(title)}</h1>
-        <div id="rh-body" dir="auto">${(story?.source?[story.hook]:story?body.split(/\n\n/):displayBody?[displayBody]:[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
-        ${story?.source?storyPanel(story,step.seen,guess):''}
-        ${lens?`<p class="rh-lens">${esc(lens[1])}</p>`:''}
-        ${note?`<p class="hint">${note}</p>`:''}
-        <div class="rh-utilities" ${pending?'hidden':''}>
+        ${story?carry(story,step.id):compare(source,step)}
+        <div id="rh-body" dir="auto">${story?paragraphs(body):displayBody?`<p>${excerpt(displayBody,focusItem.focus)}</p>`:''}</div>
+        ${story?decision(story,step):conceptual(discoveries,targets,later,row)+personal(row,snippet,focusItem,targets)}
+        ${applyChapter(source,step)}
+        ${deeper}
+        <div class="rh-utilities">
           <button id="rh-save">${glyph('galaxy',18)}${text('Save to Galaxy','Galaksi’ye kaydet')}</button>
           ${article?`<button id="rh-read">${glyph('book',17)}${text('Open article','Makaleyi aç')}</button>`:''}
           ${row?`<button id="rh-pair">${glyph('link',17)}${text('Pair sources','Kaynakları eşleştir')}</button>`:''}
         </div>
-        ${match?`<button id="rh-match"><i>${glyph('library',22)}</i><span><small>${text('From your library','Kitaplığından')} · ${esc(titleFor(match.row))}</small><strong dir="auto">${esc(trim(originName(match.row),84))}</strong><span>${esc(shared(match.words))}</span></span>${arrow}</button>`:''}
+        ${connections(related,chapters,targets)}
       </article>
-      <section class="rh-choices" ${pending?'hidden':''}><h2>${text('Where next?','Sırada ne var?')}</h2>
-        <div>${doors.map((d,i)=>`<button data-door="${i}">
-          <small>${glyph(['telescope','compass','galaxy'][i],19)} ${esc(labels[i])}</small>
-          <strong>${esc(d.title)}</strong>
-          <span>${esc(trim(d.hint,70))} ${arrow}</span></button>`).join('')}</div>
-      </section>
-      <div class="rh-end"><button id="rh-pick-another">${glyph('library',17)}${text('Choose from my library','Kitaplığımdan seç')}</button>
+      <div class="rh-end"><button id="rh-pick-another">${glyph('library',17)}${row?text('Compare with another item','Başka bir kayıtla karşılaştır'):text('Choose from my library','Kitaplığımdan seç')}</button>
       ${!saved?`<p role="status">${text('Storage unavailable. You can continue in this tab.','Kayıt yapılamadı. Bu sekmede devam edebilirsin.')}</p>`:''}</div>`,false);
-    if(pending){
-      // Only remember that this stop was opened. A prediction never leaves this render.
-      const reveal=value=>{
-        step.seen=true;
-        render(false,value);
-        const payoff=$('rh-payoff');
-        payoff.focus({preventScroll:true});
-        payoff.scrollIntoView({block:'start'});
-      };
-      panel.querySelectorAll('.rh-guess').forEach(el=>el.onclick=()=>reveal(Number(el.dataset.guess)));
-      $('rh-skip').onclick=()=>reveal(null);
+    function choose(index){
+      step.choice=index;
+      render(false);
+      $('rh-payoff')?.focus({preventScroll:true});
+      $('rh-payoff')?.scrollIntoView({block:'start'});
     }
+    panel.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>choose(Number(b.dataset.choice)));
+    if($('rh-use'))$('rh-use').onclick=()=>pick(true,"",!!step.key);
+    if($('rh-other'))$('rh-other').onclick=()=>choose(1-step.choice);
+    if($('rh-begin'))$('rh-begin').onclick=()=>follow({id:step.id-story.part+1});
+    if($('rh-next'))$('rh-next').onclick=()=>follow(story?{id:step.id+1}:stepOf(row,snippet.next));
+    if($('rh-finish'))$('rh-finish').onclick=()=>navigate('train');
+    if($('rh-add-text'))$('rh-add-text').onclick=()=>{
+      navigate('library');
+      $('shelf')?.dispatchEvent(new CustomEvent('add-saved-text',{detail:row.ref.id}));
+    };
+    for(const el of panel.querySelectorAll('[data-search-phrase]'))el.onclick=()=>pick(true,el.dataset.searchPhrase);
+    for(const el of panel.querySelectorAll('[data-trace],[data-related]'))el.onclick=()=>follow(targets[el.dataset.trace??el.dataset.related]);
+    for(const el of panel.querySelectorAll('[data-chapter]'))el.onclick=()=>follow({id:Number(el.dataset.chapter)});
+    for(const el of panel.querySelectorAll('[data-return]'))el.onclick=()=>move(route.slice(0,Number(el.dataset.return)+1));
     const previous=()=>{if(route.length>1)move(route.slice(0,-1))};
     $('rh-back').onclick=previous;
     $('rh-exit').onclick=()=>navigate(from);
-    $('rh-save').onclick=()=>saveIdea(story||lens?title:text('What did I notice in “','“')+trim(title,90)+text('”?','” okurken ne fark ettim?'),origins);
-    $('rh-pick-another').onclick=pick;
-    if(match)$('rh-match').onclick=()=>move([...route,stepOf(match.row,match.offset)]);
+    $('rh-save').onclick=()=>saveIdea(story&&chosen(step)?title+' · '+story.choices[step.choice].label:title,origins);
+    for(const el of panel.querySelectorAll('[data-save-lens]'))el.onclick=()=>{
+      const d=discoveries[Number(el.dataset.saveLens)];
+      if(!d)return;
+      const catalogue=CollisionSources.current();
+      // Existing backup and sync schema permits at most two source refs.
+      const primary=d.peers[0];
+      const keys=[row.key,...(primary?[primary.row.key]:[])];
+      const attached=keys.map(k=>catalogue.get(k)).filter(Boolean).map(r=>({...r,displayName:source.rows.get(r.key).name}));
+      const cue=d.title+' · '+trim(originName(row),64);
+      const evidence=text('Clues: ','İpuçları: ')+d.words.join(' · ')+(primary?' / '+primary.words.join(' · '):'');
+      saveIdea(cue,attached,d.detail+'\n\n'+evidence+'\n\n'+text('Possible connection, not a confirmed conclusion: ','Olası bağlantı, doğrulanmış bir sonuç değil: ')+d.caution);
+    };
+    $('rh-pick-another').onclick=()=>pick(true);
     if(article)$('rh-read').onclick=()=>{
       const a=savedTexts().find(item=>item.id===row.ref.id && item.language===language);
       if(!a)return render(true);
@@ -455,9 +530,8 @@ const Trails = (() => {
         modal.close();move(route.slice(0,Number(stop.dataset.stop)+1));
       };
     };
-    panel.querySelectorAll('[data-door]').forEach(el=>el.onclick=()=>move([...route,doors[el.dataset.door].target]));
     Studio.swipe($('rh-body'),()=>{if(!document.body.classList.contains('invisible-reader'))previous()});
-    if(canHide && story) Invisible.trail({story,id:step.id,stayHidden});
+    if(canHide && story) Invisible.trail({story,id:step.id,stayHidden,choice:step.choice});
     else if(canHide) $('rh-invisible').onclick=()=>{
       // Open the real text. A trail preview can have masked URLs and collapsed spaces.
       $('rh-read').click();

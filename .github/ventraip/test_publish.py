@@ -172,6 +172,14 @@ class PublishTests(unittest.TestCase):
         self.assertFalse(any(data is not None and path.startswith(self.srv.target+'/')
                              for path, data in self.srv.entries.items()))
 
+    def test_catalogue_loaded_before_reading_and_app(self):
+        files = p.package()
+        scripts = [b'trail-stories.js', b'trail-data.js', b'trail-sources.js', b'trail.js',
+                   b'invisible.js', b'app.js']
+        positions = [files['index.html'].index(b'src="' + script + b'"') for script in scripts]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn(b'neon-reader-v9.3-investigations-2', files['sw.js'])
+
     def test_complete_deploy_and_resume(self):
         p.run('publish')
         self.assertEqual(self.srv.writes[-1], 'index.html')

@@ -10,7 +10,7 @@ import originals as release
 import publish as p
 from test_publish import Server
 
-class InvisibleReaderTests(unittest.TestCase):
+class InvestigationTests(unittest.TestCase):
     def setUp(self):
         s=self.s=Server()
         s.work=s.target
@@ -59,14 +59,12 @@ class InvisibleReaderTests(unittest.TestCase):
         self.assertEqual(self.s.entries,expected)
         self.assertEqual(self.moves, list(release.prior))
         self.assertEqual(self.moves[-2:], ['index.html','sw.js'])
-        self.assertEqual({n for n,h in release.prior.items() if h is None},
-                         {'invisible.js','invisible.css'})
+        self.assertTrue(all(release.prior.values()), 'Every update replaces a verified 9.2 file')
         for name in ['account.php','collision.php','account-api.js','account-config.js','.htaccess']:
             self.assertNotIn(name,self.moves)
-        self.assertEqual(self.moves[:2], ['invisible.js','invisible.css'])
-        for name in ('annotations.js', 'immersion.js', 'focus.js', 'invisible.css', 'invisible.js'):
-            if name in self.moves and 'reader.js' in self.moves:
-                self.assertLess(self.moves.index(name),self.moves.index('reader.js'))
+        critical = ['trail-stories.js', 'trail-sources.js', 'trail.js', 'trail-data.js',
+                    'invisible.js', 'index.html', 'sw.js']
+        self.assertEqual([n for n in self.moves if n in critical], critical)
         self.probe.assert_called_once()
         self.assertNotIn('collision.php',[call.args[0] for call in self.web.call_args_list])
         self.assertEqual(self.web.call_args_list[-2].args[0],'sw.js')
@@ -74,13 +72,24 @@ class InvisibleReaderTests(unittest.TestCase):
         release.deploy(self.files)
         self.assertEqual(self.s.writes,[])
 
+    def test_partial_catalogue_upgrade_restores_reader(self):
+        def fail(name, data):
+            if name == 'trail-data.js':
+                raise p.Stop()
+        self.web.side_effect = fail
+        with self.assertRaises(p.Stop):
+            release.deploy(self.files)
+        self.assertNotIn('index.html', self.moves)
+        self.assertNotIn('sw.js', self.moves)
+        self.assertEqual(self.s.entries, self.before)
+
     def test_rollback_including_worker(self):
         def fail(name,data):
             if name=='sw.js': raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertEqual(self.s.entries,self.before)
-        # Restore replaced files in reverse order, remove all new dependencies.
+        # Restore replaced files in reverse order.
         self.assertEqual(self.moves[len(release.prior):],
                          [name for name in reversed(release.prior) if release.prior[name]])
 
@@ -127,13 +136,13 @@ class InvisibleReaderTests(unittest.TestCase):
 
 
     def test_resume_preserves_a_verified_prior_step(self):
-        self.s.entries[self.key('invisible.js')]=self.files['invisible.js']
+        self.s.entries[self.key('trail-stories.js')]=self.files['trail-stories.js']
         before=self.s.entries.copy()
         def fail(name,data):
             if name=='index.html': raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.assertNotIn('invisible.js',self.moves)
+        self.assertNotIn('trail-stories.js',self.moves)
         self.assertNotIn('sw.js',self.moves)
         self.assertEqual(self.s.entries,before)
 

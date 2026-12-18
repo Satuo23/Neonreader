@@ -29,6 +29,8 @@ jobs:
           node .github/ventraip/test_story_cache.cjs
           python3 -B .github/ventraip/test_publish.py
           python3 -B .github/ventraip/test_originals.py
+          # Report only the method and numeric status on a failed public preflight.
+          sed -i '/^            check(res.status==status)$/i\            print("Gateway response",method,res.status)' .github/ventraip/originals.py
       - name: Install and verify Rabbit Holes on neon.23transfer.com
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}

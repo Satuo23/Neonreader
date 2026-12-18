@@ -23,6 +23,7 @@ jobs:
           python3 -B .github/ventraip/test_originals.py
           node .github/ventraip/test_story_cache.cjs
           node .github/ventraip/test_depth.cjs
+          node --test .github/ventraip/test_origins.cjs .github/ventraip/test_trail_sources.cjs
           php -l collision.php
           php .github/ventraip/test_collision.php
       - name: Check the full offline installation, accounts and both importer origins
@@ -41,15 +42,16 @@ jobs:
                   return res.status, res.getheader("Access-Control-Allow-Origin"), res.read(4*1024*1024)
               finally:
                   conn.close()
-          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v8.4-galaxy-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
+          for name, token in [("",b"<title>Neon Reader</title>"),("sw.js",b"neon-reader-v9.0-trails-1"),("account-config.js",origin.encode()),("cards/index.html",b"cards.js")]:
               code, _, body = fetch(domain, "/"+name)
               print("HTTPS response",code,name or "home")
               assert code==200 and token in body
           hashes={p:h for h,p in (line.split("  ") for line in Path(".github/ventraip/site.sha256").read_text().splitlines())}
           worker=Path("sw.js").read_text()
           assets=re.findall(r"'([A-Za-z0-9_./-]+)'",worker.split("const assets = [",1)[1].split("];",1)[0])
-          assert len(set(assets))==len(assets)==84
+          assert len(set(assets))==len(assets)==89
           assert {'collision.js','collision.css','collision-sources.js','galaxy.js'} <= set(assets) and not any(p.endswith('.php') for p in assets)
+          assert {'trail.js','trail.css','trail-sources.js','trail-data.js','portal.webp'} <= set(assets)
           def verify(name):
               for attempt in range(3):
                   try:
@@ -67,7 +69,7 @@ jobs:
                   code,_,episode=fetch(domain,'/'+story+'?lang='+lang)
                   assert code==200 and hashlib.sha256(episode).hexdigest()==hashes[story]
               print("PASS English and Turkish URLs for",story)
-          print("PASS 84 offline assets, worker, homepage, Chrome archive and both Originals match.")
+          print("PASS 89 offline assets, worker, homepage, Chrome archive and both Originals match.")
           code, _, data = fetch(domain, "/account.php", "POST",
               {"Origin":origin, "X-Neon-Request":"1", "Content-Type":"application/json"}, b'{"action":"read"}')
           print("Account response",code)

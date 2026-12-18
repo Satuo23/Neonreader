@@ -1,7 +1,8 @@
-const cacheName = 'neon-reader-v9.1-stories-1';
+const cacheName = 'neon-reader-v9.2-invisible-1';
 // The desktop extension ZIP is a separate, on-demand download. Only files
 // needed to run the offline reader belong in this atomic installation.
 const assets = [
+  'invisible.js','invisible.css',
   'trail-stories.js','trail-data.js','trail-sources.js','trail.js','trail.css','portal.webp',
   'originals-1.webp','ferry.webp','organizer.js','organizer.css','find.js','find.css','resume.css','account-tools.css',
   'collision.css','collision-sources.js','collision.js','studio.js','studio.css','focus.js','discovery.js','discovery-data.js','universe.js','monthly.js',

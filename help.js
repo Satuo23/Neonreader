@@ -57,6 +57,16 @@
         'Keşfet → Kısa dersler bölümünde bir yolculuk seç. Soruyu düşün ve açıklamayı aç. Diğer dilde okuyabilir, fikri Galaksi’ye kaydedebilir veya haftalık sınavı deneyebilirsin. Her on dersin sonunda günlük hayattan bir örnek var. Haftalık yanıtlarını kendin değerlendirirsin. Test puanların ve XP değerlerin değişmez.'
       ],
       [
+        'How do I highlight a sentence?', 'Bir cümleyi nasıl vurgularım?',
+        'Choose Invisible in Classic or a built-in Rabbit Hole. Tap a sentence, then Highlight. Tap it again and choose Remove to undo. If the highlight has a note, manage it in Saved. The floating button opens the same menu. Choose Show controls to return. In Classic, you can also tap a sentence or select a shorter phrase in a saved article, then choose Highlight.',
+        'Klasik modda veya hazır bir keşifte Görünmez’i seç. Bir cümleye dokun ve Vurgula’yı seç. Geri almak için aynı cümleye dokunup Kaldır’ı seç. Not eklediğin vurguları Kayıtlar’dan yönetebilirsin. Köşedeki düğme de aynı menüyü açar. Geri dönmek için Araçları göster’i seç. Klasik modda kayıtlı bir makalede cümleye dokunarak veya daha kısa bir ifadeyi seçerek de Vurgula’ya basabilirsin.'
+      ],
+      [
+        'What does Invisible save?', 'Görünmez modda neler kaydedilir?',
+        'Highlights in your library follow your article backup and sync settings. Marks in built-in practice texts and Rabbit Holes stay in this browser. Marks in unsaved practice last for one reading. Save adds an article bookmark or keeps a quote from other readings. Explain uses nearby sentences and language cues offline. Listen needs a voice installed on this device.',
+        'Kitaplığındaki vurgular için makalenin yedekleme ve eşitleme ayarları geçerlidir. Hazır alıştırma ve keşiflerdeki vurgular bu tarayıcıda kalır. Kaydedilmemiş bir metindeki vurgular okuma bitince silinir. Kaydet, makaleye yer işareti ekler veya diğer metinlerden bir alıntı saklar. Açıkla, çevrimdışı olarak çevredeki cümlelerden ve dil ipuçlarından yararlanır. Dinle için cihazda yüklü bir ses gerekir.'
+      ],
+      [
         'How do I adjust the reading guide?', 'Okuma kılavuzunu nasıl ayarlarım?',
         'In Classic, use the sliders button to pause and set a line, paragraph or ruler. Choose a page colour and optional background sound, then Resume. Tap a line to move the guide. Double-tap a word for dictionary options. Swipe right on a paragraph to save an insight, or use Save idea. You can undo it for 15 seconds.',
         'Klasik modda ayar simgesiyle duraklat. Satır, paragraf veya cetvel seç. Sayfa rengini ve istersen ortam sesini ayarla, ardından devam et. Kılavuzu taşımak için satıra, sözlük için kelimeye iki kez dokun. Çıkarım kaydetmek için paragrafı sağa kaydır veya Fikir kaydet’e bas. 15 saniye içinde geri alabilirsin.'

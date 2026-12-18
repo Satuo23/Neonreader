@@ -7,7 +7,8 @@ const {resolve} = require('node:path');
 const studio = readFileSync(resolve(__dirname,'../../studio.js'),'utf8');
 const block = studio.match(/\/\/ START READING DEPTHS\n([\s\S]+?)\/\/ END READING DEPTHS/);
 assert(block, 'Missing readingDepths in studio.js');
-const code = block[1] + '\nreadingDepths';
+const annotations = readFileSync(resolve(__dirname,'../../annotations.js'),'utf8');
+const code = annotations + '\n' + block[1] + '\nreadingDepths';
 
 function audit(body,rows) {
   let end=0, paragraph=-1;
@@ -65,3 +66,8 @@ for (const [name,context] of [['Intl',{}],['fallback',{Intl:{}}]]) {
   }
   console.log('PASS '+name+' sentence ranges, Unicode, lexical selection, depth counts, coverage and 80k inputs');
 }
+
+// A tab with the old annotations module must still be able to read the full source.
+const transitional = vm.runInNewContext(block[1] + '\nreadingDepths',{Annotations:{}});
+const original = '  This is still available. Here too. \r\n  \n İkinci satır.  ';
+audit(original,transitional(original,'tr'));

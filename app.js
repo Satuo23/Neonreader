@@ -44,6 +44,7 @@ function qualifiedRuns(lang = language) {
   return runs(lang).filter(LearningMetrics.valid);
 }
 function screen(title, html, focus = true) {
+  if (typeof Invisible !== 'undefined') Invisible.leaveTrail();
   panel.innerHTML = `<h2 id="panel-title" tabindex="-1">${esc(title)}</h2>${html}`;
   // A read, quiz and its report share one temporary Back entry. Keep the
   // article, answers and timer entirely in the current document.

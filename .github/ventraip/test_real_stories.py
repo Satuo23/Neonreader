@@ -1,4 +1,4 @@
-"""Neon Reader 9.1. Run with python3 -B .github/ventraip/test_real_stories.py.
+"""Neon Reader 9.2. Run with python3 -B .github/ventraip/test_real_stories.py.
 
 Requires Playwright Chromium. A loopback PWA is disconnected after installation.
 No publisher link is followed and no account, email or AI service is used.
@@ -197,12 +197,16 @@ def existing_install(browser):
         page.goto(srv.origin + '/help.html')
         page.evaluate("""async key => {
             await caches.open('neon-reader-v9.0-trails-1');
+            await caches.open('neon-reader-v9.1-stories-1');
             localStorage.setItem(key, JSON.stringify([{id:0},{id:1}]));
         }""", BOOKMARK+'en')
         page.goto(srv.origin + '/index.html')
         page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'", timeout=30000)
         keys = page.evaluate('caches.keys()')
-        assert 'neon-reader-v9.0-trails-1' not in keys and 'neon-reader-v9.1-stories-1' in keys
+        assert {'neon-reader-v9.0-trails-1','neon-reader-v9.1-stories-1'}.isdisjoint(keys)
+        assert 'neon-reader-v9.2-invisible-1' in keys
+        for path in ['/invisible.js', '/invisible.css']:
+            assert page.evaluate("path=>caches.match(path).then(Boolean)",path)
         offline(ctx, srv, True)
         assert page.reload().from_service_worker
         page.click('#rh-resume')
@@ -211,7 +215,7 @@ def existing_install(browser):
         expect(page.locator('#rh-title')).to_have_text('Why do we protect beliefs that make us unhappy?')
         expect(page.locator('[data-door]:visible')).to_have_count(3)
         expect(page.locator('#rh-skip')).to_be_hidden()
-    print('PASS  9.0 cache retirement and offline resumption of the original library of questions')
+    print('PASS  9.0 and 9.1 cache retirement and offline resumption of the original library of questions')
 
 
 if __name__ == '__main__':

@@ -376,6 +376,8 @@ const Trails = (() => {
     const title=lens?lens[0]:story?story.title:originName(row);
     const body=story?story.body:snippet.text;
     const pending=story?.source && !step.seen;
+    const canHide=typeof Invisible!=='undefined' && Invisible.available() && (story || (row?.kind==='article' && mode==='classic'));
+    const stayHidden=canHide && document.body.classList.contains('invisible-reader');
     // Avoid echoing the word or question twice. The excerpt stays unchanged
     // in the underlying record and in the on-device matching index.
     const displayBody=story || lens ? body : row.kind==='link' ? '' :
@@ -400,7 +402,7 @@ const Trails = (() => {
         <button id="rh-exit">${text('Exit','Çık')} <span aria-hidden="true">×</span></button>
       </div>
       <article class="rh-read">
-        <div class="rh-tag">${glyph(row?'book':topicIcon(step.id),17)} ${esc(topic)}${story?.source?' · '+text('True story','Gerçek öykü'):''}</div>
+        <div class="rh-tag">${glyph(row?'book':topicIcon(step.id),17)} ${esc(topic)}${story?.source?' · '+text('True story','Gerçek öykü'):''}${canHide?Invisible.entry(true):''}</div>
         <h1 tabindex="-1" id="rh-title" dir="auto">${esc(title)}</h1>
         <div id="rh-body" dir="auto">${(story?.source?[story.hook]:story?body.split(/\n\n/):displayBody?[displayBody]:[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
         ${story?.source?storyPanel(story,step.seen,guess):''}
@@ -454,7 +456,13 @@ const Trails = (() => {
       };
     };
     panel.querySelectorAll('[data-door]').forEach(el=>el.onclick=()=>move([...route,doors[el.dataset.door].target]));
-    Studio.swipe($('rh-body'),previous);
+    Studio.swipe($('rh-body'),()=>{if(!document.body.classList.contains('invisible-reader'))previous()});
+    if(canHide && story) Invisible.trail({story,id:step.id,stayHidden});
+    else if(canHide) $('rh-invisible').onclick=()=>{
+      // Open the real text. A trail preview can have masked URLs and collapsed spaces.
+      $('rh-read').click();
+      $('reader-invisible')?.click();
+    };
     if(focus){$('rh-title').focus({preventScroll:true});window.scrollTo(0,0)}
   }
   return {discover,render,subnav,remember,pick,button,openSource};

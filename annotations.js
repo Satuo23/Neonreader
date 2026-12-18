@@ -26,9 +26,82 @@ const Annotations = (() => {
     return offset;
   }
 
-  function runs(body, start, highlights) {
+  function sentences(body, lang) {
+    // Offsets are half-open UTF-16 ranges in the unmodified source. Keep all
+    // punctuation inside a range, with whitespace between ranges left in body.
+    if (typeof body !== 'string' || !body.trim()) return [];
+    const locale = /^tr(?:-|$)/i.test(lang) ? 'tr' : 'en';
+    const tr = locale === 'tr';
+    let segmenter;
+    try { segmenter = new Intl.Segmenter(locale,{granularity:'sentence'}); } catch {}
+    const rows = [];
+    const abbrev = /(?:^|\s)(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|no|e\.g|i\.e|sn|doç|av|örn|bkz|yard|uzm|vb|vd|yrd|öğr|gör|müh|mah|cad|sok|ph\.d|fig)\.$/iu;
+    for (const line of body.matchAll(/[^\r\n\u2028\u2029]+/gu)) {
+      const source = line[0];
+      if (!source.trim()) continue;
+      let cursor = 0;
+      function cut(end) {
+        let boundary = end;
+        while (boundary < source.length && /\s/u.test(source[boundary])) boundary++;
+        // ICU sometimes breaks after professional titles and name initials.
+        // Look back only a bounded distance even in a list of abbreviations.
+        const tail = source.slice(Math.max(cursor,end-22),end);
+        if (boundary < source.length && (abbrev.test(tail) ||
+            (tr && /\d\.$/.test(tail) && /\p{Ll}/u.test(source[boundary])) ||
+            (/(?:^|\s)\p{Lu}\.$/u.test(tail) && /\p{Lu}/u.test(source[boundary] || '')))) return;
+        const raw = source.slice(cursor,boundary);
+        const text = raw.trim();
+        if (text) {
+          const start = line.index + cursor + raw.indexOf(text);
+          rows.push({start,end:start+text.length});
+        }
+        cursor = boundary;
+      }
+      function candidate(end) {
+        // Segmenter includes following spaces. A run of spaces is visited once.
+        while (end > cursor && /\s/u.test(source[end-1])) end--;
+        // Keep URL query strings and domains intact when ICU suggests a
+        // break after an ASCII question mark or period within one token.
+        if (end<source.length && /[.?]/.test(source[end-1]) && !/\s/u.test(source[end])) return;
+        if (end > cursor) cut(end);
+      }
+      if (!/[.!?…。！？]/u.test(source)) {
+        cut(source.length);
+      } else if (segmenter) {
+        for (const part of segmenter.segment(source)) candidate(part.index+part.segment.length);
+      } else {
+        // Consume complete punctuation runs before checking the boundary. This
+        // keeps decimals, email addresses, URLs and closing quotes together.
+        for (const mark of source.matchAll(/[.!?…。！？]+["'»”’)}\]]*/gu)) {
+          const end = mark.index + mark[0].length;
+          if (end === source.length || /\s/u.test(source[end])) candidate(end);
+        }
+      }
+      if (cursor < source.length) cut(source.length);
+    }
+    return rows;
+  }
+
+  // Offsets in a separator (including a caret immediately after the full
+  // stop) refer to the preceding sentence. Leading space uses the first.
+  function rangeAt(ranges, offset) {
+    if (!ranges.length || !Number.isInteger(offset) || offset<0) return null;
+    let low=0, high=ranges.length;
+    while (low+1<high) {
+      const mid=(low+high)>>>1;
+      if (ranges[mid].start<=offset) low=mid;
+      else high=mid;
+    }
+    return ranges[low];
+  }
+
+  function runs(body, start, highlights, picked) {
     const changes = new Map([[start,0],[body.length,0]]);
     const change = (at, value) => changes.set(at, (changes.get(at)||0)+value);
+    if (picked && picked.end>start && picked.end<=body.length && picked.start<picked.end) {
+      change(Math.max(start,picked.start),0);
+      change(picked.end,0);
+    }
     for (const h of highlights) {
       if (h.end <= start || h.end > body.length || h.start >= h.end) continue;
       change(Math.max(start,h.start),1);
@@ -51,7 +124,7 @@ const Annotations = (() => {
       return {at, text:body.slice(at,points[i+1]), marked:layers>0};
     });
   }
-  return {runs,resume,wordStart,bookmarkLabel};
+  return {runs,resume,wordStart,bookmarkLabel,sentences,rangeAt};
 })();
 if (typeof module !== 'undefined') module.exports = Annotations;
 
@@ -63,6 +136,10 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
   let selectedRange, selectedY, tapped, pinned, pinnedY, saveTimer;
   const status = $('reader-status');
   const message = value => { status.textContent = value; };
+  const feedback = (ok, value=status.textContent) => {
+    message(value);
+    return {ok,message:value};
+  };
   function commit(fields) {
     const list = savedTexts();
     const current = list.find(x=>x.id === item.id);
@@ -72,19 +149,44 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
       return false;
     }
     const result = ArticleShelf.update(list, current, fields, Date.now());
-    if (!result || !save(libraryKey,result)) return false;
+    if (!result || !save(libraryKey,result)) {
+      message(text('Could not save. Check browser storage.', 'Kaydedilemedi. Tarayıcı depolama alanını kontrol et.'));
+      return false;
+    }
     item = result.find(a=>a.id===item.id);
     refreshPlaces();
     return true;
   }
-  function paint() {
-    const nodes = Annotations.runs(source,start,item.highlights || []).map(run=>{
+  function clearPreview() {
+    window.CSS?.highlights?.delete('classic-sentence');
+    area.querySelectorAll('.picked').forEach(node=>node.classList.remove('picked'));
+  }
+  function paint(picked) {
+    clearPreview();
+    const nodes = Annotations.runs(source,start,item.highlights || [],picked).map(run=>{
       const span = document.createElement(run.marked ? 'mark' : 'span');
       span.dataset.at = run.at;
       span.textContent = run.text;
+      if (picked && run.at>=picked.start && run.at<picked.end) span.classList.add('picked');
       return span;
     });
     area.replaceChildren(...nodes);
+  }
+  function showSentence(range) {
+    // A sentence can span several marks and text runs. Use a transient range
+    // so tapping does not replace text nodes during native word selection.
+    if (!window.CSS?.highlights || !window.Highlight) return paint(range);
+    const preview = document.createRange();
+    for (const span of area.children) {
+      const at = Number(span.dataset.at), node = span.firstChild;
+      const from = Math.max(start,range.start);
+      if (at<=from && from<at+node.length) preview.setStart(node,from-at);
+      if (at<range.end && range.end<=at+node.length) {
+        preview.setEnd(node,range.end-at);
+        window.CSS.highlights.set('classic-sentence',new window.Highlight(preview));
+        break;
+      }
+    }
   }
   function selection() {
     const sel = window.getSelection();
@@ -147,6 +249,48 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
   function progress(at) {
     return {position:at,finished:false};
   }
+  // Cache offsets only for this reading. A resumed view may start in the
+  // middle of a sentence, so segment the original text before clipping.
+  let sentences;
+  function sentenceRanges() {
+    return sentences ??= Annotations.sentences(source,item.language || language);
+  }
+  function sentenceAt(offset) {
+    return Annotations.rangeAt(sentenceRanges(),offset);
+  }
+  function matches(range) {
+    return (item.highlights || []).filter(h=>h.start===range?.start && h.end===range?.end);
+  }
+  function sentenceState(range) {
+    const all = matches(range);
+    return all.some(h=>h.note) ? 'noted' : all.length ? 'marked' : 'none';
+  }
+  function addHighlight(range) {
+    const mark = {id:crypto.randomUUID(),start:range.start,end:range.end};
+    return commit({highlights:[...(item.highlights || []),mark]});
+  }
+  function toggleSentence(range) {
+    const sentence = sentenceAt(range?.start);
+    if (!classicMode || !sentence || sentence.start!==range.start || sentence.end!==range.end || range.end<=start) {
+      return feedback(false,text('Choose a sentence first.','Önce bir cümle seç.'));
+    }
+    const exact = matches(range);
+    if (exact.some(h=>h.note)) {
+      return feedback(false,text('This highlight has a note. Manage it in Saved.','Bu vurgunun bir notu var. Kayıtlar’dan düzenle.'));
+    }
+    if (exact.length>1) {
+      return feedback(false,text('Multiple highlights here. Review them in Saved.','Burada birden çok vurgu var. Kayıtlar’dan incele.'));
+    }
+    const remove = exact.length===1;
+    const changed = remove ?
+      commit({highlights:item.highlights.filter(h=>h!==exact[0])}) : addHighlight(sentence);
+    if (!changed) return feedback(false);
+    if (selection()) window.getSelection()?.removeAllRanges();
+    tapped = selectedRange = undefined;
+    paint();
+    return feedback(true,remove ? text('Highlight removed','Vurgu kaldırıldı') :
+      text('Sentence highlighted','Cümle vurgulandı'));
+  }
   let pendingPosition;
   function remember() {
     const hidden = !!area.closest('[hidden]');
@@ -176,12 +320,17 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
   } else {
     saveTimer=setInterval(checkpoint,12000);
   }
-  controller.signal.addEventListener('abort',()=>clearTimeout(saveTimer),{once:true});
+  controller.signal.addEventListener('abort',()=>{
+    clearTimeout(saveTimer);
+    if (classicMode) clearPreview();
+  },{once:true});
   if (classicMode) {
     paint();
     document.addEventListener('selectionchange',()=>{
+      if (document.body.classList.contains('invisible-reader')) return;
       const range = selection();
       if (range) {
+        clearPreview();
         selectedRange = range;
         selectedY = scrollY;
         tapped = undefined;
@@ -189,29 +338,26 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
       }
     },options);
     area.addEventListener('click',e=>{
-      if (selection()) return;
+      if (document.body.classList.contains('invisible-reader') || selection()) return;
       const span = e.target.closest('[data-at]');
       if (!span) return;
-      // Tapping a passage also gives touch readers a selection without dragging handles.
-      const at = Number(span.dataset.at);
-      if (span.textContent.trim()) {
-        selectedRange = {start:at,end:at+span.textContent.length};
-        selectedY = scrollY;
-        const point = passageGeometry(area,source.slice(start)).locate(e.clientX,e.clientY);
-        tapped = point === null ? at : start+point;
-        area.querySelector('.picked')?.classList.remove('picked');
-        span.classList.add('picked');
-        message(text('Section selected','Bölüm seçildi'));
-      }
+      const point = passageGeometry(area,source.slice(start)).locate(e.clientX,e.clientY);
+      const at = point === null ? Number(span.dataset.at) : start+point;
+      const sentence = sentenceAt(at);
+      if (!sentence || sentence.end<=start) return;
+      selectedRange = sentence;
+      selectedY = scrollY;
+      tapped = at;
+      showSentence(sentence);
+      message(text('Sentence selected','Cümle seçildi'));
     },options);
     $('mark-text').onclick = () => {
       const range = selection() || selectedRange;
-      if (!range) return message(text('Select text or tap a section first.','Önce metin seç veya bölüme dokun.'));
-      const highlights = item.highlights || [];
-      if (highlights.some(h=>h.start===range.start && h.end===range.end)) {
+      if (!range) return message(text('Select text or tap a sentence first.','Önce metin seç veya bir cümleye dokun.'));
+      if (matches(range).length) {
         return message(text('Already highlighted','Zaten vurgulandı'));
       }
-      if (!commit({highlights:[...highlights,{id:crypto.randomUUID(),...range}]})) return;
+      if (!addHighlight(range)) return;
       window.getSelection()?.removeAllRanges();
       paint();
       selectedRange = range;
@@ -219,27 +365,33 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
     };
     $('idea-from-text').onclick = () => {
       const range = selection() || selectedRange;
-      if (!range) return message(text('Select text or tap a section first.','Önce metin seç veya bölüme dokun.'));
+      if (!range) return message(text('Select text or tap a sentence first.','Önce metin seç veya bir cümleye dokun.'));
       area.dispatchEvent(new CustomEvent('idea-request',{detail:source.slice(range.start,range.end)}));
     };
   }
   $('bookmark').onclick = () => {
     const chosen = classicMode && selection();
     const selected = chosen || (classicMode && Math.abs(scrollY-selectedY)<12 && selectedRange);
-    const at = Annotations.wordStart(source, selected ? (chosen?.start ?? tapped ?? selected.start) : currentPosition());
+    bookmarkAt(selected ? (chosen?.start ?? tapped ?? selected.start) : currentPosition());
+  };
+  function bookmarkAt(offset) {
+    if (!Number.isInteger(offset) || offset<0 || offset>=source.length) {
+      return feedback(false,text('Choose a reading position.','Okuma konumunu seç.'));
+    }
+    const at = Annotations.wordStart(source,offset);
     const existing = item.bookmarks || [];
     const found = existing.some(b=>b.position===at);
     if (!found && existing.length>=100) {
-      return message(text('100 bookmarks. Remove one in Saved first.', '100 yer işareti var. Önce Kayıtlar’dan birini sil.'));
+      return feedback(false,text('100 bookmarks. Remove one in Saved first.', '100 yer işareti var. Önce Kayıtlar’dan birini sil.'));
     }
     const next = found ? existing : [...existing,{
       id:crypto.randomUUID(),position:at,label:Annotations.bookmarkLabel(source,at),updated:Date.now()
     }];
-    if (!commit(found ? progress(at) : {...progress(at),bookmarks:next})) return;
+    if (!commit(found ? progress(at) : {...progress(at),bookmarks:next})) return feedback(false);
     pinned = at;
     pinnedY = scrollY;
-    message(text('Bookmarked · Rename in Saved','İşaretlendi · Kayıtlar’dan adlandır'));
-  };
+    return feedback(true,text('Bookmarked · Rename in Saved','İşaretlendi · Kayıtlar’dan adlandır'));
+  }
 
   places.onclick = () => openDialog(()=>{
     modal.onclose = null;
@@ -347,7 +499,11 @@ function trackArticle(area, item, start, activeOffset, openDialog, jump) {
   });
   window.addEventListener('pagehide',()=>remember(),options);
   return {
-    remember,
+    remember,currentPosition,sentenceRanges,sentenceState,toggleSentence,bookmarkAt,
+    clearSelection() {
+      tapped = selectedRange = undefined;
+      clearPreview();
+    },
     finish:(completed,restarting)=>{
       if (!restarting) {
         const saved = completed ? commit({finished:true,position:0}) : remember();

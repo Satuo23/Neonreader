@@ -54,11 +54,12 @@ def package():
                                 'ferry.webp', 'studio.css', 'studio.js', 'library.js',
                                 'onboarding.js', 'help.js', 'app.js', 'account-api.js',
                                 'collision.js', 'collision.css', 'collision-sources.js',
+                                'invisible.js', 'invisible.css', 'annotations.js', 'reader.js', 'immersion.js',
                                 'trail-stories.js', 'trail-data.js', 'trail-sources.js', 'trail.js', 'trail.css', 'portal.webp',
                                 'galaxy.js', 'galaxy.css', 'cards/backup.js', 'cards/review.js'}
-    require(len(files) == 100 and required <= files.keys(), 'Incomplete public package.')
+    require(len(files) == 102 and required <= files.keys(), 'Incomplete public package.')
     require(b'https://neon.23transfer.com' in files['account-config.js'], 'Wrong account host.')
-    print('PASS 100 approved public files verified. No private service or database files included.')
+    print('PASS 102 approved public files verified. No private service or database files included.')
     return files
 
 

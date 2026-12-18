@@ -338,6 +338,6 @@ const Immersion = (() => {
     $('listen-title').focus();
   }
 
-  return {tools,mount,sections,localVoices};
+  return {tools,mount,sections,localVoices,openPlayer};
 })();
 if (typeof module !== 'undefined') module.exports = Immersion;

@@ -176,6 +176,7 @@ class PublishTests(unittest.TestCase):
         p.run('publish')
         self.assertEqual(self.srv.writes[-1], 'index.html')
         for dependency in ('collision-sources.js', 'galaxy.js', 'cards/review.js', 'cards/backup.js',
+                           'invisible.js', 'invisible.css', 'annotations.js', 'reader.js', 'immersion.js',
                            'trail-stories.js', 'trail-data.js', 'trail-sources.js', 'trail.js', 'trail.css', 'portal.webp'):
             self.assertLess(self.srv.writes.index(dependency), self.srv.writes.index('sw.js'))
         for name, data in p.package().items():

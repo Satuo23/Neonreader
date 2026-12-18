@@ -13,8 +13,8 @@ const stories = new Map([first, ferry].map(url => [url, file(url.slice(scope.len
 const worker = file('sw.js').toString();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const html = bytes => new Response(bytes, {headers:{'Content-Type':'text/html; charset=utf-8'}});
-const old = 'neon-reader-v9.0-trails-1';
-const current = 'neon-reader-v9.1-stories-1';
+const old = 'neon-reader-v9.1-stories-1';
+const current = 'neon-reader-v9.2-invisible-1';
 const bookCache = 'neon-originals-1';
 
 function simulation() {
@@ -76,21 +76,23 @@ async function verify(response,url) {
 }
 
 async function test() {
-  const interrupted=simulation();
-  const previous=interrupted.stores.get(old);
-  previous.set(scope+'index.html',html('9.0 offline homepage'));
-  interrupted.state.unavailable=scope+'trail-stories.js';
-  await assert.rejects(interrupted.upgrade(),/missing dependency/);
-  assert(interrupted.stores.has(old));
-  assert.equal(await interrupted.stores.get(old).get(scope+'index.html').clone().text(),'9.0 offline homepage');
-  assert.equal(interrupted.stores.get(current).size,0);
-  interrupted.state.unavailable=null;
-  await interrupted.upgrade();
-  assert(!interrupted.stores.has(old));
-  interrupted.state.offline=true;
-  assert.equal(await (await interrupted.visit(scope+'trail-stories.js',{mode:'no-cors'})).text(),'shell');
-  assert.equal(interrupted.requests.length,0);
-  console.log('PASS interrupted True Stories install keeps 9.0 available until a complete retry');
+  for(const missing of ['invisible.js','invisible.css','trail-stories.js']) {
+    const interrupted=simulation();
+    const previous=interrupted.stores.get(old);
+    previous.set(scope+'index.html',html('9.1 offline homepage'));
+    interrupted.state.unavailable=scope+missing;
+    await assert.rejects(interrupted.upgrade(),/missing dependency/);
+    assert(interrupted.stores.has(old));
+    assert.equal(await interrupted.stores.get(old).get(scope+'index.html').clone().text(),'9.1 offline homepage');
+    assert.equal(interrupted.stores.get(current).size,0);
+    interrupted.state.unavailable=null;
+    await interrupted.upgrade();
+    assert(!interrupted.stores.has(old));
+    interrupted.state.offline=true;
+    assert.equal(await (await interrupted.visit(scope+missing,{mode:'no-cors'})).text(),'shell');
+    assert.equal(interrupted.requests.length,0);
+  }
+  console.log('PASS interrupted Invisible Interface install keeps 9.1 available until a complete retry');
 
   const sim=simulation();
   sim.stores.set(bookCache,new Map([[first,html(stories.get(first))]]));
@@ -98,8 +100,8 @@ async function test() {
   assert(!sim.stores.has(old));
   assert(sim.stores.has('unrelated'));
   const shell=sim.stores.get(current);
-  assert.equal(shell.size,90);
-  for (const name of ['trail.js','trail.css','trail-stories.js','trail-data.js','trail-sources.js','portal.webp']) {
+  assert.equal(shell.size,92);
+  for (const name of ['invisible.js','invisible.css','reader.js','annotations.js','trail.js','trail.css','trail-stories.js','trail-data.js','trail-sources.js','portal.webp']) {
     assert(shell.has(scope+name));
     const res=await sim.visit(scope+name,{mode:'no-cors'});
     assert.equal(await res.text(),'shell');

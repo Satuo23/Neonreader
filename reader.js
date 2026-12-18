@@ -47,11 +47,13 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
   document.body.className = 'reading';
   applyTypography();
   const paced = mode !== 'classic';
+  const canHide = !paced && typeof Invisible !== 'undefined' && Invisible.available();
   const pulse = mode === 'pulse';
   const cancel = article ? text('Save & exit','Kaydet ve çık') : text('Cancel run','İptal et');
   screen(title, `
     <div class="reader-heading"><p class="meta">${esc(domain)} · ${words} ${text('words','kelime')}</p>
       <div class="reader-actions">
+        ${canHide ? Invisible.entry() : ''}
         ${paced ? '' : Immersion.tools()}
         <button id="reader-settings" aria-controls="reader-options" aria-expanded="false" aria-label="${labels.settings}" title="${labels.settings}">
           ${glyph('sliders',18)}<span>${labels.settings}</span>
@@ -77,7 +79,7 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
         <button id="save-exit">${cancel}</button>
         <button id="reader-places" aria-haspopup="dialog" hidden></button>
         <small id="reader-status" role="status">${paced ? text('Switch to Classic to highlight.','Vurgulamak için Klasik modunu seç.') :
-          text('Select text or tap a section.','Metin seç veya bir bölüme dokun.')}</small>
+          text('Select text or tap a sentence.','Metin seç veya bir cümleye dokun.')}</small>
       </div>` : ''}
       ${paced ? `<div class="player"><button id="pause">${text('Pause','Duraklat')}</button>
       <progress id="position" aria-label="${text('Progress','İlerleme')}"></progress>
@@ -163,13 +165,16 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
       else tools?.pause(false,true);
     },{once:true});
   }
-  const immersion = !paced && Immersion.mount(body,openDialog,()=>{
+  function listeningPractice(){
     listened = true;
     $('listening-note').hidden = false;
     if (offset) $('resume-message').hidden = true;
     $('paused-title').textContent = labels.settings;
     $('done').textContent = text('Finish practice','Alıştırmayı bitir')+' →';
-  });
+  }
+  const immersion = !paced && Immersion.mount(body,openDialog,listeningPractice);
+  const invisible = canHide && Invisible.reader({area,original,offset,tracking,title,index,
+    articleId:article?.id,openDialog,listeningPractice});
   if (!paced) tools=focusStudio({area,passage,body,index,articleId,openDialog,
     restart:()=>{if(finish(false,true)) read(passage,index);},
     practice:()=>{
@@ -207,9 +212,11 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
     $('reading-content').hidden = paused;
     $('reader-settings').setAttribute('aria-expanded', String(paused));
     if (immersion) immersion.pause(paused);
+    if (invisible) invisible.pause(paused);
     if (paused) $('paused-title').focus();
     else {
-      (document.body.classList.contains('focus-reader') ? $('reader-focus') : $('reader-settings')).focus({preventScroll:true});
+      (document.body.classList.contains('invisible-reader') ? $('iv-orb') :
+        document.body.classList.contains('focus-reader') ? $('reader-focus') : $('reader-settings')).focus({preventScroll:true});
       window.scrollTo(0,scrollPosition);
       if (paced && !complete) advance();
     }
@@ -229,6 +236,7 @@ function read(passage,index,sourceURL,articleId,jumpTo) {
   function finish(completed = false, restarting = false) {
     if (tracking && !tracking.finish(completed,restarting)) return false;
     tools?.dispose(completed || restarting);
+    if (invisible) invisible.dispose();
     if (immersion) immersion.dispose();
     clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);

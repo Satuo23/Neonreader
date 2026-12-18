@@ -342,57 +342,22 @@ function quickButton(){
 
 // START READING DEPTHS
 function readingDepths(body, lang) {
-  // Offsets are half-open UTF-16 ranges in the unmodified source. Keep all
-  // punctuation inside a range, with whitespace between ranges left in body.
   if (typeof body !== 'string' || !body.trim()) return [];
   const locale = /^tr(?:-|$)/i.test(lang) ? 'tr' : 'en';
   const tr = locale === 'tr';
-  let segmenter;
-  try { segmenter = new Intl.Segmenter(locale,{granularity:'sentence'}); } catch {}
-  const rows = [];
-  let paragraph = 0;
-  const abbrev = /(?:^|\s)(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|no|e\.g|i\.e|sn|doç|av|örn|bkz|yard|uzm|vb|vd)\.$/iu;
-  for (const line of body.matchAll(/[^\r\n\u2028\u2029]+/gu)) {
-    const source = line[0];
-    if (!source.trim()) continue;
-    let cursor = 0;
-    function cut(end) {
-      let boundary = end;
-      while (boundary < source.length && /\s/u.test(source[boundary])) boundary++;
-      // ICU sometimes breaks after professional titles and name initials.
-      // Look back only a bounded distance even in a list of abbreviations.
-      const tail = source.slice(Math.max(cursor,end-22),end);
-      if (boundary < source.length && (abbrev.test(tail) ||
-          (tr && /\d\.$/.test(tail) && /\p{Ll}/u.test(source[boundary])) ||
-          (/(?:^|\s)\p{Lu}\.$/u.test(tail) && /\p{Lu}/u.test(source[boundary] || '')))) return;
-      const raw = source.slice(cursor,boundary);
-      const text = raw.trim();
-      if (text) {
-        const start = line.index + cursor + raw.indexOf(text);
-        rows.push({text,start,end:start+text.length,paragraph,tier:4});
-      }
-      cursor = boundary;
-    }
-    function candidate(end) {
-      // Segmenter includes following spaces. A run of spaces is visited once.
-      while (end > cursor && /\s/u.test(source[end-1])) end--;
-      if (end > cursor) cut(end);
-    }
-    if (!/[.!?…。！？]/u.test(source)) {
-      cut(source.length);
-    } else if (segmenter) {
-      for (const part of segmenter.segment(source)) candidate(part.index+part.segment.length);
-    } else {
-      // Consume complete punctuation runs before checking the boundary. This
-      // keeps decimals, email addresses, URLs and closing quotes together.
-      for (const mark of source.matchAll(/[.!?…。！？]+["'»”’)}\]]*/gu)) {
-        const end = mark.index + mark[0].length;
-        if (end === source.length || /\s/u.test(source[end])) candidate(end);
-      }
-    }
-    if (cursor < source.length) cut(source.length);
-    paragraph++;
-  }
+  // A cached pre-9.2 annotations.js can still show the complete paragraphs.
+  const ranges = typeof Annotations !== 'undefined' && Annotations.sentences ?
+    Annotations.sentences(body,lang) :
+    Array.from(body.matchAll(/[^\r\n\u2028\u2029]+/gu), line=>({
+      start:line.index + line[0].length - line[0].trimStart().length,
+      end:line.index + line[0].trimEnd().length
+    })).filter(r=>r.start<r.end);
+  let paragraph = -1, previous = 0;
+  const rows = ranges.map(({start,end})=>{
+    if (paragraph < 0 || /[\r\n\u2028\u2029]/u.test(body.slice(previous,start))) paragraph++;
+    previous = end;
+    return {text:body.slice(start,end),start,end,paragraph,tier:4};
+  });
 
   // Count recurring content terms once per sentence. Normalisation is for
   // scoring only. Use short Turkish prefixes to tolerate suffix variations.

@@ -14,7 +14,7 @@ function readingPlan() {
 
 function betaLinks() {
   return `<div class="beta-links">
-    <a href="./welcome.html">Neon Reader 8.4</a>
+    <a href="./welcome.html">Neon Reader 9.0</a>
     <a href="./help.html#faq">${text('Help','Yardım')}</a>
     <a href="./help.html#privacy">${text('Privacy','Gizlilik')}</a>
     <a href="./help.html#terms">${text('Terms','Koşullar')}</a>
@@ -95,7 +95,7 @@ function openReadingPlan() {
     modal.close();
     level = 0;
     selected = index ?? recommend();
-    navigate('train');
+    navigate('practice');
     if (index != null) {
       mode = 'classic';
       assessmentPassage = bank()[index];

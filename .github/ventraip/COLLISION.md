@@ -1,3 +1,48 @@
+# Neon Reader 9.0
+
+## Follow a question
+
+Open **Discover → Follow the rabbit** to explore in English or Turkish.
+Read a passage and choose from three directions. Go back a step to take
+another turn. Tap **Rabbit hole** beside a saved article in **Read**, or
+open **Discover → From your library → Explore all**. Search for a phrase
+in a long article to start near the matching passage.
+
+**Read** opens your library. Choose **Reading practice** there for timed
+readings, short lessons, courses and your reading plan. **Remember** brings
+together card reviews, the skill tree and progress. **Galaxy** is where you
+can revisit saved insights and their sources. In the 8.4 guide below,
+Library is now under Read and the daily Collision pair is in Discover.
+
+## What stays on this device
+
+Rabbit Holes looks for shared words in the active language. You can explore
+saved articles, highlights, notes, bookmarks, concept cards, insights and
+vocabulary. For links without article text, the reader uses the saved title.
+It never opens the URL to make a suggestion. Import or paste the full text
+if you want to explore the article. For an account-only item, choose **Save offline & explore**
+to keep a local copy first. Drafts stay outside the picker.
+
+The suggestions use local text matches. Shared wording can mean different
+things in different sources. Open the passage to decide whether it fits.
+Rabbit Holes works offline after installation and does not call an AI service.
+
+The browser keeps the latest trail in each language using references and
+positions for up to 40 steps. These trails stay out of backup and sync.
+Choose **Continue trail** in Discover to resume. Clearing the trail
+leaves the library and cards intact. To keep a discovery, choose **Save to
+Galaxy**. Check the question and answer for personal information before
+saving. Saved cards follow your existing backup and sync settings.
+
+## Local checks for Rabbit Holes
+
+Run these checks from the release root with the tools listed below.
+
+```sh
+node --test .github/ventraip/test_trail_sources.cjs
+python3 -B .github/ventraip/test_trails.py
+```
+
 # Neon Reader 8.4
 
 ## Pair material in Galaxy

@@ -1,4 +1,4 @@
-"""Bounded upgrade from the verified Neon Reader 8.3 release to Galaxy 8.4."""
+"""Bounded upgrade from the verified Neon Reader 8.4 release to Rabbit Holes 9.0."""
 from hashlib import sha256
 from http.client import HTTPSConnection, HTTPException
 from io import BytesIO
@@ -14,40 +14,39 @@ import publish as p
 # before linking them, then update the worker last so its full shell is ready.
 markers = ('account.php','collision.php')
 prior = {
-    'collision-sources.js': None,
-    'collision.css': '2ef8d2ffb7cf64295ae2657cc07b9d7cde12ae6cc7db79267a6dbe7609335a5a',
-    'galaxy.css': 'a1d4486b8ac797df4f31d52b423d543c3b578219cf6f936527c647217fce929b',
-    'library.css': '43d3b5ca1c99d8f71b27c48722eb2d44e3cece5edf992110a7481b440ceb36c7',
-    'find.css': '948d2dfd98b5522bf06f69c3f622cce5bdb86a34ce0b647d6b5d470b3d884683',
-    'cards/backup.js': 'bfa428cffd6883749d7de4e6c3c86cfe1af93b971a7d2ce26a45f713d0d517fa',
-    'cards/review.js': '7ee2a9d4e39f1624ce70e56cf27c73dc2cebd900781cb29cbaf4a80b18869106',
-    'collision.js': '1d9663b4372e35f415d2055e985887fa265517a58776e959ef77ce3be1679cda',
-    'concepts.js': '52b76688fb4fc45f94673907b74484810416a25fe60fac887b61d1b7f1586bb9',
-    'article-study.js': 'cc58fd82546355b5b1093b744e7a97c3962bd1e52602d77d0cf1e57689d632d9',
-    'library.js': '2a657dc319f5a464a03da08ac219d223fa830e6bf35467598484b477de8bad42',
-    'annotations.js': '487dba4cfa60036e9c572a4618343f87526e342876798850f7ec6c8069bd4a60',
-    'find.js': 'af11c796adad7271bb2a74b2a34818a2d9b7f5573833b72c3be836b12c4f5ebf',
-    'universe.js': '82b8327e56701ae03af691305331c69505b0f6d06baf5ad4c21e796a56b561ae',
-    'galaxy.js': '9ac8cfe9e892c921f0bd00bc010bfed2fbefa2e88c36491f7b320bbf8c0f3ebc',
-    'neon-reader-chrome.zip': 'de130d9da5365abe4abdaf8e052798c2c522f98dc0a03d5a498dfba86b94b33c',
-    'help.js': '745e3d5ca65225d363aac18ed72f98af9a5efe0b14a74ade335b52b2eb94d3a5',
-    'onboarding.js': '39f16f6af6f43f62a8950eef8ab040b70870de3c00adb79d3323fba5e722630a',
-    'help.html': '4d4b20d663e93d04f1e97dd60eb942fa7abf86a2f39119d34620942056618f7a',
-    'welcome.html': '286cdaf1ea50f2126640464994b2f4b7639ac5c2e163ce626f65c4d568ec7f4c',
-    'index.html': '457d18e6307575a7231bdc12b44549f62e91e68a5a555f5770c4220b7bc21952',
-    'sw.js': 'a95736e0d4549a8332c4ed7411383d4626bebf02bc08c5e0b0ddcb34226886e0',
+    'portal.webp': None,
+    'trail.css': None,
+    'trail-sources.js': None,
+    'trail-data.js': None,
+    'trail.js': None,
+    'cards/interface.css': '5252c7c3aadc74a525e896f4c8722149009db11b2f9ffc30c5de1ae8c4329c47',
+    'cards/interface.js': '93506172a22cbf1fa22ba124dfae7295af45bc547052ebdf394996f8ebc17c46',
+    'collision.js': 'b73c741968483787b10a957f07ab8e441f4ec4e330a4ae23553471664d945674',
+    'concepts.js': 'be4a69273e2ce16438d0748a24ba2c9c7e4e2b17048d4cb24fc90ac108d36fc0',
+    'help.html': '968f2771673a5258dc17d09b0486517d9126c6b981e6f5587d166309d0338061',
+    'help.js': 'fa4feb377ee12d451f37b4e0ed24ba703430517fec1534e75554bea3664fd130',
+    'library.js': 'cf181e32c774d5dba89976063bdfd90f2bf92795db1ff95b33a5bf8ca435f3e5',
+    'neon-reader-chrome.zip': '53b01c9b4aad1d20b4a2de30afdcbac178d874a8781bf709a76e9bb3c31786ea',
+    'onboarding.js': '1344c34e602c0bcbe2690a7f1a83e95fbb7de6774283133b7fbf93579e63bbdd',
+    'read-later.js': '582b1f1f8cb0f167f66fbe75c944f7625932782adcad3a4c4292594e27d70187',
+    'reader.js': '111cd6f03cb59252237efa3321402b16fcd162bdfce992088226daad39423840',
+    'studio.js': '316ebbe360561dcc01018a7468286913092ad97478b2a42d79b4fd9552f8e88d',
+    'welcome.html': '8e96c3adf5ff137469a12d72a25c4ad72c734c9df28b910e880996c3b9ec8bc5',
+    'app.js': '00254934759ce103b06d299ff4e28dfd3f3c7995a12d78d2ca1d9f322a039c82',
+    'index.html': '68249a9832d4c8d4f019255107bd1f47f29ecabdab241d7560840f23db0b70c6',
+    'sw.js': '33fa75e11577d952076e7c03679d1e9cf19fc804388ec75ef3e562fce9924879',
 }
 
 def check(ok):
     p.require(ok, 'Check failed')
 
 def check_scope(files):
-    # Anything outside the transfer list must be identical to release 8.3.
+    # Anything outside the transfer list must be identical to release 8.4.
     # This prevents silently skipping a changed asset when upgrading the PWA.
     unchanged=''.join(sha256(files[n]).hexdigest()+'  '+n+'\n'
                       for n in sorted(files.keys()-prior.keys()))
     check(sha256(unchanged.encode('ascii')).hexdigest()==
-          '9c4caa1e7e8a7650e887e58040d359bded9b98c32d25cac9e0a5003c2a44761c')
+          '333216ef45814e6f21213f39b31d0dcc693ccea3fc074efa5749dfb10151a466')
 
 
 def connect():
@@ -75,9 +74,11 @@ def current(ftp,name):
     entries=p.list_types(ftp)
     leaf=name
     if '/' in name:
-        # Only the two reviewed card codecs may live below the site root.
+        # Only reviewed card assets may live below the site root.
         # Reject any directory alias or link before reading or replacing them.
-        check(name in ('cards/backup.js','cards/review.js'))
+        check(name in ('cards/interface.js','cards/interface.css','cards/cards.js',
+                       'cards/index.html','cards/cards.css','cards/theme.css',
+                       'cards/backup.js','cards/review.js','cards/words.js'))
         check(entries.get('cards')=='dir')
         check(all(n=='cards' or n.lower()!='cards' for n in entries))
         entries=p.list_types(ftp,'cards')
@@ -176,7 +177,7 @@ def deploy(files):
                 del temps[name]
             web(name,files[name])
         web('',files['index.html'])
-        print('PASS Galaxy, Collision and offline worker verified')
+        print('PASS Rabbit Holes, navigation and offline worker verified')
     except Exception:
         if attempted:
             print('Restoring the verified pre-release files')

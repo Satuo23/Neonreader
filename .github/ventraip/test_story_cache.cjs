@@ -13,8 +13,8 @@ const stories = new Map([first, ferry].map(url => [url, file(url.slice(scope.len
 const worker = file('sw.js').toString();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const html = bytes => new Response(bytes, {headers:{'Content-Type':'text/html; charset=utf-8'}});
-const old = 'neon-reader-v8.3-collision-1';
-const current = 'neon-reader-v8.4-galaxy-1';
+const old = 'neon-reader-v8.4-galaxy-1';
+const current = 'neon-reader-v9.0-trails-1';
 const bookCache = 'neon-originals-1';
 
 function simulation() {
@@ -30,6 +30,7 @@ function simulation() {
       const cache = stores.get(name);
       return {
         async addAll(items) {
+          if (items.some(item=>item.url===state.unavailable)) throw Error('missing dependency');
           for (const {url} of items) cache.set(url,new Response('shell'));
         },
         async match(url) {return cache.get(url)?.clone();},
@@ -75,13 +76,28 @@ async function verify(response,url) {
 }
 
 async function test() {
+  const interrupted=simulation();
+  interrupted.state.unavailable=scope+'trail-sources.js';
+  await assert.rejects(interrupted.upgrade(),/missing dependency/);
+  assert(interrupted.stores.has(old));
+  assert.equal(interrupted.stores.get(current).size,0);
+  interrupted.state.unavailable=null;
+  await interrupted.upgrade();
+  assert(!interrupted.stores.has(old));
+  console.log('PASS interrupted Rabbit Holes install keeps 8.4 available until a complete retry');
+
   const sim=simulation();
   sim.stores.set(bookCache,new Map([[first,html(stories.get(first))]]));
   await sim.upgrade();
   assert(!sim.stores.has(old));
   assert(sim.stores.has('unrelated'));
   const shell=sim.stores.get(current);
-  assert.equal(shell.size,84);
+  assert.equal(shell.size,89);
+  for (const name of ['trail.js','trail.css','trail-data.js','trail-sources.js','portal.webp']) {
+    assert(shell.has(scope+name));
+    const res=await sim.visit(scope+name,{mode:'no-cors'});
+    assert.equal(await res.text(),'shell');
+  }
   assert(shell.has(scope+'collision-sources.js') && shell.has(scope+'galaxy.js'));
   assert(shell.has(scope+'collision.js') && shell.has(scope+'collision.css'));
   assert(shell.has(scope+'ferry.webp') && shell.has(scope+'originals-1.webp'));

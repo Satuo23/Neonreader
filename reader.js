@@ -280,7 +280,7 @@ function quiz(run,passage,index) {
       <button class="primary">${text('Reveal results','Sonuçları göster')} →</button>
       <button type="button" id="cancel">${text('Cancel run','İptal et')}</button>
     </div></form>`);
-  $('cancel').onclick = () => navigate('train');
+  $('cancel').onclick = () => navigate(view);
   if ($('restart-timer')) $('restart-timer').onclick = () => read(passage,index);
   panel.querySelector('form').onsubmit = event => {
     event.preventDefault();

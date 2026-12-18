@@ -66,9 +66,11 @@ function readerHeader(lang, current, pending=0) {
   const standalone = location.protocol === 'chrome-extension:';
   const cardsPage = current === 'cards';
   const links = {
-    train:tr?'Bugün':'Today', library:tr?'Kitaplık':'Library', cards:tr?'Kartlar':'Cards',
-    galaxy:tr?'Galaksi':'Galaxy', map:tr?'Beceri ağı':'Skill tree', progress:tr?'İlerleme':'Progress'
+    train:tr?'Keşfet':'Discover', library:tr?'Oku':'Read',
+    remember:tr?'Hatırla':'Remember', galaxy:tr?'Galaksi':'Galaxy'
   };
+  const section = ({cards:'remember',progress:'remember',map:'remember',practice:'library',trail:'train'})[current] || current;
+  const icons = {train:'compass',library:'book',remember:'cards',galaxy:'galaxy'};
   document.querySelector('.brand').innerHTML = `<svg class="emblem" viewBox="0 0 40 40" fill="none" aria-hidden="true">
     <path fill="var(--cyan)" d="M5 6c5 0 11 2 14 6v19C15 27 10 25 5 25z"/>
     <path fill="var(--pink)" d="M35 6c-5 0-11 2-14 6v19c4-4 9-6 14-6z"/>
@@ -89,13 +91,10 @@ function readerHeader(lang, current, pending=0) {
   if (standalone) return;
   nav.setAttribute('aria-label',tr?'Ana menü':'Main navigation');
   nav.innerHTML = Object.entries(links).map(([key,name]) => {
-    const active = current === key ? 'aria-current="page"' : '';
-    const label = glyph(key,18)+'<span>'+name+'</span>';
-    if (key === 'cards') {
-      const href = cardsPage ? './index.html' : './cards/index.html';
-      return `<a class="online" href="${href}" ${active}>${label}${pending?`<b>${pending}</b>`:''}</a>`;
-    }
-    if (cardsPage) return `<a href="../index.html#${key}">${label}</a>`;
+    const active = section === key ? 'aria-current="page"' : '';
+    const badge = key === 'remember' && pending ? `<b>${pending > 99 ? '99+' : pending}</b>` : '';
+    const label = glyph(icons[key],19)+'<span>'+name+'</span>'+badge;
+    if (cardsPage) return `<a href="../index.html#${key}" ${active}>${label}</a>`;
     return `<button data-view="${key}" ${active}>${label}</button>`;
   }).join('');
 }

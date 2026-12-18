@@ -398,15 +398,23 @@ function bindReadLater(root) {
       }
       for (const item of rows) {
         const row = articleRow(item);
-        row.append(articleButton(text('Keep an offline copy','Çevrimdışı kopya sakla'), () => {
+        function keep(explore=false) {
           if (!current()) return;
           const articles = savedTexts();
-          if (!articles.some(a=>a.id === item.id)) {
+          const prior=articles.find(a=>a.id===item.id);
+          if(explore && prior && (prior.language!==item.language || prior.body!==item.body || prior.title!==item.title)){
+            status.textContent=text('Your offline copy differs. Open it in Read to explore it.','Çevrimdışı kopyan farklı. Keşfetmek için Oku bölümünde aç.');
+            return;
+          }
+          if (!prior) {
             const {url,...article} = item;
             if (!save(libraryKey,[{...article,...(NeonAccount.articleURL(url) ? {url} : {})},...articles])) return;
           }
-          library(false);
-        }));
+          if(explore)Trails.openSource({kind:'article',id:item.id});
+          else library(false);
+        }
+        row.append(articleButton(text('Keep an offline copy','Çevrimdışı kopya sakla'),()=>keep()));
+        row.append(articleButton(text('Save offline & explore','Çevrimdışı kaydet ve keşfet'),()=>keep(true)));
         row.append(articleButton(text('Remove from account','Hesaptan kaldır'), button => {
           if (current() && confirm(text('Remove this article from your account?', 'Bu makale hesabından kaldırılsın mı?'))) {
             accountAction(button, async()=>{ await account.remove(item.id); await load(0); });

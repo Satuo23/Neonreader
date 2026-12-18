@@ -280,7 +280,7 @@ const collisionPairs = [
         <strong>${esc(label(pair.a))} <i>×</i> ${esc(label(pair.b))}</strong></span>
       <span class="col-go">${text('Find the link','Bağlantıyı bul')} <span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></span></span>`;
     button.onclick=()=>open(pair);
-    $('overview').querySelector('.today-totals').before(button);
+    $('rh-extras').append(button);
   }
   function curated(p){
     return {left:label(p.a)+' — '+label(p.whyA),right:label(p.b)+' — '+label(p.whyB),

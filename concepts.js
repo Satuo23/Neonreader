@@ -145,7 +145,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
     ${originRows.length ? `<label class="col-attach">
       <input id="concept-origins" type="checkbox" checked>
       <span>${text('Keep source links in Galaxy','Kaynakları Galaksi’de bağla')}
-        <small>${originRows.map(row=>esc(CollisionSources.trim(row.name,52))).join(' × ')}</small>
+        <small>${originRows.map(row=>esc(CollisionSources.trim(row.displayName || row.name,52))).join(' × ')}</small>
         <small>${text('The question, answer and references follow your card backup and sync settings.',
           'Soru, yanıt ve kaynak bağlantıları kart yedekleme ve eşitleme ayarlarına tabidir.')}</small>
       </span></label>`:''}

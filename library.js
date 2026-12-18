@@ -80,7 +80,7 @@ function shelfGalaxyAction(ref, detail = '', open = () => Collision.pick(ref)) {
 function shelfGalaxyPart(content, ref, label) {
   const row = document.createElement('div');
   row.className = 'shelf-part';
-  row.append(content,shelfGalaxyAction(ref,label));
+  row.append(content,Trails.button(ref,label),shelfGalaxyAction(ref,label));
   return row;
 }
 
@@ -736,7 +736,7 @@ function library(focus) {
       actions.append(depth);
     }
     if (item.body) actions.append(study);
-    actions.append(shelfGalaxyAction({kind:'article',id:item.id}));
+    actions.append(Trails.button({kind:'article',id:item.id}),shelfGalaxyAction({kind:'article',id:item.id}));
     row.append(actions);
     if (item.highlights?.length) row.append(highlightsPanel(item));
     const marks = articleMarks(item);

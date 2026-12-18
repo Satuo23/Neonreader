@@ -17,19 +17,34 @@
   const guide = {
     faq: [
       [
-        'Where do I start?', 'Nereden başlamalıyım?',
-        'On Today, choose Set up my reading plan. Pick a daily goal and up to three topics. For an optional reading check, read at your own pace in Classic mode and answer two questions. Change or reset your plan in Settings → Reading plan. Each language has its own plan in this browser.',
-        'Bugün ekranında Okuma planımı oluştur’u seç. Günlük hedefini ve en fazla üç konuyu belirle. İstersen okuma testinde Klasik modda kendi hızında okuyup iki soruyu yanıtla. Ayarlar → Okuma planı bölümünden planını değiştirebilir veya sıfırlayabilirsin. Her dilin bu tarayıcıda kendi planı vardır.'
+        'How do I start with Neon Rabbit Holes?', 'Neon Rabbit Holes’a nasıl başlarım?',
+        'In Discover, choose Follow the rabbit. Read the passage and pick one of three paths. Open Read for your library and reading practice. Remember brings together cards, the skill tree and progress. In Galaxy, open a star to revisit an idea you saved.',
+        'Keşfet bölümünde Tavşanı takip et’e dokun. Metni oku ve üç yoldan birini seç. Kitaplığın ve okuma alıştırmaların Oku bölümünde. Kartlarını, beceri ağını ve ilerlemeni Hatırla bölümünde bulabilirsin. Kaydettiğin bir fikre dönmek için Galaksi’de bir yıldız seç.'
       ],
       [
         'How do I read offline?', 'Çevrimdışı nasıl okuyabilirim?',
-        'Open the reader online and check Settings → Install Neon Reader. If setup fails, choose Retry offline setup. Use Install in your browser menu or, on iPhone, Safari → Share → Add to Home Screen. Built-in readings, saved text and cards work offline. A saved link alone still needs a connection.',
-        'İnternete bağlıyken okuyucuyu aç ve Ayarlar → Neon Reader’ı yükle bölümünü kontrol et. Kurulum başarısız olursa Çevrimdışı kurulumu yeniden dene’ye dokun. Tarayıcı menüsünde Yükle’yi, iPhone’da Safari → Paylaş → Ana Ekrana Ekle’yi seç. Hazır metinler, kaydettiğin metinler ve kartlar çevrimdışı çalışır. Yalnızca bağlantıyı kaydettiysen internet gerekir.'
+        'Open the reader online and check Settings → Install Neon Reader. If setup fails, choose Retry offline setup. Use Install in your browser menu or, on iPhone, Safari → Share → Add to Home Screen. Rabbit Holes, built-in readings, saved text and cards work offline. Opening the original page of a saved link still needs a connection.',
+        'İnternete bağlıyken okuyucuyu aç ve Ayarlar → Neon Reader’ı yükle bölümünü kontrol et. Kurulum başarısız olursa Çevrimdışı kurulumu yeniden dene’ye dokun. Tarayıcı menüsünde Yükle’yi, iPhone’da Safari → Paylaş → Ana Ekrana Ekle’yi seç. Neon Rabbit Holes, hazır metinler, kaydettiğin yazılar ve kartlar çevrimdışı çalışır. Kayıtlı bir bağlantının özgün sayfasını açmak için internet gerekir.'
+      ],
+      [
+        'Can I start a trail from my library?', 'Keşfe kendi kitaplığımdan başlayabilir miyim?',
+        'In Read, tap Rabbit hole beside a saved article. Or open Discover → From your library → Explore all to start with a highlight, note, bookmark, idea card, insight or word. Search in the current language to jump to a passage. A saved link contributes only its title until you import or paste the text.',
+        'Oku bölümünde kayıtlı bir makalenin yanındaki Keşfe çık düğmesine dokun. Bir vurgu, not, yer imi, fikir kartı, çıkarım veya kelimeden başlamak için Keşfet → Kitaplığından → Tümünü keşfet’i seç. İstediğin bölümü bulmak için seçili dilde arama yap. Bir bağlantının metnini içe aktarana veya yapıştırana kadar yalnızca başlığı kullanılır.'
+      ],
+      [
+        'Can I try a different path?', 'Başka bir yol deneyebilir miyim?',
+        'Go back a step to try another direction. In Discover, choose Continue trail or Clear for your latest trail in this language. Clearing a trail leaves your library and cards intact. To remember a connection, choose Save to Galaxy, edit the question, write your answer and save the idea.',
+        'Farklı bir yol denemek için bir adım geri dön. Keşfet bölümünde son keşfin için Keşfe devam et veya Temizle seçeneğini kullan. Her dilin kendi keşif geçmişi var. Kitaplığın ve kartların korunur. Bir bağlantıyı hatırlamak için Galaksi’ye kaydet’i seç, soruyu düzenle, yanıtını yaz ve fikri kaydet.'
+      ],
+      [
+        'How do I set a reading goal?', 'Okuma hedefimi nasıl belirlerim?',
+        'Open Settings → Reading plan. Pick a daily goal and up to three topics. For an optional reading check, read at your own pace in Classic mode and answer two questions. Each language has its own plan. You can change or reset it here.',
+        'Ayarlar → Okuma planı bölümünü aç. Günlük hedefini ve en fazla üç konuyu belirle. İstersen Klasik modda kendi hızında okuyup iki soruyu yanıtlayarak seviyeni kontrol et. Her dilin ayrı bir planı var. Planını buradan değiştirebilir veya sıfırlayabilirsin.'
       ],
       [
         'How does Read by depth work?', 'Derinlemesine oku nasıl çalışır?',
-        'Choose a passage on Today or open a saved text in Library. Select Read by depth and choose a percentage. Your device selects original sentences using paragraph position and repeated words. Tap … to see what was omitted. Short extracts can miss context, so choose 100% to check the source. Select a sentence to make an idea card. This preview leaves your place and scores unchanged.',
-        'Bugün ekranından bir metin seç veya Kitaplık’ta kayıtlı bir yazıyı aç. Derinlemesine oku seçeneğine dokun ve bir yüzde seç. Cihazın paragraf konumuna ve tekrarlanan sözcüklere göre özgün cümleleri seçer. Atlanan yerler için … işaretine dokun. Kısa seçkiler bağlamı eksik bırakabilir. Metnin tamamı için %100’ü seç. Fikir kartı oluşturmak için bir cümle seç. Önizleme puanlarını ve kaldığın yeri değiştirmez.'
+        'In Read, choose a saved text or a passage under Reading practice. Select Read by depth and choose a percentage. Your device selects original sentences using paragraph position and repeated words. Tap … to see what was omitted. Short extracts can miss context, so choose 100% to check the source. Select a sentence to make an idea card. This preview leaves your place and scores unchanged.',
+        'Oku bölümünde kitaplığındaki bir yazıyı veya Okuma alıştırması bölümündeki bir metni seç. Derinlemesine oku seçeneğine dokun ve bir yüzde seç. Cihazın paragraf konumuna ve tekrarlanan sözcüklere göre özgün cümleleri seçer. Atlanan yerler için … işaretine dokun. Kısa seçkiler bağlamı eksik bırakabilir. Metnin tamamı için %100’ü seç. Fikir kartı oluşturmak için bir cümle seç. Önizleme puanlarını ve kaldığın yeri değiştirmez.'
       ],
       [
         'How do I keep something from a story?', 'Bir hikâyeden nasıl fikir kaydedebilirim?',
@@ -38,8 +53,8 @@
       ],
       [
         'Where can I find a short lesson?', 'Kısa dersleri nerede bulabilirim?',
-        'Open Today → Discovery. Pick a journey, think through the question, then reveal the explanation. Open the other language, save the idea to Galaxy or try the weekly challenge. Each ten-lesson stage ends with a real-life example. Your weekly answers are self-ratings. They never change quiz scores or XP.',
-        'Bugün → Keşfet bölümünde bir yolculuk seç. Soruyu düşün ve açıklamayı aç. Diğer dilde okuyabilir, fikri Galaksi’ye kaydedebilir veya haftalık sınavı deneyebilirsin. Her on dersin sonunda günlük hayattan bir örnek var. Haftalık yanıtlarını kendin değerlendirirsin. Test puanların ve XP değerlerin değişmez.'
+        'Open Discover → Short lessons. Pick a journey, think through the question, then reveal the explanation. Open the other language, save the idea to Galaxy or try the weekly challenge. Each ten-lesson stage ends with a real-life example. Your weekly answers are self-ratings. They never change quiz scores or XP.',
+        'Keşfet → Kısa dersler bölümünde bir yolculuk seç. Soruyu düşün ve açıklamayı aç. Diğer dilde okuyabilir, fikri Galaksi’ye kaydedebilir veya haftalık sınavı deneyebilirsin. Her on dersin sonunda günlük hayattan bir örnek var. Haftalık yanıtlarını kendin değerlendirirsin. Test puanların ve XP değerlerin değişmez.'
       ],
       [
         'How do I adjust the reading guide?', 'Okuma kılavuzunu nasıl ayarlarım?',
@@ -48,13 +63,13 @@
       ],
       [
         'Where is my place saved?', 'Kaldığım yer nereye kaydedilir?',
-        'Continue on Today returns to your latest unfinished Classic passage in this language. Continuing and opening both languages in a course are untimed practice. You can restart a fresh timed read. Full backups and optional sync include your reading position, bookmarks, collections, plans and queue. Discovery progress and reading guides stay in this browser.',
-        'Bugün ekranındaki Devam et, bu dilde yarım bıraktığın son Klasik metne döner. Kaldığın yerden devam etmek ve kursta iki dili açmak süresiz alıştırmadır. Süreli okumayı baştan başlatabilirsin. Tam yedek ve isteğe bağlı eşitleme okuma konumunu, yer imlerini, koleksiyonları, planları ve okuma sırasını içerir. Keşfet ilerlemen ve okuma kılavuzların bu tarayıcıda kalır.'
+        'In Read → Reading practice, choose Continue to return to your last unfinished Classic passage in this language. Continuing and opening both languages in a course are untimed practice. You can restart a fresh timed read. Full backups and optional sync include your reading position, bookmarks, collections, plans and queue. Short lesson progress and reading guides stay in this browser.',
+        'Bu dilde yarım bıraktığın son Klasik metne dönmek için Oku → Okuma alıştırması bölümünde Devam et’i seç. Kaldığın yerden devam etmek ve kursta iki dili açmak süresiz alıştırmadır. Süreli okumayı baştan başlatabilirsin. Tam yedek ve isteğe bağlı eşitleme okuma konumunu, yer imlerini, koleksiyonları, planları ve okuma sırasını içerir. Kısa derslerdeki ilerlemen ve okuma kılavuzların bu tarayıcıda kalır.'
       ],
       [
         'How do I organise my reading?', 'Okumalarımı nasıl düzenlerim?',
-        'Open Library → Reading queue. Add saved articles individually or by collection. Set a goal, choose the order and save. Today suggests the next unfinished article after your current read. Each language has its own list. Clearing a list keeps your articles.',
-        'Kitaplık → Okuma sırası bölümünü aç. Kayıtlı makaleleri tek tek veya koleksiyon olarak ekle. Hedefi ve sırayı seçip kaydet. Bugün, şu anki okumanın ardından sıradaki bitmemiş makaleyi önerir. Her dilin ayrı bir listesi vardır. Listeyi temizlersen makalelerin korunur.'
+        'Open Read → Reading queue. Add saved articles individually or by collection. Set a goal, choose the order and save. Reading practice suggests the next unfinished article after your current read. Each language has its own list. Clearing a list keeps your articles.',
+        'Oku → Okuma sırası bölümünü aç. Kayıtlı makaleleri tek tek veya koleksiyon olarak ekle. Hedefi ve sırayı seçip kaydet. Okuma alıştırması bölümünde, okumakta olduğun makaleden sonra sıradaki bitmemiş makale önerilir. Her dilin ayrı bir listesi vardır. Listeyi temizlersen makalelerin korunur.'
       ],
       [
         'Can I use my own material in Galaxy?', 'Galaksi’de kendi kayıtlarımı kullanabilir miyim?',
@@ -68,8 +83,8 @@
       ],
       [
         'How do I continue a course?', 'Kursa nasıl devam ederim?',
-        'Choose Today → Courses. Start any lesson or open Long reads from Browse readings. Finish a timed reading and answer both questions to complete the lesson. Today offers your next lesson. English and Turkish progress are separate.',
-        'Bugün → Kurslar bölümünden istediğin derse başla. Uzun metinleri görmek için metin listesinde Uzun metinler’i seç. Dersi tamamlamak için süreli okumayı bitirip iki soruyu da yanıtla. Sonraki ders Bugün ekranında görünür. İngilizce ve Türkçe ilerlemen ayrı tutulur.'
+        'Choose Discover → Courses and start any lesson. For longer texts, open Read → Reading practice → Browse readings → Long reads. Finish a timed reading and answer both questions to complete the lesson. Return to Reading practice for the next lesson. English and Turkish progress are separate.',
+        'Keşfet → Kurslar bölümünden istediğin derse başla. Uzun metinler için Oku → Okuma alıştırması bölümündeki metin listesinden Uzun metinler’i seç. Dersi tamamlamak için süreli okumayı bitirip iki soruyu da yanıtla. Sonraki dersi Okuma alıştırması bölümünde bulabilirsin. İngilizce ve Türkçe ilerlemen ayrı tutulur.'
       ],
       [
         'Can I listen and practise pronunciation?', 'Dinleyip telaffuz çalışabilir miyim?',
@@ -78,13 +93,13 @@
       ],
       [
         'What does Progress measure?', 'İlerleme neyi ölçer?',
-        'Compare first reads of similar length at the same level and pace setting. Words counts distinct saved terms in your current deck. Select a bar to see the dates. Skills compares subjects after three different readings in each. This week compares two seven-day periods in the current language. The downloadable picture combines both languages.',
-        'Aynı seviye ve hız ayarında, benzer uzunluktaki ilk okumalarını karşılaştır. Kelime sayısı destendeki farklı kelimeleri gösterir. Tarihleri görmek için çubuğa dokun. Beceriler her konudan üç farklı metin okuduğunda konuları karşılaştırır. Bu hafta, seçili dilde yedişer günlük iki dönemi karşılaştırır. İndirilen görsel iki dili birleştirir.'
+        'In Remember → Progress, compare first reads of similar length at the same level and pace setting. Words counts distinct saved terms in your current deck. Select a bar to see the dates. Skills compares subjects after three different readings in each. This week compares two seven-day periods in the current language. The downloadable picture combines both languages.',
+        'Hatırla → İlerleme bölümünde aynı seviye ve hız ayarında, benzer uzunluktaki ilk okumalarını karşılaştır. Kelime sayısı destendeki farklı kelimeleri gösterir. Tarihleri görmek için çubuğa dokun. Beceriler her konudan üç farklı metin okuduğunda konuları karşılaştırır. Bu hafta, seçili dilde yedişer günlük iki dönemi karşılaştırır. İndirilen görsel iki dili birleştirir.'
       ],
       [
         'How do I turn a link into an article?', 'Bir bağlantının tam metnini nasıl kaydederim?',
-        'On Android, share a public link to the installed app, or paste it in Library → Save article. Choose Import full text, check the start and end of the preview, then Save to library. For a saved excerpt, check Manage. Save a copy keeps the original with its notes.',
-        'Android’de herkese açık bağlantıyı yüklü uygulamayla paylaş veya Kitaplık → Makale kaydet bölümüne yapıştır. Tam metni al’a dokun, önizlemenin başını ve sonunu kontrol et ve Kitaplığa kaydet’i seç. Kayıtlı bir alıntı için Yönet menüsüne bak. Kopya kaydet seçeneği özgün metni notlarıyla birlikte korur.'
+        'On Android, share a public link to the installed app, or paste it in Read → Save article. Choose Import full text, check the start and end of the preview, then Save to library. For a saved excerpt, check Manage. Save a copy keeps the original with its notes.',
+        'Android’de herkese açık bağlantıyı yüklü uygulamayla paylaş veya Oku → Makale kaydet bölümüne yapıştır. Tam metni al’a dokun, önizlemenin başını ve sonunu kontrol et ve Kitaplığa kaydet’i seç. Kayıtlı bir alıntı için Yönet menüsüne bak. Kopya kaydet seçeneği özgün metni notlarıyla birlikte korur.'
       ],
       [
         'Why didn’t the full text load?', 'Tam metin neden yüklenmedi?',
@@ -93,8 +108,8 @@
       ],
       [
         'Where is my draft?', 'Taslağımı nerede bulurum?',
-        'Use the same browser and language, then choose Library → Resume draft. Check the link before saving because the editor may omit private or incomplete addresses. Discard draft leaves the library entry intact. If the editor warns it cannot save, copy your changes before closing.',
-        'Aynı tarayıcı ve dilde Kitaplık → Taslağa devam et’i seç. Özel veya eksik adresler taslağa eklenmeyebilir. Kaydetmeden önce bağlantıyı kontrol et. Taslağı sil seçeneği kitaplıktaki kaydı korur. Kayıt uyarısı görürsen kapatmadan önce değişikliklerini kopyala.'
+        'Use the same browser and language, then choose Read → Resume draft. Check the link before saving because the editor may omit private or incomplete addresses. Discard draft leaves the library entry intact. If the editor warns it cannot save, copy your changes before closing.',
+        'Aynı tarayıcı ve dilde Oku → Taslağa devam et’i seç. Özel veya eksik adresler taslağa eklenmeyebilir. Kaydetmeden önce bağlantıyı kontrol et. Taslağı sil seçeneği kitaplıktaki kaydı korur. Kayıt uyarısı görürsen kapatmadan önce değişikliklerini kopyala.'
       ],
       [
         'How do I move my work to another device?', 'Çalışmalarımı başka bir cihaza nasıl taşırım?',
@@ -117,6 +132,11 @@
         'In this browser', 'Bu tarayıcıda',
         'You can read without an account. This browser stores your library, drafts, highlights, notes, cards, history and preferences. Anyone using the same browser profile may see them. Drafts stay here and are excluded from backups and sync. Search runs on this device. It skips drafts and items saved only in your account.',
         'Hesap açmadan okuyabilirsin. Kitaplığın, taslakların, işaretlemelerin, notların, kartların, geçmişin ve tercihlerin bu tarayıcıda saklanır. Aynı tarayıcı profilini kullananlar bunları görebilir. Taslaklar burada kalır, yedeklemeye ve eşitlemeye dahil edilmez. Arama bu cihazda çalışır. Taslakları ve yalnızca hesabında saklanan içerikleri atlar.'
+      ],
+      [
+        'Neon Rabbit Holes', 'Neon Rabbit Holes',
+        'The reader looks for shared words on this device. It skips drafts and items saved only in your account. Exploring a trail never fetches saved links or sends text to AI. To resume, this browser keeps references and reading positions for your latest trail in each language. These trails stay out of backup and sync. If you save an idea in Galaxy, the card follows your usual backup and sync settings. Check it for private details before saving.',
+        'Okuyucu ortak sözcükleri bu cihazda arar. Taslakları ve yalnızca hesabında bulunan kayıtları atlar. Keşif sırasında kayıtlı bağlantılar açılmaz ve yapay zekâya metin gönderilmez. Kaldığın yerden devam edebilmen için tarayıcı her dildeki son keşfinin kayıt kimliklerini ve okuma konumlarını saklar. Keşif geçmişi yedeklenmez veya eşitlenmez. Galaksi’ye bir fikir kaydedersen kartın için mevcut yedekleme ve eşitleme ayarların geçerli olur. Kaydetmeden önce kişisel bilgileri kontrol et.'
       ],
       [
         'Public links and Android shares', 'Herkese açık bağlantılar ve Android paylaşımları',
@@ -145,8 +165,8 @@
       ],
       [
         'When does automatic sync run?', 'Otomatik eşitleme ne zaman çalışır?',
-        'Opt in separately in each signed-in tab under Library → Account & sync. Review the first merge carefully. While this tab is visible and online, later changes sync automatically in both languages. Sync waits during reading and editing. It pauses if incompatible edits or missing records need review. Check the status before closing the tab.',
-        'Kitaplık → Hesap ve eşitleme bölümünden giriş yaptığın her sekmede ayrı ayrı etkinleştir. İlk birleştirmeyi dikkatle incele. Sekme görünür ve çevrimiçiyken sonraki değişiklikler iki dilde otomatik olarak eşitlenir. Okurken ve düzenlerken eşitleme bekler. İncelemen gereken çakışmalar veya eksik kayıtlar varsa duraklar. Sekmeyi kapatmadan önce durumu kontrol et.'
+        'Opt in separately in each signed-in tab under Read → Account & sync. Review the first merge carefully. While this tab is visible and online, later changes sync automatically in both languages. Sync waits during reading and editing. It pauses if incompatible edits or missing records need review. Check the status before closing the tab.',
+        'Oku → Hesap ve eşitleme bölümünden giriş yaptığın her sekmede ayrı ayrı etkinleştir. İlk birleştirmeyi dikkatle incele. Sekme görünür ve çevrimiçiyken sonraki değişiklikler iki dilde otomatik olarak eşitlenir. Okurken ve düzenlerken eşitleme bekler. İncelemen gereken çakışmalar veya eksik kayıtlar varsa duraklar. Sekmeyi kapatmadan önce durumu kontrol et.'
       ],
       [
         'Your account data', 'Hesap verilerin',

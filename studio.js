@@ -156,13 +156,12 @@ const Studio = (() => {
     const current=object('nr-bookmark-'+language);
     const found=bank().findIndex(p=>p[1]===current.title);
     $('overview').insertAdjacentHTML('beforeend',`<div class="discovery-strip">
-      <button id="discover">${glyph('compass',20)}<span>${text('Discovery','Keşfet')}<small>${text('300 short lessons','300 kısa ders')}</small></span></button>
+      <button id="discover">${glyph('compass',20)}<span>${text('Short lessons','Kısa dersler')}<small>${text('300 short lessons','300 kısa ders')}</small></span></button>
       <button id="weekly-challenge">${glyph('target',20)}${text('Weekly challenge','Haftalık sınav')}</button>
       <button id="surprise">${glyph('sparkles',20)}${text('Surprise me','Beni şaşırt')}</button>
       ${found<0?'':`<button id="resume-passage">${glyph('bookmark',18)}${text('Continue','Devam et')} · ${esc(current.title)}</button>`}
     </div>`);
-    featureOriginals();
-    if(typeof Collision!=='undefined') Collision.today();
+
     $('discover').onclick=()=>explore();
     $('weekly-challenge').onclick=()=>explore('week');
     $('surprise').onclick=()=>{
@@ -244,13 +243,9 @@ function featureOriginals(){
     text('Begin story','Hikâyeye başla');
   const meta = visited ? text(`${visited} of 5 endings found`,`5 sondan ${visited} tanesini buldun`) :
     text('3 voices · 5 endings','3 anlatıcı · 5 son');
-  const desk=$('overview');
-  const primary=desk.querySelector('.today');
-  // A bookmarked article or due review keeps the first slot on phones.
-  const stats=Study.data();
-  const priority=!!(stats.suggestion?.position || stats.ideas+stats.words);
+  const desk=$('rh-originals');
   const row=document.createElement('div');
-  row.className='splash'+(priority?' has-task':'');
+  row.className='splash';
   row.innerHTML=`<a id="ferry-feature" href="./memory-ferry.html?lang=${language}" referrerpolicy="no-referrer">
     <span class="ferry-kicker">${glyph('sparkles',17)} Neon Originals</span>
     <strong>${text('The Memory <em>Ferry</em>','Hatıra <em>Vapuru</em>')}</strong>
@@ -258,8 +253,7 @@ function featureOriginals(){
       'İstanbul’dan son vapur kalkıyor. Yol parası bir anı. Biri az önce seninkiyle ödedi.')}</span>
     <span class="ferry-base"><span class="ferry-start">${glyph('book',18)}${action}</span><span>${meta}</span></span>
   </a>`;
-  primary.before(row);
-  if(priority&&matchMedia('(max-width:840px)').matches) row.prepend(primary);else row.append(primary);
+  desk.append(row);
   const rail=document.createElement('div');
   rail.className='more-reading';
   rail.innerHTML=`<a id="neon-original" href="./originals-1.html?lang=${language}" referrerpolicy="no-referrer">
@@ -267,25 +261,23 @@ function featureOriginals(){
     <strong>${text('The Prediction Machine','Kehanet Makinesi')}</strong>
     <span class="original-meta">${old?.page>=0?text('Continue mystery','Gizeme devam et'):text('Interactive mystery · 6 min','Etkileşimli gizem · 6 dk')}</span></span>
     </a>`;
-  const strip=desk.querySelector('.discovery-strip');
-  strip.before(rail);
-  rail.append(strip);
-  const resume=$('resume-passage');
-  if(resume)row.after(resume);
+  desk.append(rail);
 }
 function quickMenu(){
   if (modal.open||inSession()) return;
   const commands=[
     ['search',text('Search my library and cards','Kitaplığımda ve kartlarımda ara'),openLibrarySearch],
+    ['compass',text('Rabbit Holes from my library','Kitaplığımdan keşfe çık'),()=>Trails.pick()],
+    ['timer',text('Reading practice','Okuma alıştırması'),()=>navigate('practice')],
     ['plus',text('Save an article','Makale kaydet'),()=>{navigate('library');$('save-article').click()}],
     ['book',text('The Memory Ferry','Hatıra Vapuru'),'./memory-ferry.html?lang='+language],
     ['star',text('The Prediction Machine','Kehanet Makinesi'),'./originals-1.html?lang='+language],
-    ['sliders',text('Read a passage by depth','Derinliği ayarlayarak oku'),()=>depthPassage(view==='train'?selected:recommend())],
+    ['sliders',text('Read a passage by depth','Derinliği ayarlayarak oku'),()=>depthPassage(view==='practice'?selected:recommend())],
     ...(typeof Collision==='undefined'?[]:[['sparkles',text('Collision Engine','Fikir Çarpışması'),()=>Collision.open()]]),
     ['concept',text('Create an idea card','Fikir kartı oluştur'),()=>newConcept()],
     ['cards',text('Review cards','Kartları tekrarla'),'./cards/index.html?lang='+language],
     ['book',text('Browse all readings','Tüm metinlere göz at'),()=>browseReadings()],
-    ['compass',text('Discovery','Keşfet'),()=>explore()],
+    ['compass',text('Short lessons','Kısa dersler'),()=>explore()],
     ['map',text('Courses','Kurslar'),()=>openCourses()],
     ['target',text('Weekly challenge','Haftalık sınav'),()=>explore('week')],
     ['bookmark',text('Reading queue','Okuma sırası'),()=>ReadingQueue.open()],

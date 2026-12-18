@@ -10,7 +10,7 @@ import originals as release
 import publish as p
 from test_publish import Server
 
-class GalaxyTests(unittest.TestCase):
+class RabbitHolesTests(unittest.TestCase):
     def setUp(self):
         s=self.s=Server()
         s.work=s.target
@@ -40,7 +40,7 @@ class GalaxyTests(unittest.TestCase):
         s.rename=move
         delete_temp=s.delete
         def remove(name):
-            if name=='collision-sources.js':
+            if name in release.prior and release.prior[name] is None:
                 self.assertNotIn(self.key(name),self.before)
                 self.assertEqual(s.entries.pop(self.key(name)),self.files[name])
             else: delete_temp(name)
@@ -57,11 +57,14 @@ class GalaxyTests(unittest.TestCase):
         expected=self.before.copy()
         expected.update({self.key(n):value for n,value in self.files.items()})
         self.assertEqual(self.s.entries,expected)
-        self.assertEqual(self.moves, [
-            'collision-sources.js','collision.css','galaxy.css','library.css','find.css',
-            'cards/backup.js','cards/review.js','collision.js','concepts.js','article-study.js',
-            'library.js','annotations.js','find.js','universe.js','galaxy.js','neon-reader-chrome.zip',
-            'help.js','onboarding.js','help.html','welcome.html','index.html','sw.js'])
+        self.assertEqual(self.moves, list(release.prior))
+        self.assertEqual(self.moves[-2:], ['index.html','sw.js'])
+        self.assertEqual({n for n,h in release.prior.items() if h is None},
+                         {'trail.js','trail-data.js','trail-sources.js','trail.css','portal.webp'})
+        for name in ['account.php','collision.php','account-api.js','account-config.js','.htaccess']:
+            self.assertNotIn(name,self.moves)
+        for name in ['trail-data.js','trail-sources.js','trail.css','portal.webp']:
+            self.assertLess(self.moves.index(name),self.moves.index('trail.js'))
         self.probe.assert_called_once()
         self.assertNotIn('collision.php',[call.args[0] for call in self.web.call_args_list])
         self.assertEqual(self.web.call_args_list[-2].args[0],'sw.js')
@@ -75,15 +78,14 @@ class GalaxyTests(unittest.TestCase):
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertEqual(self.s.entries,self.before)
-        # A new helper is removed. The earlier JS, nested card files and ZIP
-        # are restored in the opposite order to installation.
+        # Restore replaced files in reverse order, remove all new dependencies.
         self.assertEqual(self.moves[len(release.prior):],
                          [name for name in reversed(release.prior) if release.prior[name]])
 
     def test_reject_changes_outside_scope(self):
         files=p.package()
         release.check_scope(files)
-        files['app.js']+=b'// unplanned change'
+        files['account-api.js']+=b'// unplanned change'
         with self.assertRaises(p.Stop): release.check_scope(files)
 
     def test_reject_unexpected_private_service(self):
@@ -94,16 +96,22 @@ class GalaxyTests(unittest.TestCase):
             self.assertFalse(self.s.writes)
 
     def test_cards_parent_and_exact_names(self):
-        for path,entry in [('cards',b'not a folder'),('Cards',None),
-                           ('cards/Backup.js',b'alias'),('cards/review.js',None)]:
-            with self.subTest(path=path):
-                self.s.entries=self.before.copy()
-                self.s.entries[self.key(path)]=entry
-                with self.assertRaises(p.Stop): release.deploy(self.files)
-                self.assertFalse(self.s.writes)
+        # Check nested card paths even if this revision changes only top-level files.
+        with patch.dict(release.prior,{'cards/interface.js':'mock'}):
+            path='cards/interface.js'
+            self.s.entries[self.key(path)]=b'expected'
+            self.assertEqual(release.current(self.s,path),b'expected')
+            for alias,entry in [('cards',b'not a folder'),('Cards',None),
+                                ('cards/Interface.js',b'alias'),(path,None)]:
+                with self.subTest(alias=alias):
+                    self.s.entries=self.before.copy()
+                    self.s.entries[self.key(path)]=b'expected'
+                    self.s.entries[self.key(alias)]=entry
+                    with self.assertRaises(p.Stop): release.current(self.s,path)
+                    self.assertFalse(self.s.writes)
 
     def test_unlisted_paths_are_never_read(self):
-        for path in ['cards/index.html','cards/../account.php','config.php','.htaccess','cards']:
+        for path in ['cards/unknown.js','cards/../account.php','config.php','.htaccess','cards']:
             with self.assertRaises(p.Stop): release.current(self.s,path)
         self.assertFalse(self.s.writes)
 
@@ -117,13 +125,13 @@ class GalaxyTests(unittest.TestCase):
 
 
     def test_resume_preserves_a_verified_prior_step(self):
-        self.s.entries[self.key('collision.css')]=self.files['collision.css']
+        self.s.entries[self.key('trail.css')]=self.files['trail.css']
         before=self.s.entries.copy()
         def fail(name,data):
             if name=='index.html': raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.assertNotIn('collision.css',self.moves)
+        self.assertNotIn('trail.css',self.moves)
         self.assertNotIn('sw.js',self.moves)
         self.assertEqual(self.s.entries,before)
 
@@ -140,12 +148,12 @@ class GalaxyTests(unittest.TestCase):
 
     def test_change_during_rollback_is_preserved(self):
         def fail(name,data):
-            if name=='index.html':
-                self.s.entries[self.key('cards/review.js')]=b'external edit'
+            if name=='sw.js':
+                self.s.entries[self.key('index.html')]=b'external edit'
                 raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.before[self.key('cards/review.js')]=b'external edit'
+        self.before[self.key('index.html')]=b'external edit'
         self.assertEqual(self.s.entries,self.before)
 
     def test_corrupt_transfer_does_not_activate(self):
@@ -161,7 +169,7 @@ class GalaxyTests(unittest.TestCase):
         self.assertEqual(self.s.entries,self.before)
 
     def test_conflict(self):
-        self.s.entries[self.key('cards/review.js')]=b'external edit'
+        self.s.entries[self.key('index.html')]=b'external edit'
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertFalse(self.s.writes)
 

@@ -61,7 +61,10 @@ function field(id, title, items, active) {
   return `<label class="field">${title}<select id="${id}">${options(items, active)}</select></label>`;
 }
 
-const pages = {train:lobby, map:skillTree, progress:analytics, library, galaxy};
+const pages = {
+  train:Trails.discover, trail:Trails.render, remember:Trails.remember,
+  practice:lobby, map:skillTree, progress:analytics, library, galaxy
+};
 function inSession() {
   return document.body.matches('.reading,.session') || !!$('article-study-back');
 }
@@ -100,10 +103,11 @@ function navigate(page, focus = true) {
   records = readRecords();
   view = page;
   document.documentElement.lang = language;
-  document.body.className = page;
+  document.body.className = page === 'practice' ? 'train practice' : page === 'train' ? 'discover' : page;
   document.title = text('Neon Reader — Read, explore, remember','Neon Reader — Oku, keşfet, hatırla');
   $('language').value = language;
-  readerHeader(language,page,due());
+  const review = Study.data();
+  readerHeader(language,page,review.ideas+review.words);
   quickButton();
   $('nav').onclick = e => {
     const tab = e.target.closest('[data-view]');
@@ -116,9 +120,11 @@ function navigate(page, focus = true) {
   $('missions').replaceChildren();
   document.querySelector('footer').textContent = text('Progress saved in this browser','İlerlemen bu tarayıcıda saklanır');
   document.querySelector('footer').insertAdjacentHTML('beforeend',betaLinks());
-  pages[page](focus && page !== 'train');
+  pages[page](focus && !['train','practice'].includes(page));
+  if (['practice','library','map','progress','remember'].includes(page)) Trails.subnav(page);
+  if (page==='practice' && focus) { $('today-title')?.focus({preventScroll:true}); window.scrollTo(0,0); }
   if (page === 'train' && focus) {
-    if ($('today-title')) $('today-title').focus({preventScroll:true});
+    if ($('rh-hero-title')) $('rh-hero-title').focus({preventScroll:true});
     window.scrollTo(0,0);
   }
 }
@@ -127,7 +133,7 @@ $('language').onchange = event => {
   try { localStorage.setItem(preference, language); } catch {}
   level = 0;
   selected = recommend();
-  navigate(view, false);
+  navigate(view === 'trail' ? 'train' : view, false);
 };
 $('settings').onclick = settingsDialog;
 document.querySelector('.brand').onclick = event => {
@@ -231,12 +237,12 @@ function lobby(focus) {
   $('level').onchange = e => {
     level = Number(e.target.value);
     if (level) selected = recommend(level);
-    lobby(false);
+    navigate('practice',false);
     $('level').focus();
   };
   $('domain').onchange = e => {
     selected = available.find(i => bank()[i][0] === e.target.value);
-    lobby(false);
+    navigate('practice',false);
     $('domain').focus();
   };
   $('text').onchange = e => { selected = Number(e.target.value); showLength(); };
@@ -250,7 +256,7 @@ function lobby(focus) {
 function choose(index) {
   selected = index;
   level = 0;
-  navigate('train');
+  navigate('practice');
   $('panel-title').focus({preventScroll:true});
   panel.closest('section').scrollIntoView({block:'start'});
 }
@@ -342,11 +348,12 @@ function recycle(card, texts) {
 }
 
 selected = recommend();
-// Explicit reloads still start on Today. Back from Cards must also restore
+// Explicit reloads still start on Discover. Back from Cards must also restore
 // the last tab in browsers that had discarded the previous document.
 const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
 const initialView = returning && history.state?.readerView || location.hash.slice(1);
-const firstPage = Object.hasOwn(pages,initialView) ? initialView : 'train';
+const initialPage = ({discover:'train',read:'library'})[initialView] || initialView;
+const firstPage = Object.hasOwn(pages,initialPage) ? initialPage : 'train';
 history.scrollRestoration = 'manual';
 history.replaceState({readerView:firstPage},'',location.pathname + location.search);
 navigate(firstPage,false);

@@ -48,6 +48,8 @@ def read(browser, srv, tr):
         p.fill('#quick-query','Hatıra' if tr else 'memory')
         expect(p.locator('#quick-results a:visible')).to_have_count(1)
         p.keyboard.press('Escape')
+        p.click('[data-view=library]')
+        p.click('[data-switch=practice]')
         p.click('#depth-start')
         expect(p.locator('#depth-text')).to_be_visible()
         p.click('[data-tier="4"]')

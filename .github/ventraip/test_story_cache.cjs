@@ -13,8 +13,8 @@ const stories = new Map([first, ferry].map(url => [url, file(url.slice(scope.len
 const worker = file('sw.js').toString();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const html = bytes => new Response(bytes, {headers:{'Content-Type':'text/html; charset=utf-8'}});
-const old = 'neon-reader-v9.2-invisible-1';
-const current = 'neon-reader-v9.3-investigations-2';
+const old = 'neon-reader-v9.3-investigations-2';
+const current = 'neon-reader-v9.4-connections-1';
 const bookCache = 'neon-originals-1';
 
 function simulation() {
@@ -79,13 +79,13 @@ async function test() {
   for(const missing of ['invisible.js','invisible.css','trail-stories.js','trail-data.js','trail-sources.js','trail.js','trail.css']) {
     const interrupted=simulation();
     const previous=interrupted.stores.get(old);
-    previous.set(scope+'index.html',html('9.2 offline homepage'));
-    previous.set(scope+'trail-data.js',html('9.2 catalogue'));
+    previous.set(scope+'index.html',html('9.3 offline homepage'));
+    previous.set(scope+'trail-data.js',html('9.3 catalogue'));
     interrupted.state.unavailable=scope+missing;
     await assert.rejects(interrupted.upgrade(),/missing dependency/);
     assert(interrupted.stores.has(old));
-    assert.equal(await interrupted.stores.get(old).get(scope+'index.html').clone().text(),'9.2 offline homepage');
-    assert.equal(await previous.get(scope+'trail-data.js').clone().text(),'9.2 catalogue');
+    assert.equal(await interrupted.stores.get(old).get(scope+'index.html').clone().text(),'9.3 offline homepage');
+    assert.equal(await previous.get(scope+'trail-data.js').clone().text(),'9.3 catalogue');
     assert.equal(interrupted.stores.get(current).size,0);
     interrupted.state.unavailable=null;
     await interrupted.upgrade();
@@ -94,7 +94,7 @@ async function test() {
     assert.equal(await (await interrupted.visit(scope+missing,{mode:'no-cors'})).text(),'shell');
     assert.equal(interrupted.requests.length,0);
   }
-  console.log('PASS interrupted Rabbit Holes install keeps 9.2 available until a complete retry');
+  console.log('PASS interrupted Rabbit Holes install keeps 9.3 available until a complete retry');
 
   const sim=simulation();
   sim.stores.set(bookCache,new Map([[first,html(stories.get(first))]]));

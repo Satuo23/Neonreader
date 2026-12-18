@@ -274,3 +274,20 @@ test('A long article exposes a later conceptual passage without pretending its i
   assert.ok(result.quote.includes('A tipping point'));
   assert.equal(src.passage(row,result.offset).text,result.quote);
 });
+
+test('The proposed cause is identified on either side of a connector and idioms stay literal',()=>{
+  for(const [text,cause,effect] of [
+    ['Orders fell because the harbour froze.', 'the harbour froze','Orders fell'],
+    ['The power failed. Therefore, the lift stopped.', 'The power failed','the lift stopped'],
+    ['İskele kapandı çünkü dalgalar yükseldi.', 'dalgalar yükseldi','İskele kapandı']
+  ]){
+    const language=text.includes('çünkü')?'tr':'en';
+    const source=setup([article('Record',text,{language})],[],language);
+    const {detail}=inspect(source,byKind(source,'article'),0,language).findings[0];
+    assert.ok(detail.includes(cause)&&detail.indexOf(cause)<detail.indexOf(effect),detail);
+  }
+  for(const text of ['After all, the tide turned.','I wondered if the train had left.','He was anything but quiet.','It opens every morning.','Did the cost fall because demand fell?']){
+    const source=setup([article('Record',text)]);
+    assert.equal(inspect(source,byKind(source,'article')).findings[0].action,'search',text);
+  }
+});

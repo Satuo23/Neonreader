@@ -59,7 +59,7 @@ class InvestigationTests(unittest.TestCase):
         self.assertEqual(self.s.entries,expected)
         self.assertEqual(self.moves, list(release.prior))
         self.assertEqual(self.moves[-2:], ['index.html','sw.js'])
-        self.assertTrue(all(release.prior.values()), 'Every update replaces a verified 9.2 file')
+        self.assertTrue(all(release.prior.values()), 'Every update replaces a verified 9.3 file')
         for name in ['account.php','collision.php','account-api.js','account-config.js','.htaccess']:
             self.assertNotIn(name,self.moves)
         critical = ['trail-stories.js', 'trail-sources.js', 'trail.js', 'trail-data.js',

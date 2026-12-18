@@ -1337,3 +1337,511 @@ const InvestigationBooks = [
     ]
   }
 ];
+
+// Editorial links across books. Indexes follow the stable chapter order.
+const ChapterBridges = [
+  {
+    "to": 11,
+    "en": {
+      "title": "The decision hidden in a sentence",
+      "bridge": "Eleven people congratulate Leyla before she signs anything. At the museum, the director asks which door the apprentice used to carry out the painting. Both conversations skip straight to the details of an event that still needs proving.",
+      "limit": "Leyla can decide what happens next. The witnesses can only reconstruct what already happened."
+    },
+    "tr": {
+      "title": "Cümlenin içine saklanan karar",
+      "bridge": "Leyla daha imza atmadan on bir kişi onu tebrik ediyor. Müzede müdür, çırağın tabloyu hangi kapıdan çıkardığını soruyor. İki olayda da asıl mesele çoktan kesinleşmiş gibi ayrıntılara geçiliyor.",
+      "limit": "Leyla bundan sonra ne olacağına karar verebilir. Tanıklar ancak olup biteni anlamaya çalışabilir."
+    }
+  },
+  {
+    "to": 18,
+    "en": {
+      "title": "Two things changed at once",
+      "bridge": "Leyla stayed home and her brother spent Sunday hauling records. When the bus timetable changed, roadworks began at the market car park. Each story has a second event that could change the meaning of the result everyone remembers.",
+      "limit": "Another route might help isolate the timetable’s effect. There is no second copy of that Sunday."
+    },
+    "tr": {
+      "title": "Aynı anda iki şey değişti",
+      "bridge": "Leyla evde kaldığı pazar kardeşi koli koli plak taşıdı. Otobüs tarifesinin değiştiği gün halin otoparkında yol çalışması başladı. İki hikâyede de akılda kalan sonuca bambaşka bir anlam verebilecek ikinci bir olay var.",
+      "limit": "Tarifenin etkisini ayırt etmek için başka bir hatla karşılaştırma yapılabilir. O pazarın bir eşi daha yok."
+    }
+  },
+  {
+    "to": 17,
+    "en": {
+      "title": "The appointment nobody checked",
+      "bridge": "Suna’s offer gets a listener to a ceremony and puts her own exam at risk. Holding a bus for three minutes could help ten people board and cost eight others their train. The favour looks easy until you open the second timetable.",
+      "limit": "Suna can offer her own time. A dispatcher decides how other people spend theirs."
+    },
+    "tr": {
+      "title": "Kimsenin bakmadığı ikinci takvim",
+      "bridge": "Suna bir dinleyiciyi törene yetiştireceğim derken kendi sınavını riske atıyor. Otobüsü üç dakika bekletmek on kişiyi otobüse yetiştirirken sekiz kişiye treni kaçırtabilir. İkinci takvime bakana kadar iyilik yapmak ne kadar kolay görünüyor.",
+      "limit": "Suna kendi zamanını verebilir. Garaj görevlisi başkalarının zamanı hakkında karar veriyor."
+    }
+  },
+  {
+    "to": 15,
+    "en": {
+      "title": "What a brass plate can buy",
+      "bridge": "After Leyla’s father received his plaque, the station stopped advertising for volunteers. Once the depot put money on punctuality, waiting for the bakery crew got expensive. A reward can quietly rewrite the duties of people who never received it.",
+      "limit": "The contract spells out a penalty. The plaque leaves us guessing how much influence the praise had."
+    },
+    "tr": {
+      "title": "Bir plaketin satın alabildikleri",
+      "bridge": "Leyla’nın babasına plaket verildikten sonra radyo gönüllü aramayı bıraktı. Garajda dakikliğe prim bağlanınca fırıncıları beklemek pahalıya mal oldu. Bir ödül, ondan hiç pay almayanların görevlerini de sessizce değiştirebilir.",
+      "limit": "Sözleşmedeki yaptırım açık. Plaketteki övgünün ne kadar etkili olduğunu ise ancak tahmin edebiliriz."
+    }
+  },
+  {
+    "to": 19,
+    "en": {
+      "title": "The reward finds a way back",
+      "bridge": "Take Leyla’s name off the poster and she can still picture her father admiring her modesty. Pay for successful transfers and a planner could earn the bonus by dropping the hardest connections. Both fixes leave a route to the very reward they were supposed to tame.",
+      "limit": "A missing bus connection can be counted. Only Leyla has access to the praise she imagines."
+    },
+    "tr": {
+      "title": "Ödül bir yolunu bulup geri dönüyor",
+      "bridge": "Afişten Leyla’nın adını çıkarsan bile babasının onun alçakgönüllülüğüne hayran kaldığını hayal edebilir. Başarılı aktarmalara prim bağlarsan bir planlamacı en zor aktarmaları kaldırıp primi alabilir. İki çözüm de dizginlemeye çalıştığı ödüle açık bir kapı bırakıyor.",
+      "limit": "Kaldırılan aktarmaları sayabilirsin. Leyla’nın hayalindeki övgüyü yalnızca kendisi duyuyor."
+    }
+  },
+  {
+    "to": 8,
+    "en": {
+      "title": "An answer arrives before the evidence",
+      "bridge": "Leyla’s thumb has already offered to wash the shirts when her eyes reach the second line. Start counting white gloves in the gallery and a boy pulling a red cord can slip past you. An early assignment can decide which later details get a hearing.",
+      "limit": "The gallery gives you an explicit task. Leyla has to catch herself in the act to discover hers."
+    },
+    "tr": {
+      "title": "Kanıttan önce gelen cevap",
+      "bridge": "Leyla’nın gözü ikinci satıra vardığında parmağı formaları yıkamaya çoktan talip olmuş. Galeride beyaz eldivenleri saymaya koyulunca kırmızı kordonu çeken çocuğu gözden kaçırabilirsin. Başta üstlendiğin görev, sonraki ayrıntılardan hangilerine dikkat edeceğini belirleyebilir.",
+      "limit": "Galeride görev sana açıkça veriliyor. Leyla kendi görevini ancak iş başında kendini yakalayınca fark ediyor."
+    }
+  },
+  {
+    "to": 9,
+    "en": {
+      "title": "A mark that gives time back",
+      "bridge": "Ece draws a white cross so she can find her mother with a glance and get her eyes back on the ball. A photographer’s two descriptions become easier to compare once you know to look for a missing crescent. A small clue can spare you an entire search.",
+      "limit": "Ece chose the spot for her mother. The position of the chip is something you have to discover."
+    },
+    "tr": {
+      "title": "Zaman kazandıran bir işaret",
+      "bridge": "Ece, annesini bir bakışta bulup gözünü hemen topa çevirebilmek için beyaz bir çarpı çiziyor. Çerçevenin kırık hilalini arayacağını bilince fotoğrafçının iki tarifini karşılaştırmak da kolaylaşıyor. Küçücük bir ipucu seni baştan sona tarama zahmetinden kurtarabilir.",
+      "limit": "Ece annesinin duracağı yeri kendi seçti. Çerçevedeki işaretin nereye gittiğini ise araştırmak gerekiyor."
+    }
+  },
+  {
+    "to": 10,
+    "en": {
+      "title": "Before you notice yourself noticing",
+      "bridge": "Leyla can feel the pen pressing her finger before she turns her attention to that feeling. In the gallery, two grey squares occupy the lighting operator while a girl beside him hears two notes. Being close to a sensation and being able to report it are different steps.",
+      "limit": "The pen is part of Leyla’s experience. We have no way of knowing whether the operator heard either note."
+    },
+    "tr": {
+      "title": "Fark ettiğini fark etmeden önce",
+      "bridge": "Leyla dikkatini parmağına çevirmeden de kalemin baskısını hissedebilir. Galeride ışıkçı iki gri kareyle uğraşırken yanı başındaki kız iki nota duyuyor. Bir uyaranın hemen yanında olmakla onu sonradan tarif edebilmek arasında mesafe var.",
+      "limit": "Kalemin baskısı Leyla’nın yaşantısının parçası. Işıkçının o iki notadan birini bile duyup duymadığını bilemiyoruz."
+    }
+  },
+  {
+    "to": 14,
+    "en": {
+      "title": "A perfect score can miss the point",
+      "bridge": "You can count every touch of a white glove and have nothing to say about the red cord. The city can tick off two punctual buses and miss the three-minute walk between them. In both cases the decisive movement happens outside the count.",
+      "limit": "Another look can recover the boy’s movement. It cannot give a stranded baker her shift back."
+    },
+    "tr": {
+      "title": "Kusursuz bir sayımın eksiği",
+      "bridge": "Beyaz eldivenlerin çerçeveye her dokunuşunu sayıp kırmızı kordon hakkında tek kelime edemeyebilirsin. Belediye de iki otobüse birer yeşil tik koyarken aradaki üç dakikalık yürüyüşü gözden kaçırabilir. İki sahnede de sonucu değiştiren hareket hesabın dışında kalıyor.",
+      "limit": "Bir daha bakınca çocuğun hareketini yakalayabilirsin. Fırıncının kaçırdığı vardiyayı geri getiremezsin."
+    }
+  },
+  {
+    "to": 3,
+    "en": {
+      "title": "Read the edge of the photograph",
+      "bridge": "Four gold roses and the number 16 stay put while a chip in the wood changes sides. At the radio station, a Sunday roster on the back of a photo reveals six people once shared the work. What looks like a permanent arrangement can depend on which details you compare.",
+      "limit": "The chip is a physical clue. The roster tells you who took turns but leaves the value of loyalty open."
+    },
+    "tr": {
+      "title": "Fotoğrafın kenarını oku",
+      "bridge": "Dört altın gül ve 16 sayısı yerinde dururken ahşaptaki kırık taraf değiştiriyor. Radyoda bir fotoğrafın arkasındaki nöbet çizelgesi, işi vaktiyle altı kişinin paylaştığını gösteriyor. Bir düzenin hep aynı görünmesi hangi ayrıntıları karşılaştırdığına bağlı olabilir.",
+      "limit": "Kırık fiziksel bir ipucu. Çizelge kimin nöbet tuttuğunu söylese de sadakatin değerini söylemiyor."
+    }
+  },
+  {
+    "to": 16,
+    "en": {
+      "title": "Two ways to produce silence",
+      "bridge": "The lighting operator reports silence while his eyes are busy matching two squares. At the call centre, complaints fall from thirty-one to two after a frequent caller changes jobs. Silence can tell you something about the conditions for hearing a signal, even when it tells you little about the signal itself.",
+      "limit": "The operator may have missed a sound. The former passenger has stopped making the call."
+    },
+    "tr": {
+      "title": "Sessizlik nasıl ortaya çıkar",
+      "bridge": "İki karenin parlaklığını eşitlemeye çalışan ışıkçı, salonda çıt çıkmadığını söylüyor. Çağrı merkezini sık sık arayan bir yolcu iş değiştiriyor, şikâyet sayısı otuz birden ikiye düşüyor. Bazen sessizlik, olup bitenden çok haberin bize hangi koşullarda ulaşabildiğini anlatır.",
+      "limit": "Işıkçı bir sesi kaçırmış olabilir. Eski yolcu ise artık telefon etmiyor."
+    }
+  },
+  {
+    "to": 2,
+    "en": {
+      "title": "The premise travels with the words",
+      "bridge": "The director’s question about a door quietly supplies the idea that someone carried a painting out. Suna picks up Leyla’s reassuring phrase and soon has a trip to a citizenship ceremony in her diary. A few borrowed words can carry a whole set of instructions.",
+      "limit": "One phrase may shape what a witness recalls. The other commits a volunteer to future work."
+    },
+    "tr": {
+      "title": "Sözle birlikte gelen varsayım",
+      "bridge": "Müdürün kapıyı soruşu, birinin tabloyu dışarı taşıdığı fikrini de araya sıkıştırıyor. Suna, Leyla’nın rahatlatıcı sözünü ödünç alıyor ve kendini bir dinleyiciyi vatandaşlık törenine götürmeye söz vermiş buluyor. Birkaç kelime bazen koca bir talimatı da beraberinde taşıyor.",
+      "limit": "Bir söz tanığın geçmişi nasıl hatırladığını etkileyebilir. Öbürü gönüllüye gelecekte yapacağı bir iş yüklüyor."
+    }
+  },
+  {
+    "to": 5,
+    "en": {
+      "title": "Who supplied the missing half?",
+      "bridge": "Picture the pianist’s other hand and you may give him five fingers you never saw. Leyla supplies an answer to her daughter’s message before she reads the second line. In both moments, familiarity fills the gap so smoothly that the addition feels like part of the original.",
+      "limit": "A mental picture stays private. Leyla’s two words are one tap away from becoming a promise."
+    },
+    "tr": {
+      "title": "Eksik yarıyı kim tamamladı?",
+      "bridge": "Piyanistin öteki elini hayal ederken ona hiç görmediğin beş parmak verebilirsin. Leyla da kızının mesajındaki ikinci satırı okumadan cevabı hazırlıyor. Tanıdık bir sahnede boşluğu öyle kolay dolduruyoruz ki kendi eklediğimiz ayrıntı bize başından beri oradaymış gibi geliyor.",
+      "limit": "Hayalindeki el sende kalıyor. Leyla’nın iki kelimesi ise tek dokunuşla bir söze dönüşebilir."
+    }
+  },
+  {
+    "to": 0,
+    "en": {
+      "title": "Your name makes it look settled",
+      "bridge": "Your signature sits under a catalogue entry you copied while checking a piano maker’s name. A girl’s recorded voice is enough for eleven listeners to congratulate the adult Leyla. A reliable way to identify someone can also make an old claim look freshly endorsed.",
+      "limit": "The catalogue carries a recent signature. The eight-year-old on the tape has never seen today’s contract."
+    },
+    "tr": {
+      "title": "İsmin varsa iş tamam sanılıyor",
+      "bridge": "Bir piyano ustasının adını düzeltirken eski baskıdan aldığın tarifin altında senin imzan var. Çocuk sesini kayıttan duyan on bir dinleyici de bugünkü Leyla’yı tebrik ediyor. Birinin kimliğini doğrulayan iz, eski bir sözü bugün yeniden onaylamış gibi görünmesine yol açabiliyor.",
+      "limit": "Katalogdaki imza yeni. Kasetteki sekiz yaşındaki kız bugünkü sözleşmeyi hiç görmedi."
+    }
+  },
+  {
+    "to": 7,
+    "en": {
+      "title": "The signature is already there",
+      "bridge": "The city has printed your signature in pale grey before you’ve even tried the journey. In the studio, one form needs three more names and the other needs only Leyla’s. The layout of a page can make one decision feel closer to completion before anyone picks up a pen.",
+      "limit": "A city official signs on behalf of passengers. Leyla is deciding how to spend her own Sundays."
+    },
+    "tr": {
+      "title": "İmzan çoktan atılmış gibi",
+      "bridge": "Belediye, sen daha o yolu gitmeden imzanı soluk griyle basmış. Stüdyodaki formlardan birinde üç imza eksik, diğerine bir tek Leyla’nın imzası yetiyor. Daha kimse kalemi eline almadan kâğıdın düzeni bir seçeneği tamamlanmaya çok daha yakın gösterebiliyor.",
+      "limit": "Belediye görevlisi yolcular adına imza atıyor. Leyla kendi pazarlarını nasıl geçireceğine karar veriyor."
+    }
+  },
+  {
+    "to": 4,
+    "en": {
+      "title": "A loaf of bread and a name in lights",
+      "bridge": "A loaf sketched on a departure slip meant the bakers had made the connection. Leyla’s name on a poster tells you who gets top billing. Replacing the clock with the loaf and the poster with a listener’s account of the show brings the people being served back into the definition of success.",
+      "limit": "The depot can change its contract. Leyla can still enjoy the thought of being praised in private."
+    },
+    "tr": {
+      "title": "Bir somun ekmek ve kocaman bir isim",
+      "bridge": "Hareket fişine çizilen somun, fırıncıların aktarmaya yetiştiğini anlatıyordu. Afişteki kocaman isim de programın yıldızının kim olduğunu söylüyor. Saatin yerine somunu, afişin yerine bir dinleyicinin programla ilgili anlattıklarını koyunca başarıyı tanımlarken hizmeti alanın yaşadıkları da hesaba giriyor.",
+      "limit": "Garaj sözleşmeyi değiştirebilir. Leyla ise kimse duymadan hayalinde övülmenin tadını çıkarabilir."
+    }
+  },
+  {
+    "to": 1,
+    "en": {
+      "title": "The test that never happens",
+      "bridge": "Once the market worker changes jobs, the city stops hearing how often she misses her connection. Once Leyla volunteers on Saturday night, she never learns whether refusing would cost her the front seat again. A way of coping with uncertainty can also cut off the evidence that would settle it.",
+      "limit": "The city can call a former passenger. Leyla cannot rerun that childhood car ride."
+    },
+    "tr": {
+      "title": "Hiç yapılamayan sınama",
+      "bridge": "Halde çalışan kadın iş değiştirince belediye onun aktarmayı ne sıklıkta kaçırdığını artık duymuyor. Leyla cumartesi akşamından gönüllü olunca, hayır dese ön koltuğu yine kaybedip kaybetmeyeceğini öğrenemiyor. Belirsizlikle baş etmenin bir yolu, onu giderecek kanıtın da önünü kesebiliyor.",
+      "limit": "Belediye eski bir yolcuyu arayabilir. Leyla çocukluğundaki o araba yolculuğunu yeniden yaşayamaz."
+    }
+  },
+  {
+    "to": 6,
+    "en": {
+      "title": "What fits inside three minutes",
+      "bridge": "For eight passengers a three-minute delay could swallow a half hour because their train leaves in the gap. Ece marks a precise spot behind the goal so she can find her mother without looking away from the ball for long. The value of a minute depends on what else has to happen inside it.",
+      "limit": "The timetable gives a missed train a price in minutes. It offers no such price for a child finding her mother."
+    },
+    "tr": {
+      "title": "Üç dakikaya neler sığar",
+      "bridge": "Sekiz yolcu için üç dakikalık gecikme yarım saate mal olabilir, çünkü o arada tren kalkıyor. Ece, gözünü toptan uzun süre ayırmadan annesini bulabilmek için kalenin arkasında annesinin duracağı yeri işaretliyor. Bir dakikanın değeri, o sırada başka neyin yetişmesi gerektiğine bağlı.",
+      "limit": "Tarife kaçan trenin bedelini dakika cinsinden veriyor. Çocuğun annesini bulmasına aynı hesabı uygulayamıyoruz."
+    }
+  },
+  {
+    "to": 13,
+    "en": {
+      "title": "Write it down before the billboard",
+      "bridge": "Seven extra riders make a tempting headline while the car park roadworks sit in the margin. In the gallery, a catalogue editor who once checked a maker’s spelling now sees a once-overlooked detail as obvious. Recording what seemed plausible beforehand can keep a striking result from rewriting the whole investigation.",
+      "limit": "A comparison route can help test a cause. An old catalogue can only show what its editors put on record."
+    },
+    "tr": {
+      "title": "İlan panosuna çıkmadan önce yaz",
+      "bridge": "Yedi yeni yolcu manşete yakışıyor, otoparktaki yol çalışması ise kenarda bir not olarak kalıyor. Galeride bir zamanlar ustanın adının yazımına odaklanan katalog editörü de bugün tabloya başka gözle bakıyor. Başta hangi ihtimalleri makul bulduğunu kaydetmek, çarpıcı bir sonucun geçmişi yeniden yazmasını önleyebilir.",
+      "limit": "Benzer bir hat, artışın nedenini sınamaya yardım edebilir. Eski katalog ancak editörlerin kayda geçirdiklerini gösterir."
+    }
+  },
+  {
+    "to": 12,
+    "en": {
+      "title": "The person behind the object",
+      "bridge": "For days the bus ticket is simply your way onto the number 8. At the microphone it becomes evidence of a woman’s plan to make a city official experience a missed connection. In the gallery, a glint beside a piano also looks different once you try to name the person it belongs to.",
+      "limit": "The passenger can explain why she bought two tickets. A painted detail cannot speak for its maker."
+    },
+    "tr": {
+      "title": "Eşyanın ardındaki kişi",
+      "bridge": "Günlerce o bilet senin için sekiz numaraya binmenin bir yolu. Mikrofonun başında ise bir kadının belediye görevlisine aktarma sıkıntısını bizzat yaşatmak için kurduğu planın parçasına dönüşüyor. Galeride piyanonun yanındaki parıltıya da kime ait olduğunu düşünerek bakınca görüntü değişiyor.",
+      "limit": "Yolcu iki bileti neden aldığını anlatabilir. Resimdeki bir ayrıntı ressamın niyetini kendi başına açıklayamaz."
+    }
+  }
+];
+
+// Fictional pairs, each with its own reveal, keyed by bilingual lens.
+const PatternPairs = {
+  "proxy": {
+    "en": [
+      "A bookshop offers a prize for finishing the most books. By Friday, every copy of the shortest book in the shop has sold.",
+      "A city pays a contractor for each pothole repaired. For the third time this winter, the crew is back at the same corner.",
+      "A reader can win by choosing shorter books. A contractor can earn more if a patch fails. Count what survives a month later, from remembered ideas to intact repairs."
+    ],
+    "tr": [
+      "Bir kitapçı en çok kitap bitirene ödül veriyor. Cuma günü dükkândaki en ince kitabın bütün kopyaları tükeniyor.",
+      "Belediye, şirkete kapattığı her çukur için para ödüyor. Ekip bu kış üçüncü kez aynı köşede.",
+      "Okur ince kitaplarla yarışı kazanabilir. Yama tutmazsa şirket daha çok kazanabilir. Bir ay sonra geriye ne kaldığına bak. Aklında kalan fikirleri ve hâlâ sağlam duran yamaları say."
+    ]
+  },
+  "feedback": {
+    "en": [
+      "A bakery displays its most popular loaf by the door. Customers in a hurry grab the loaf nearest the door.",
+      "A playlist promotes songs with the most plays. An unknown band lands the first slot for an hour and stays there for a week.",
+      "Yesterday’s sales decide today’s shelf space. Yesterday’s plays decide today’s audience. If the display helps make the winner, rotating the first spot could change who wins."
+    ],
+    "tr": [
+      "Fırıncı en çok satılan ekmeği kapının yanına koyuyor. Acelesi olan müşteriler kapıya en yakın ekmeği alıyor.",
+      "Bir çalma listesi en çok dinlenen parçaları öne çıkarıyor. Tanınmayan bir grup bir saatliğine ilk sıraya çıkıyor ve bir hafta orada kalıyor.",
+      "Dünün satışları bugünkü rafı, dünün dinlenme sayısı bugünkü dinleyiciyi belirliyor. Görünürlük kazananı yaratıyorsa ilk sırayı dönüşümlü vermek sonucu değiştirebilir."
+    ]
+  },
+  "selection": {
+    "en": [
+      "The last six boats to reach the island report a smooth crossing. Eleven others turned back before the harbour master began his survey.",
+      "At a reunion, graduates praise the course for teaching persistence. The invitation list came from the graduation register.",
+      "Reaching the island and finishing the course both buy a voice in the survey. The most revealing interviews might be waiting on the other shore and outside the register."
+    ],
+    "tr": [
+      "Adaya ulaşan son altı tekne yolculuğun rahat geçtiğini söylüyor. Liman görevlisi ankete başlamadan önce on bir tekne geri dönmüş.",
+      "Bir buluşmada mezunlar, kendilerine azim kazandırdığı için kursu övüyor. Davetli listesi mezuniyet defterinden alınmış.",
+      "Adaya varmak da kursu bitirmek de insana ankette söz hakkı veriyor. En aydınlatıcı görüşmeler belki de karşı kıyıda ve defterin dışında kalanlarla yapılacak."
+    ]
+  },
+  "attention": {
+    "en": [
+      "The sound engineer hears a single violin string drift out of tune. She misses her own name in the announcement.",
+      "A proofreader catches three misplaced commas in a wedding invitation. The bride’s name is wrong in letters two inches high.",
+      "Their precision has a direction. Ask a second listener to follow the announcements and a second reader to check names. A different assignment can make an obvious error visible."
+    ],
+    "tr": [
+      "Ses mühendisi tek bir keman telinin akordunun kaçtığını duyuyor. Anonsta kendi adının geçtiğini duymuyor.",
+      "Düzeltmen bir düğün davetiyesinde üç virgül hatası yakalıyor. Gelinin adı kocaman harflerle yanlış yazılmış.",
+      "İkisinin de dikkati belli bir yöne çevrilmiş. Bir başkasına anonsları dinleme, diğerine isimleri kontrol etme görevi ver. Görevin değişmesi, gözden kaçan bir hatayı görünür kılabilir."
+    ]
+  },
+  "tradeoff": {
+    "en": [
+      "A theatre gives a violinist free rehearsal time on Sunday mornings. She quietly drops her only paid lesson of the week to attend.",
+      "A café gets a free freezer. To fit it, the owner takes out the table where four regulars used to sit.",
+      "The invoice misses the scarce resource. Put the lost lesson beside the rehearsal and the table’s earnings beside the freezer. Only then does the price of each gift come into view."
+    ],
+    "tr": [
+      "Bir tiyatro kemancıya pazar sabahları ücretsiz prova imkânı sunuyor. Kemancı gidebilmek için haftanın tek ücretli dersini bırakıyor.",
+      "Bir kafeye bedava dondurucu geliyor. İşletmeci yer açmak için dört müdavimin oturduğu masayı kaldırıyor.",
+      "Kıt kaynak faturada görünmüyor. Provanın yanına kaybedilen dersi, dondurucunun yanına masanın kazancını koy. İki hediyenin bedeli o zaman ortaya çıkıyor."
+    ]
+  },
+  "prior": {
+    "en": [
+      "Two editors hear the same pause in a recorded interview. One marks it as hesitation. The other hears someone choosing exactly the right word.",
+      "Two coaches watch the goalkeeper stay on her line. One writes ‘timid’. The other writes ‘patient’.",
+      "The pause and the unmoving goalkeeper are observable. The motives were supplied by the observers. A prediction about the very next moment would put each interpretation at risk."
+    ],
+    "tr": [
+      "İki editör aynı söyleşi kaydındaki sessizliği dinliyor. Biri tereddüt sezmiş. Diğeri doğru kelimeyi özenle arayan birini duyuyor.",
+      "İki antrenör kalecinin çizgide kalışını izliyor. Biri ‘çekingen’, diğeri ‘sabırlı’ yazıyor.",
+      "Sessizlik ve kalecinin yerinde kalması gözlenebilir. Niyetleri ise gözlemciler ekledi. Bir sonraki anda ne olacağını önceden söylemek, her iki yorumu da sınamaya açar."
+    ]
+  },
+  "adaptation": {
+    "en": [
+      "On her first night above the station, Mina wakes at every train. A month later the silence during a rail strike wakes her.",
+      "A website makes every new message flash red. A month later the designer has to point out the urgent one.",
+      "The signal stayed loud while its meaning changed. Once the train and the flashing light became routine, a break in the routine could carry more information than the signal itself."
+    ],
+    "tr": [
+      "İstasyonun üstündeki ilk gecesinde Mina her trende uyanıyor. Bir ay sonra demiryolu grevi sırasında onu sessizlik uyandırıyor.",
+      "Bir site her yeni mesajı kırmızı ışıkla duyuruyor. Bir ay sonra tasarımcının acil mesajı eliyle göstermesi gerekiyor.",
+      "Sinyalin şiddeti aynı kaldı, anlamı değişti. Tren ve yanıp sönen ışık sıradanlaşınca düzendeki bir kesinti sinyalin kendisinden daha çok bilgi taşıyabilir."
+    ]
+  },
+  "agency": {
+    "en": [
+      "A gallery asks a broker to find a painting under budget. The broker’s fee is a percentage of the final price.",
+      "A hotel asks a booking service for the quietest week to renovate. The service earns a fee for every reservation it keeps open.",
+      "The gallery and hotel both delegate a decision to someone who earns money from its outcome. A fixed fee would change the incentives. Whether it changes the advice is a separate test."
+    ],
+    "tr": [
+      "Galeri, bütçesine uygun bir tablo bulması için aracı tutuyor. Aracı, satış fiyatı üzerinden komisyon alıyor.",
+      "Bir otel, tadilat için en sakin haftayı rezervasyon şirketine soruyor. Şirket açık tuttuğu her rezervasyondan komisyon kazanıyor.",
+      "Galeri de otel de kararın sonucundan para kazanan birine danışıyor. Sabit ücret teşvikleri değiştirir. Tavsiyenin değişip değişmeyeceğini ayrıca sınamak gerekir."
+    ]
+  },
+  "threshold": {
+    "en": [
+      "Nine musicians sit in a rehearsal room. One more arrives carrying the only copy of the score. Suddenly there is an orchestra.",
+      "The night bus loses money with nineteen passengers. The twentieth regular commits to a monthly pass and the route survives.",
+      "A single arrival changes the outcome twice. But the tenth musician brings something specific, while any paying passenger could fill the twentieth seat. The difference determines whom to recruit."
+    ],
+    "tr": [
+      "Dokuz müzisyen prova odasında bekliyor. Onuncu, partisyonun tek kopyasıyla içeri giriyor. Bir anda orkestra çalmaya başlıyor.",
+      "Gece otobüsü on dokuz yolcuyla zarar ediyor. Yirminci yolcu aylık abonman alınca hat kapanmaktan kurtuluyor.",
+      "İki durumda da bir kişi sonucu değiştiriyor. Oysa onuncu müzisyen özel bir şey getiriyor, yirminci koltuğu ise herhangi bir ücretli yolcu doldurabilir. Bu fark kimi arayacağını belirliyor."
+    ]
+  },
+  "confounding": {
+    "en": [
+      "On evenings when the library lends more umbrellas, the café sells more soup. The librarian suggests buying another umbrella stand to boost sales.",
+      "On days when the harbour rents more kayaks, the ice cream queue grows. The owner considers paying for a second kayak shed.",
+      "Rain can bring umbrellas and soup together. Sunshine can do the same for kayaks and ice cream. Compare equally rainy or equally sunny days before investing in the wrong cause."
+    ],
+    "tr": [
+      "Kütüphanenin daha çok şemsiye ödünç verdiği akşamlarda kafe daha çok çorba satıyor. Kütüphaneci satışları artırmak için ikinci bir şemsiyelik öneriyor.",
+      "Limanda daha çok kano kiralanan günlerde dondurma kuyruğu uzuyor. Dondurmacı ikinci bir kano kulübesine para vermeyi düşünüyor.",
+      "Yağmur şemsiyeyle çorbayı, güneş kanoyla dondurmayı buluşturabilir. Yanlış nedene yatırım yapmadan önce yağışı veya güneşi benzer günleri karşılaştır."
+    ]
+  },
+  "sunk": {
+    "en": [
+      "The conductor hates the overture. She keeps it on the programme because cutting it would waste six weeks of rehearsal.",
+      "At page 280, Cem knows the novel bores him. He reads the last hundred pages to justify the first 280.",
+      "Cem can still save an evening. The conductor can still give the orchestra a thrilling opening. Neither can get the past back, yet both are spending the only time they still control to rescue it."
+    ],
+    "tr": [
+      "Orkestra şefi uvertürden hiç hoşlanmıyor. Altı haftalık prova boşa gitmesin diye eseri programda tutuyor.",
+      "Cem, 280. sayfada romandan sıkıldığını çoktan anlamış. Okuduğu onca sayfaya değsin diye son yüz sayfayı da okuyor.",
+      "Cem hâlâ akşamını kurtarabilir. Şef hâlâ konsere heyecan verici bir eserle başlayabilir. İkisi de geçmişi geri almak uğruna ellerinde kalan tek zamanı, önlerindeki saatleri harcıyor."
+    ]
+  },
+  "social": {
+    "en": [
+      "A woman shelters from the rain under a shop awning. Nine commuters queue behind her. The bus stops around the corner.",
+      "When the violinist pauses to tune a string, one man claps. The whole hall rises halfway through the piece.",
+      "The tenth commuter sees nine apparent votes for a bus stop. The last person to stand hears a hall full of experts. Trace either crowd back far enough and the evidence shrinks to one person."
+    ],
+    "tr": [
+      "Bir kadın yağmurdan kaçıp dükkânın tentesine sığınıyor. Dokuz yolcu arkasına diziliyor. Oysa durak köşenin öbür tarafında.",
+      "Kemancı bir teli akort etmek için durunca bir adam alkışlıyor. Eserin tam ortasında bütün salon ayağa kalkıyor.",
+      "Sıranın sonundaki yolcu, durağın orada olduğunu bilen dokuz kişi görüyor. En son ayağa kalkan dinleyici, salonun müzikten anladığını düşünüyor. İki kalabalığın da izini geriye sürünce elde tek kişinin davranışı kalıyor."
+    ]
+  },
+  "bottleneck": {
+    "en": [
+      "A bakery buys a second oven. By dusk, twice as many loaves are waiting beside the only slicer.",
+      "The festival doubles the number of ticket booths. Fans now spend their extra time waiting for the one person issuing wristbands.",
+      "The new oven and ticket booths did their jobs beautifully. They moved the queue. Count sliced loaves and people inside the gates to see how much the extra speed bought."
+    ],
+    "tr": [
+      "Fırıncı ikinci bir fırın alıyor. Akşama doğru tek dilimleme makinesinin önünde eskisinin iki katı ekmek bekliyor.",
+      "Festivalde gişe sayısı ikiye katlanıyor. Bileti çabuk alanlar kazandıkları zamanı bileklik takan tek görevlinin önünde bekleyerek geçiriyor.",
+      "Fırın da gişeler de işini gayet iyi yaptı. Kuyruğun yerini değiştirdiler. Kazanılan hızın neye yaradığını görmek için dilimlenmiş ekmekleri ve kapıdan içeri girenleri say."
+    ]
+  },
+  "loss": {
+    "en": [
+      "Last year, only three neighbours campaigned for an extra hour of pool time. This year, a proposal to take that hour back fills the hall.",
+      "A drummer shrugs at a $20 bonus for arriving early. Faced with losing $20 from his fee for missing the same train, he sets two alarms.",
+      "The hour made it onto the timetable. The $20 made it into the drummer’s expected pay. Once a benefit feels like yours, the prospect of losing it can mobilise an entire neighbourhood or wake a musician at dawn."
+    ],
+    "tr": [
+      "Geçen yıl havuz bir saat daha açık kalsın diye üç komşu imza topladı. Bu yıl o saati geri alma önerisi toplantı salonunu doldurdu.",
+      "Davulcu erken gelirse alacağı 20 doları umursamadı. Aynı treni kaçırırsa ücretinden 20 dolar kesileceğini duyunca iki alarm kurdu.",
+      "O saat artık havuzun çizelgesinde, o 20 dolar artık davulcunun beklediği ücretin içinde. İnsan bir şeyi kendisinin saymaya başlayınca onu kaybetme ihtimali koca mahalleyi harekete geçirebilir, bir müzisyeni gün doğmadan kaldırabilir."
+    ]
+  },
+  "defaults": {
+    "en": [
+      "The office printer switches to double-sided printing overnight. Paper orders fall. Nobody remembers touching a button.",
+      "A café starts putting cutlery in takeaway bags only on request. By Friday, the unopened boxes of forks reach the windowsill.",
+      "The printer and the café both changed the outcome of doing nothing. A person who gives the choice exactly zero seconds of thought now uses less paper or takes home one fewer fork."
+    ],
+    "tr": [
+      "Ofisteki yazıcının ayarı bir gecede çift taraflı baskıya geçiyor. Kâğıt siparişleri azalıyor. Kimse bir düğmeye bastığını hatırlamıyor.",
+      "Kafe artık paketlere yalnızca istenirse çatal koyuyor. Cuma günü açılmamış çatal kutuları pencere hizasına kadar yığılıyor.",
+      "Yazıcıda da kafede de hiçbir şey yapmayınca ortaya çıkan sonuç değişti. Karar vermeye bir saniye bile ayırmayan biri artık daha az kâğıt kullanıyor ya da eve bir çatal eksik götürüyor."
+    ]
+  },
+  "retrieval": {
+    "en": [
+      "An understudy knows every line with the script open. She closes it and discovers a blank stretch between the doorbell and the kiss.",
+      "A cyclist draws his usual route from memory. Between the bakery and the river, his pencil stops at a roundabout.",
+      "The printed line and the familiar street corner were doing some of the remembering. Closing the script and drawing the map reveal exactly where each person needs another unaided attempt."
+    ],
+    "tr": [
+      "Yedek oyuncu metin önündeyken her repliği biliyor. Metni kapatınca kapı ziliyle öpüşme sahnesi arasını bir türlü hatırlayamıyor.",
+      "Bir bisikletçi her gün geçtiği yolu ezbere çiziyor. Fırınla nehir arasında, bir dönel kavşakta kalemi duruyor.",
+      "Oyuncuya sayfadaki replik, bisikletçiye tanıdık sokak köşesi ipucu veriyordu. Metni kapatınca ve yolu kâğıda dökünce ikisinin de tam nerede ipucuna ihtiyaç duyduğu ortaya çıktı."
+    ]
+  },
+  "anchoring": {
+    "en": [
+      "The first flat is 250 square metres. By lunchtime, a couple who wanted 70 call a 90-square-metre flat cramped.",
+      "A designer quotes six weeks. Her client had pencilled in ten days. They spend the meeting debating whether five weeks is possible.",
+      "The first 250 square metres reset the couple’s sense of space. Six weeks pulled the negotiation towards five. Had the couple written down their minimum space and the client opened with ten days, the conversations might have started elsewhere."
+    ],
+    "tr": [
+      "Gezdikleri ilk daire 250 metrekare. Sabah 70 metrekare bize yeter diyen çift, öğleye doğru 90 metrekarelik evi dar buluyor.",
+      "Tasarımcı altı hafta süre istiyor. Müşterinin aklında on gün vardı. Toplantı boyunca işin beş haftada bitip bitmeyeceğini tartışıyorlar.",
+      "İlk gördükleri 250 metrekare çiftin genişlik ölçüsünü değiştirdi. Altı hafta sözü pazarlığı beş haftaya çekti. Çift ihtiyaç duyduğu alanı önceden yazsa, müşteri söze “On günümüz var” diye başlasa iki konuşma da başka türlü ilerleyebilirdi."
+    ]
+  },
+  "commonpool": {
+    "en": [
+      "Each shepherd puts one more lamb on the village pasture. By August the flock has grown and the grass has gone.",
+      "Every team keeps one extra backup on the shared drive. On opening night the theatre has nowhere to save the recording.",
+      "Each shepherd gets a whole extra lamb. Each team gets a whole extra copy. The cost arrives in smaller shares, spread across everybody who needs grass or disk space tomorrow."
+    ],
+    "tr": [
+      "Her çoban köyün ortak merasına bir kuzu daha salıyor. Ağustosta sürü büyümüş, ot bitmiş.",
+      "Her ekip ortak diskte bir yedek daha tutuyor. Prömiyer gecesi tiyatronun gösteri kaydını saklayacak yeri kalmıyor.",
+      "Fazladan bir kuzunun getirisi tek çobana, fazladan bir kopyanın faydası tek ekibe kalıyor. Bedeliyse ertesi gün ota ya da disk alanına ihtiyacı olan herkes arasında bölüşülüyor."
+    ]
+  },
+  "lag": {
+    "en": [
+      "The shower is still cold. Ada turns the tap twice more. All three adjustments reach her together.",
+      "A bookstore orders more atlases every Monday the shelf looks empty. Three deliveries arrive on the same Thursday.",
+      "Hot water was already in the pipe. The atlases were already on the road. The tap and the order form both invited another correction while the first one was still travelling."
+    ],
+    "tr": [
+      "Duştan hâlâ soğuk su akıyor. Ada musluğu iki kez daha çeviriyor. Bir anda su fazla sıcak geliyor.",
+      "Kitapçı her pazartesi rafı boş görünce yeniden atlas siparişi veriyor. Üç teslimat da aynı perşembe günü geliyor.",
+      "Sıcak su çoktan borudaydı. Atlaslar çoktan yola çıkmıştı. Hem musluğun başında hem sipariş formunun karşısında, ilk müdahalenin sonucu henüz yoldayken bir kez daha müdahale etmek cazip geldi."
+    ]
+  },
+  "framing": {
+    "en": [
+      "A keeper hears he saved eight of ten penalties and grins. His coach says two got past him. The grin fades.",
+      "A gallery calls its opening a triumph with 90 seats filled. The sponsor’s report leads with the ten empty chairs in the hundred-seat hall.",
+      "The keeper can check the same ten kicks. The gallery can recount the same hundred chairs. Each retelling changes which part of a fixed total gets the starring role."
+    ],
+    "tr": [
+      "Kaleci on penaltının sekizini kurtardığını duyunca gülümsüyor. Antrenörü iki gol yediğini söylüyor. Gülümsemesi kayboluyor.",
+      "Galeri açılışta 90 koltuk doldu diye seviniyor. Sponsorun raporu yüz kişilik salonda boş kalan on koltukla başlıyor.",
+      "Kaleci aynı on atışı yeniden izleyebilir. Galeri aynı yüz koltuğu tekrar sayabilir. Her anlatımda değişen, toplamın hangi bölümünün başrole geçtiği."
+    ]
+  }
+};

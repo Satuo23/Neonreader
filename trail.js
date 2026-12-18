@@ -181,6 +181,124 @@ const Trails = (() => {
       <circle cx="77" cy="9" r="2" fill="${color}"/></svg>`;
   }
 
+  // The authored pairs are independent of the story route. Looking at an
+  // alternative, revealing an analogy or moving to another pair leaves the
+  // current chapter and choice untouched.
+  const circles='<i class="rh-circles" aria-hidden="true"><i></i></i>';
+  const pairsAvailable=()=>typeof PatternPairs!=='undefined'&&typeof InquirySources.patterns==='function';
+  const pairsKey=()=> 'neon-pattern-position-v1-'+language;
+  function lastPair(){
+    const id=Words.load(pairsKey());
+    return typeof id==='string'&&Object.hasOwn(PatternPairs,id)?id:'proxy';
+  }
+  function escapeSheet(){
+    modal.close();
+    modal.removeAttribute('aria-labelledby');
+  }
+  function hiddenPatterns(start=lastPair()){
+    const ids=Object.keys(PatternPairs);
+    const lenses=InquirySources.patterns(language);
+    const index=Math.max(0,ids.indexOf(start));
+    const id=ids[index], d=lenses.find(l=>l.id===id);
+    if(!d)return;
+    const [a,b,answer]=PatternPairs[id][language];
+    const moveBy=n=>hiddenPatterns(ids[(index+n+ids.length)%ids.length]);
+    try{localStorage.setItem(pairsKey(),JSON.stringify(id))}catch{}
+    Studio.sheet(text('Hidden patterns','Gizli örüntüler'),`
+      <section id="rh-pattern">
+        <div class="rh-pager"><button id="rh-prev-pair" aria-label="${text('Previous pair','Önceki ikili')}">${chevron()}</button>
+          <span>${text('Fictional scenes','Kurgusal sahneler')} · ${index+1} / ${ids.length}</span>
+          <button id="rh-next-pair" aria-label="${text('Next pair','Sonraki ikili')}">${chevron()}</button></div>
+        <div class="rh-couplet"><div>${esc(a)}</div><div>${esc(b)}</div></div>
+        <button class="rh-reveal" id="rh-reveal">${circles}${text('Reveal the connection','Bağlantıyı gör')}</button>
+        <div id="rh-insight" hidden>
+          <h3 tabindex="-1" id="rh-pattern-name">${esc(d.title)}</h3>
+          <p>${esc(answer)}</p>
+          <details><summary>${text('Where the comparison can fail','Benzetmenin sınırı')}</summary><p>${esc(d.caution)}</p></details>
+          <div class="rh-row"><button id="rh-search-pattern">${glyph('library',17)}${text('Find in my articles','Makalelerimde bul')}</button>
+          <button id="rh-save-pattern">${glyph('galaxy',17)}${text('Save to Galaxy','Galaksi’ye kaydet')}</button></div>
+          <div id="rh-pattern-hits" aria-live="polite"></div>
+          <button class="rh-reveal" id="rh-more-pairs">${text('Next pair','Sonraki ikili')} ${arrow}</button>
+        </div>
+      </section>`);
+    const prev=()=>moveBy(-1), next=()=>moveBy(1);
+    $('rh-prev-pair').onclick=prev;
+    $('rh-next-pair').onclick=$('rh-more-pairs').onclick=next;
+    Studio.swipe($('rh-pattern'),prev,next);
+    $('rh-reveal').onclick=()=>{
+      $('rh-reveal').hidden=true;
+      $('rh-insight').hidden=false;
+      $('rh-pattern-name').focus({preventScroll:true});
+      $('rh-insight').scrollIntoView({block:'nearest'});
+    };
+    $('rh-save-pattern').onclick=()=>{
+      escapeSheet();
+      saveIdea(d.title,[],[answer,d.caution,text('Fictional scenes','Kurgusal sahneler'),a,b].join('\n\n'));
+    };
+    $('rh-search-pattern').onclick=()=>{
+      const source=TrailSources.build();
+      const results=InquirySources.examples({source,lang:language,id});
+      const group=$('rh-pattern-hits');
+      group.innerHTML=results.length?results.map((p,i)=>`<button data-match-pair="${i}"><small>${esc(p.words.join(' · '))}</small>
+        <strong dir="auto">${esc(p.row.name)}</strong><span dir="auto">${esc(trim(p.quote,300))}</span>${chevron()}</button>`).join(''):
+        `<p>${text('No saved article mentions these terms. You can still choose a passage to compare.','Kayıtlı makalelerde bu ifadelere rastlanmadı. Yine de karşılaştırmak için bir bölüm seçebilirsin.')}</p>
+        <button id="rh-manual-pair">${text('Explore my library','Kitaplığımı keşfet')} ${chevron()}</button>`;
+      if($('rh-manual-pair'))$('rh-manual-pair').onclick=()=>pick(view==='trail');
+      for(const btn of group.querySelectorAll('[data-match-pair]'))btn.onclick=()=>{
+        const p=results[Number(btn.dataset.matchPair)];
+        if(TrailSources.build().rows.get(p.row.key)?.body!==p.row.body){$('rh-search-pattern').click();return}
+        escapeSheet();
+        const dest=stepOf(p.row,p.offset);
+        if(view==='trail')follow(dest);else visit([dest]);
+      };
+      group.scrollIntoView({block:'nearest'});
+    };
+  }
+
+  function comparePaths(s,step,choose){
+    const alternate=1-step.choice;
+    Studio.sheet(text('Compare both paths','İki yolu karşılaştır'),`
+      <div id="rh-outcomes">
+        <h3>${esc(s.title)}</h3>
+        <div class="rh-couplet">${[step.choice,alternate].map((i,pos)=>{
+          const c=s.choices[i];
+          return `<div><small>${pos?text('Other path','Diğer yol'):text('Your path','Seçtiğin yol')}</small>
+            <strong>${esc(c.label)}</strong>${paragraphs(c.result)}</div>`;
+        }).join('')}</div>
+        <div class="rh-row"><button id="rh-keep-choice">${text('Keep my choice','Seçimimi koru')}</button>
+        <button id="rh-switch-choice">${text('Switch paths','Yolu değiştir')} ${chevron()}</button></div>
+      </div>`);
+    $('rh-keep-choice').onclick=()=>modal.close();
+    $('rh-switch-choice').onclick=()=>{escapeSheet();choose(alternate)};
+  }
+
+  function crossover(step){
+    if(!chosen(step)||typeof ChapterBridges==='undefined')return '';
+    const entry=ChapterBridges[step.id], next=stories()[entry?.to];
+    if(!next)return '';
+    const d=entry[language];
+    return `<details id="rh-cross">
+      <summary><span><small>${text('Across investigations','Araştırmalar arasında')} · ${esc(next.topic)}</small>
+        <strong>${esc(d.title)}</strong></span>${chevron()}</summary>
+      <p>${esc(d.bridge)}</p><p class="rh-limit">${esc(d.limit)}</p>
+      <div class="rh-row"><button id="rh-leap">${text('Read','Oku')} · ${esc(next.title)} ${chevron()}</button>
+      <button id="rh-keep-bridge">${glyph('galaxy',17)}${text('Save connection','Bağlantıyı kaydet')}</button></div>
+    </details>`;
+  }
+
+  function contrasts(pairs){
+    if(!pairs.length)return '';
+    return `<section id="rh-contrasts"><h2>${text('Read side by side','Yan yana oku')}</h2>
+      ${pairs.map(({left,right,title,insight,limit},i)=>`
+        <details class="rh-tension" ${i?'':'open'}><summary>${esc(title)} · ${esc(trim(right.row.name,54))}</summary>
+          <div class="rh-couplet">${[left,right].map((side,k)=>`
+            <div dir="auto"><small>${left.row.key===right.row.key?(k?text('Elsewhere in this article','Aynı makalede'):text('Here','Burada')):esc(trim(side.row.name,72))}</small>${esc(side.quote)}</div>`).join('')}</div>
+          <p>${esc(insight)}</p><div class="rh-limit">${esc(limit)}</div>
+          <div class="rh-row"><button data-compare-jump="${i}">${text('Follow the second passage','İkinci bölüme git')} ${chevron()}</button>
+          <button data-compare-save="${i}">${glyph('galaxy',17)}${text('Save comparison','Karşılaştırmayı kaydet')}</button></div>
+        </details>`).join('')}</section>`;
+  }
+
   function discover(){
     if(!ready())return waitForUpdate();
     const source=TrailSources.build();
@@ -208,6 +326,9 @@ const Trails = (() => {
       ${last.length?`<div class="rh-resume-bar"><button id="rh-resume">${glyph('bookmark',20)}
         <span>${text('Continue trail','Keşfe devam et')} <strong>${esc(caption)}</strong></span>${chevron()}</button>
         <button id="rh-clear">${text('Clear','Temizle')}</button></div>`:''}
+      ${pairsAvailable()?`<button id="rh-patterns" aria-haspopup="dialog">${circles}
+        <span><strong>${text('Hidden patterns','Gizli örüntüler')}</strong><small>${text('Two scenes. One connection to uncover.','İki sahne arasında gizlenen bağı keşfet.')}</small></span>
+        ${arrow}</button>`:''}
       <section class="rh-mine">
         <div class="rh-line"><h2>${text('From your library','Kitaplığından')}</h2>
           <button class="rh-link" id="rh-library" aria-haspopup="dialog">${text('Explore all','Tümünü keşfet')} ${chevron()}</button></div>
@@ -257,6 +378,7 @@ const Trails = (() => {
         $('rh-resume').parentElement.remove();$('rh-legacy')?.remove();$('rh-library').focus({preventScroll:true});
       };
     }
+    if($('rh-patterns'))$('rh-patterns').onclick=()=>hiddenPatterns();
     $('rh-library').onclick=pick;
     if($('rh-empty'))$('rh-empty').onclick=()=>{navigate('library');$('save-article').click()};
     else $('rh-items').onclick=e=>{
@@ -309,6 +431,7 @@ const Trails = (() => {
       ${paragraphs(selected.result)}
       </section>
       <button class="rh-link" id="rh-other">${text('Try the other path','Diğer yolu dene')} · ${esc(other.label)}</button>
+      <button class="rh-link" id="rh-compare-paths" aria-haspopup="dialog">${glyph('link',18)}${text('Compare both paths','İki yolu karşılaştır')}</button>
       ${evidence(s)}`;
   }
   function onward(s,step){
@@ -351,7 +474,7 @@ const Trails = (() => {
     if(!discoveries.length&&!later.length)return '';
     return `<section class="rh-deep"><h2>${text('Conceptual discoveries','Kavramsal keşifler')}</h2>
       ${discoveries.map((d,i)=>`<article class="rh-lens">
-        <small>${text('Possible mechanism · Local analysis','Olası mekanizma · Yerel analiz')}</small>
+        <small>${text('Possible mechanism','Olası mekanizma')}</small>
         <h3>${esc(d.title)}</h3>
         <p>${esc(d.detail)}</p>
         <div class="rh-evidence">${text('Clues in this passage','Bu bölümdeki ipuçları')} · ${esc(d.words.join(' · '))}</div>
@@ -363,7 +486,10 @@ const Trails = (() => {
             <span class="rh-lens-open">${text('Explore passage','Bölümü keşfet')} ${chevron()}</span>
           </button>`).join('')}</div>`:''}
         <p class="rh-caution">${esc(d.caution)}</p>
-        <button class="rh-link" data-save-lens="${i}">${glyph('galaxy',17)} ${(d.peers.length?text('Keep with top source','İlk kaynakla kaydet'):text('Keep this hypothesis','Bu varsayımı kaydet'))}</button>
+        ${d.peers.length>1?`<label class="rh-peer">${text('Source to keep with this idea','Bu fikirle kaydedilecek kaynak')}
+          <select id="rh-peer-${i}">${d.peers.map((p,j)=>`<option value="${j}">${esc(trim(originName(p.row),80))}</option>`).join('')}</select></label>`:''}
+        <div class="rh-row">${pairsAvailable()&&PatternPairs[d.id]?`<button data-scene-pair="${esc(d.id)}" aria-haspopup="dialog">${circles}${text('See two examples','İki örneğe bak')}</button>`:''}
+          <button data-save-lens="${i}">${glyph('galaxy',17)}${text('Save hypothesis','Varsayımı kaydet')}</button></div>
       </article>`).join('')}
       ${later.length?`<div class="rh-bridges rh-lens"><h4>${text('Deeper in this article','Bu makalenin derinliklerinde')}</h4>
         ${later.map(p=>`<button data-trace="${targets.push(stepOf(row,p.offset))-1}"><small>${esc(p.words.join(' · '))}</small><strong>${esc(p.title)}</strong><span dir="auto">${esc(trim(p.quote,300))}</span><span class="rh-lens-open">${text('Jump to this passage','Bu bölüme geç')} ${chevron()}</span></button>`).join('')}</div>`:''}
@@ -381,7 +507,7 @@ const Trails = (() => {
         ${jump?`<button data-trace="${targets.push(jump)-1}">${text('Open in context','Bağlamıyla aç')} ${chevron()}</button>`:''}
       </details>`;
     };
-    const findings=x.findings.filter(f=>f.action!=='add');
+    const findings=x.findings.filter(f=>f.action!=='add'&&(f.action!=='search'||!x.hasDeeperMatch));
     const link=row.kind==='link';
     return `${link?`<aside class="rh-echo">${text('Only the saved title is available. Add the text to follow the argument.','Yalnızca kayıtlı başlık var. İçeriği incelemek için metni ekle.')}
         <button class="rh-link" id="rh-add-text">${text('Add article text','Makale metnini ekle')} ${chevron()}</button></aside>`:''}
@@ -442,16 +568,28 @@ const Trails = (() => {
     const topic=story?story.topic:titleFor(row);
     const focusItem=row?InquirySources.inspect({row,snippet,source,stories:stories(),lang:language}):null;
     const targets=[];
+    const pairs=row&&typeof PassageEvidence!=='undefined'?PassageEvidence.scan({row,snippet,source,lang:language}):[];
     const discoveries=row?InquirySources.discoveries({row,snippet,source,lang:language}):[];
     const later=row?InquirySources.deeper({row,snippet,source,lang:language}).filter(p=>!route.some(st=>st.key===row.key&&st.offset===p.offset)):[];
+    if(focusItem)focusItem.hasDeeperMatch=!!(pairs.length||discoveries.length||later.length);
     const neighbors=story?InquirySources.connections({story,source,lang:language}):focusItem.related;
-    const related=neighbors.filter(m=>!route.some(st=>st.key===m.row.key)).slice(0,2);
+    const visible=new Set([...pairs.map(pair=>pair.right.row.key),...discoveries.flatMap(d=>d.peers.map(p=>p.row.key))]);
+    const related=neighbors.filter(m=>!visible.has(m.row.key)&&!route.some(st=>st.key===m.row.key)).slice(0,2);
     const chapters=story?[]:focusItem.chapters.filter(m=>!route.some(st=>st.id===m.id)).slice(0,2);
     const refs=[...new Set(route.slice(-2).reverse().map(s=>s.key).filter(Boolean))];
     const raw=refs.length?CollisionSources.current():null;
-    const origins=refs.map(k=>raw.get(k)).filter(Boolean).map(r=>({...r,displayName:source.rows.get(r.key).name}));
+    // Keep the specific pair shown at render time. The concept editor
+    // checks these snapshots again before writing under the deck lock.
+    const attachedTo=keys=>[...new Set(keys)].slice(0,2).map(k=>raw.get(k)).filter(Boolean)
+      .map(r=>({...r,displayName:source.rows.get(r.key).name}));
+    const origins=attachedTo(refs);
     const article=row&&['article','highlight','bookmark','note'].includes(row.kind);
-    const label=s=>s.key?titleFor(source.rows.get(s.key)):stories()[s.id].title;
+    const label=s=>{
+      if(!s.key)return stories()[s.id].title;
+      const record=source.rows.get(s.key);
+      if(['note','highlight'].includes(record.kind))return titleFor(record);
+      return trim(originName(record),76)+(record.kind==='article'&&s.offset?' · '+Math.floor(100*s.offset/record.body.length)+'%':'');
+    };
     const trailTitle=text('Your trail','Keşif yolun');
     const continueText=snippet?.next!=null?source.passage(row,snippet.next).text:'';
     const deeper=story?onward(story,step):continueText?
@@ -467,9 +605,10 @@ const Trails = (() => {
         <h1 tabindex="-1" id="rh-title" dir="auto">${esc(title)}</h1>
         ${story?carry(story,step.id):compare(source,step)}
         <div id="rh-body" dir="auto">${story?paragraphs(body):displayBody?`<p>${excerpt(displayBody,focusItem.focus)}</p>`:''}</div>
-        ${story?decision(story,step):conceptual(discoveries,targets,later,row)+personal(row,snippet,focusItem,targets)}
+        ${story?decision(story,step):contrasts(pairs)+conceptual(discoveries,targets,later,row)+personal(row,snippet,focusItem,targets)}
         ${applyChapter(source,step)}
         ${deeper}
+        ${story?crossover(step):''}
         <div class="rh-utilities">
           <button id="rh-save">${glyph('galaxy',18)}${text('Save to Galaxy','Galaksi’ye kaydet')}</button>
           ${article?`<button id="rh-read">${glyph('book',17)}${text('Open article','Makaleyi aç')}</button>`:''}
@@ -488,6 +627,12 @@ const Trails = (() => {
     panel.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>choose(Number(b.dataset.choice)));
     if($('rh-use'))$('rh-use').onclick=()=>pick(true,"",!!step.key);
     if($('rh-other'))$('rh-other').onclick=()=>choose(1-step.choice);
+    if($('rh-compare-paths'))$('rh-compare-paths').onclick=()=>comparePaths(story,step,choose);
+    if($('rh-leap')){
+      const entry=ChapterBridges[step.id],d=entry[language];
+      $('rh-leap').onclick=()=>follow({id:entry.to});
+      $('rh-keep-bridge').onclick=()=>saveIdea(d.title,[],d.bridge+'\n\n'+d.limit);
+    }
     if($('rh-begin'))$('rh-begin').onclick=()=>follow({id:step.id-story.part+1});
     if($('rh-next'))$('rh-next').onclick=()=>follow(story?{id:step.id+1}:stepOf(row,snippet.next));
     if($('rh-finish'))$('rh-finish').onclick=()=>navigate('train');
@@ -503,14 +648,24 @@ const Trails = (() => {
     $('rh-back').onclick=previous;
     $('rh-exit').onclick=()=>navigate(from);
     $('rh-save').onclick=()=>saveIdea(story&&chosen(step)?title+' · '+story.choices[step.choice].label:title,origins);
+    for(const el of panel.querySelectorAll('[data-compare-jump]'))el.onclick=()=>{
+      const {right}=pairs[Number(el.dataset.compareJump)];
+      if(TrailSources.build().rows.get(right.row.key)?.body!==right.row.body)return render(true);
+      follow(stepOf(right.row,right.offset));
+    };
+    for(const el of panel.querySelectorAll('[data-compare-save]'))el.onclick=()=>{
+      const d=pairs[Number(el.dataset.compareSave)];
+      const cue=d.title+' · '+d.words.join(' · ');
+      saveIdea(cue,attachedTo([row.key,d.right.row.key]),d.insight+'\n\n'+d.limit);
+    };
+    for(const el of panel.querySelectorAll('[data-scene-pair]'))el.onclick=()=>hiddenPatterns(el.dataset.scenePair);
     for(const el of panel.querySelectorAll('[data-save-lens]'))el.onclick=()=>{
       const d=discoveries[Number(el.dataset.saveLens)];
       if(!d)return;
-      const catalogue=CollisionSources.current();
       // Existing backup and sync schema permits at most two source refs.
-      const primary=d.peers[0];
+      const primary=d.peers[Number($('rh-peer-'+el.dataset.saveLens)?.value||0)];
       const keys=[row.key,...(primary?[primary.row.key]:[])];
-      const attached=keys.map(k=>catalogue.get(k)).filter(Boolean).map(r=>({...r,displayName:source.rows.get(r.key).name}));
+      const attached=attachedTo(keys);
       const cue=d.title+' · '+trim(originName(row),64);
       const evidence=text('Clues: ','İpuçları: ')+d.words.join(' · ')+(primary?' / '+primary.words.join(' · '):'');
       saveIdea(cue,attached,d.detail+'\n\n'+evidence+'\n\n'+text('Possible connection, not a confirmed conclusion: ','Olası bağlantı, doğrulanmış bir sonuç değil: ')+d.caution);

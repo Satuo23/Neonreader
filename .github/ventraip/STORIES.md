@@ -1,4 +1,4 @@
-# Neon Rabbit Holes · 9.3
+# Neon Rabbit Holes · 9.4
 
 These bilingual stories use fictional scenes and choices. Each chapter lists the work, research or background reading that informs it. External links open only on request.
 
@@ -97,18 +97,35 @@ These bilingual stories use fictional scenes and choices. Each chapter lists the
 - [Donella Meadows · Leverage Points, 1999](https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/)
 - [Manheim & Garrabrant · Variants of Goodhart’s law, 2018](https://arxiv.org/abs/1803.04585)
 
+## Reading across investigations
 
-## Personal-library conceptual discoveries (review revision 2)
+Every chapter has a link into one of the other two investigations after a choice.
+The connection identifies a common idea and a reason the two cases might differ.
+Following these links visits all 20 chapters before the first repeats.
+Comparing both paths keeps the current choice until the reader switches.
 
-A local bilingual lens vocabulary recognises ten transferable mechanisms
-(feedback, proxy metrics, selection, attention, trade-offs, expectations,
-adaptation, agency, thresholds and alternative causal paths). Each lens
-displays the source expression and its limitations, and can suggest a
-different expression in another saved article or card. It does not claim
-the original authors agree. Later matches jump to their exact offsets.
-For unfamiliar material the reading cues, literal search and manual pairing
-remain available. Saved links without text cannot support conceptual lenses.
-Saving a hypothesis attaches the current record and the highest-ranked peer
-(at most two references, preserving backup compatibility). All analysis
-is performed locally in the selected language; no API or external lookup
-is used. The lens vocabulary is intentionally finite, not generative.
+## Hidden patterns
+
+Each of the 20 English and Turkish pairs is fictional. Readers can uncover the
+shared mechanism, expand the limit on the analogy, save an editable insight,
+or look for related passages in articles saved on this device. Position is
+local to the browser and language. The examples are original illustrations,
+separate from the research links above.
+
+## Personal articles
+
+The local dictionary covers feedback, incentives tied to measures, selection,
+attention, trade-offs, expectations, adaptation, agency, thresholds, alternative
+causal paths, sunk costs, social proof, bottlenecks, loss aversion, defaults,
+retrieval, anchoring, common resources, delays and framing.
+
+The side-by-side view looks for statements with shared subject wording and
+different language about direction, negation, scope, confidence, percentages
+or causality. A match is a reason to read both passages. They can still refer
+to different subjects, populations or times. Local rules can miss paraphrases
+or misinterpret informal wording. Readers can use search and manual pairing
+when no automatic match appears.
+
+A saved comparison or hypothesis can reference up to two sources. The original
+passages stay in the library. Saved cards follow the existing backup and sync
+settings. Matching uses the selected language and requires text for claims.

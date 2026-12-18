@@ -288,16 +288,165 @@ const collisionPairs = [
   }
   const shortDate=seconds=>new Date(seconds*1000).toLocaleDateString(language==='tr'?'tr-TR':'en-AU',
     {year:'numeric',month:'short',day:'numeric'});
-  function open(start){
+  const sources=CollisionSources;
+  const kindName=row=>sources.label(row.kind,language);
+  const stale=()=>text('A source changed or was removed. Choose it again.','Bir kaynak değişti ya da kaldırıldı. Tekrar seç.');
+  const chosen=(row,match='')=>({...row,excerpt:sources.windowAt(row.body,match)});
+  function pair(a,b){
+    const rows=sources.current(), first=rows.get(sources.key(a)), second=rows.get(sources.key(b));
+    if(!first || !second || first.key===second.key)return pick(a);
+    open(null,[chosen(first),chosen(second)]);
+  }
+  // Both slots use the same search. Only the active result window is rendered.
+  function pick(ref,prior=[],back=null){
+    const rows=sources.current(), available=[...rows.values()];
+    const seed=ref && rows.get(sources.key(ref));
+    const slots=prior.length?prior.map(x=>({...x})):[seed?chosen(seed):null,null];
+    let active=Number(!!slots[0]&&!slots[1]),shown=12,passages;
+    const t=text;
+    const tool=t('Connect in Galaxy','Galakside bağla');
+    Studio.sheet(tool,`<div id="col-picker">
+      <div class="cp-slots">
+        <button id="cp-first" data-side="0"></button>
+        <span aria-hidden="true">×</span>
+        <button id="cp-second" data-side="1"></button>
+      </div>
+      <div id="cp-preview"></div>
+      <div id="cp-ready">
+        <span id="col-picker-status" role="status"></span>
+        <button id="col-start" class="primary">${glyph('galaxy',18)} ${t('Explore the link','Bağı keşfet')}</button>
+        ${back?`<button id="cp-back">${t('Back to my answer','Yanıtıma dön')}</button>`:''}
+      </div>
+      <div class="cp-choices">
+        <label>${glyph('search',18)}<input id="col-search" type="search" maxlength="120" autocomplete="off" spellcheck="false"
+          aria-label="${t('Search your material','Kayıtlarında ara')}" placeholder="${t('Search','Ara')}"></label>
+        <select id="col-kind" aria-label="${t('Source type','Kaynak türü')}">
+          ${options([['all',t('All saved','Kayıtlarım')],...['article','link','highlight','note','bookmark','concept','word','passage'].map(k=>[k,k==='link'?t('Saved link','Bağlantı'):sources.label(k,language)])],'all')}</select>
+      </div>
+      <div class="cp-sub"><small id="cp-count" role="status"></small>
+        <button class="link" id="cp-write">${t('Paste text','Metin yapıştır')}</button></div>
+      <div id="col-results"></div>
+      <button id="cp-more">${t('Show more','Daha fazla göster')}</button>
+      <p class="hint">${t('English items saved on this device. Switch language for Turkish. Pairing stays offline.','Bu cihazdaki Türkçe kayıtlar. İngilizce için dili değiştir. Eşleştirme çevrimdışı çalışır.')}</p>
+    </div>`);
+    const root=$('col-picker'), status=$('col-picker-status'),start=$('col-start'),box=$('cp-preview');
+    const query=$('col-search'),kind=$('col-kind'),list=$('col-results'),more=$('cp-more');
+    function stop(){
+      if(modal.open && root.isConnected)return;
+      window.removeEventListener('neon-account-clear',dismiss);
+      window.removeEventListener('pagehide',dismiss);
+      modal.removeEventListener('close',stop);
+      if(root.isConnected)root.remove();
+    }
+    function dismiss(){if(root.isConnected)modal.close();stop()}
+    modal.addEventListener('close',stop);
+    window.addEventListener('neon-account-clear',dismiss);
+    window.addEventListener('pagehide',dismiss);
+    function ready(){
+      const filled=slots.every(s=>s?.excerpt.trim());
+      const duplicate=filled && (slots[0].key===slots[1].key || slots[0].excerpt.trim()===slots[1].excerpt.trim());
+      start.disabled=!filled||duplicate;
+      status.textContent=duplicate?t('Choose different excerpts.','Farklı alıntılar seç.'):
+        !filled?(active?t('Choose your second source','İkinci kaynağı seç'):t('Choose your first source','İlk kaynağı seç')):
+          t('On this device','Bu cihazda');
+    }
+    function selectSide(side){
+      active=side;shown=12;
+      for(const b of root.querySelectorAll('[data-side]')){
+        const i=Number(b.dataset.side),s=slots[i];
+        b.setAttribute('aria-pressed',String(active===i));
+        b.innerHTML=`<small>${i?'B':'A'} · ${s?esc(kindName(s)):t('Source','Kaynak')}</small><strong dir="auto">${s?esc(s.name):t('Choose','Seç')}</strong>`;
+      }
+      const row=slots[active];
+      box.innerHTML=row?`<details ${row.kind==='custom'?'open':''}><summary>${t('Check or edit excerpt','Alıntıyı incele veya düzenle')} · ${active?'B':'A'}</summary>
+        <textarea id="cp-edit" rows="4" maxlength="800" autocomplete="off" dir="auto" aria-label="${t('Your excerpt','Alıntın')}"></textarea></details>`:'';
+      if(row){
+        const edit=$('cp-edit');
+        edit.value=row.excerpt;
+        edit.oninput=()=>{
+          row.excerpt=edit.value;
+          if(row.kind==='custom'){
+            row.name=sources.trim(row.excerpt.trim(),50)||kindName(row);
+            root.querySelector('[aria-pressed=true] strong').textContent=row.name;
+          }
+          ready();
+        };
+      }
+      ready();render();
+    }
+    function render(){
+      const anchor=slots[1-active];
+      if(kind.value==='passage' && !passages){
+        passages=bank().map(([origin,name,body],i)=>({origin,name,body,kind:'passage',key:'passage-'+i,at:0}));
+      }
+      const results=sources.search(kind.value==='passage'?passages:available,query.value,kind.value,anchor,language);
+      $('cp-count').textContent=results.length+' '+t(results.length===1?'result':'results','sonuç')+
+        (results[0]?.common.length?t(' · Shared words first',' · Ortak kelimeler önce'):'');
+      list.replaceChildren();
+      if(!results.length){
+        const p=document.createElement('p');
+        p.className='hint';
+        p.textContent=!query.value&&kind.value==='all'?t('Paste a thought or choose Reader passage as a source.','Bir düşünce yapıştır veya kaynak olarak Okuma metni seç.'):t('Try a different word or source type.','Başka bir kelime ya da kaynak türü dene.');
+        list.append(p);
+      }
+      for(const {row,common,match} of results.slice(0,shown)){
+        const button=document.createElement('button');
+        button.dataset.kind=row.kind;
+        button.setAttribute('aria-pressed',String(slots[active]?.key===row.key));
+        const preview=match?sources.windowAt(row.body,match,120):sources.trim(row.body,120);
+        button.innerHTML=`<small>${esc(kindName(row))}${row.origin?' · '+esc(sources.trim(row.origin,60)):''}</small>
+          <strong dir="auto">${esc(sources.trim(row.name,95))}</strong>
+          ${row.name!==preview && !['highlight','note','link'].includes(row.kind)?`<span dir="auto">${esc(preview)}</span>`:''}
+          ${common.length?`<em>${esc(common.join(' · '))}</em>`:''}`;
+        button.onclick=()=>{
+          slots[active]=chosen(row,match);
+          query.value='';kind.value='all';
+          selectSide(slots[1-active]?active:1-active);
+          root.parentElement.scrollTop=0;
+          (start.disabled?root.querySelector('[aria-pressed=true]'):start).focus({preventScroll:true});
+        };
+        list.append(button);
+      }
+      more.hidden=results.length<=shown;
+    }
+    for(const b of root.querySelectorAll('[data-side]'))b.onclick=()=>selectSide(Number(b.dataset.side));
+    query.oninput=kind.onchange=()=>{shown=12;render()};
+    more.onclick=()=>{const i=shown;shown+=12;render();list.children[i]?.focus()};
+    $('cp-write').onclick=()=>{
+      slots[active]={kind:'custom',name:sources.label('custom',language),excerpt:'',body:'',key:'custom-'+active};
+      selectSide(active);$('cp-edit').focus();
+    };
+    start.onclick=()=>{
+      if(start.disabled)return;
+      if(!sources.valid(slots,sources.current())){status.textContent=stale();return}
+      open(null,slots);
+      stop();
+    };
+    if(back)$('cp-back').onclick=()=>{back();stop()};
+    selectSide(active);
+    if(ref&&!seed)status.textContent=stale();
+  }
+  function personal(items,angle=0){
+    return {items,angle,...sources.question(items,language,angle),
+      left:items[0].excerpt.trim(),right:items[1].excerpt.trim(),answer:''};
+  }
+
+  function open(start,items=null,restore=null){
     const pairs=order(), rounds=new Map();
     let index=Math.max(0,pairs.indexOf(start)), item, member=null, flight=null, preview=null;
     const lang=language;
+    if(restore){
+      if(items)index=restore.angle??restore.previous?.angle??0;
+      rounds.set(index,restore);
+    }
+    else if(items)rounds.set(index,personal(items));
     function abort(){
       const pending=flight;
       flight=null;
       if(pending){clearTimeout(pending.timer);pending.controller.abort()}
     }
     function reset(){
+      if(items){leave();return}
       abort();member=null;preview=null;
       if(item?.ai) {item=curated(pairs[index]);rounds.set(index,item)}
       for(const [key,value] of rounds) if(value.ai) rounds.delete(key);
@@ -321,25 +470,31 @@ const collisionPairs = [
       item=rounds.get(index);
       const p=item.pair;
       const idea=(name,topic,detail)=>`<div><small>${esc(topic)}</small>${name?`<strong>${esc(name)}</strong>`:''}<span>${esc(detail)}</span></div>`;
-      const concepts=p?idea(label(p.a),label(p.left),label(p.whyA))+idea(label(p.b),label(p.right),label(p.whyB)):
+      const concepts=item.items?item.items.map((row,i)=>idea(
+        ['article','bookmark','passage'].includes(row.kind)?sources.trim(row.name,68):'',
+        kindName(row),i?item.right:item.left)).join(''):p?idea(label(p.a),label(p.left),label(p.whyA))+idea(label(p.b),label(p.right),label(p.whyB)):
         idea('',text('Excerpt A','Alıntı A'),item.left)+idea('',text('Excerpt B','Alıntı B'),item.right);
       Studio.sheet(title(),`<div id="col-room">
+        <div class="col-nav">
+          <button id="col-mine">${glyph('galaxy',17)} ${items?text('Change sources','Kaynakları değiştir'):text('Pair my material','Kayıtlarımı eşleştir')}</button>
+          <button id="col-galaxy">${text('Open Galaxy','Galaksi’yi aç')} →</button>
+        </div>
         <div class="col-pairs">${concepts}</div>
         <div class="col-line">
-          <small>${item.ai?text('AI question · Check the reasoning','YZ sorusu · Akıl yürütmeyi denetle'):text('On this device','Bu cihazda')+' · '+(index+1)+' / '+pairs.length}</small>
-          <button id="col-next">${text('Next pair','Sonraki ikili')} →</button>
+          <small>${item.ai?text('AI question · Check the reasoning','YZ sorusu · Akıl yürütmeyi denetle'):items?text('Your material · Offline','Kayıtların · Çevrimdışı'):text('On this device','Bu cihazda')+' · '+(index+1)+' / '+pairs.length}</small>
+          <button id="col-next">${items?text('Another angle','Başka bir açı'):text('Next pair','Sonraki ikili')} →</button>
         </div>
         <h3 id="col-question" dir="auto">${esc(item.question)}</h3>
         <label class="field">${text('Your take','Senin yorumun')}
           <textarea id="col-answer" maxlength="1000" rows="3" dir="auto" autocomplete="off" placeholder="${text('What links these ideas?','Bu fikirleri birbirine bağlayan ne?')}"></textarea></label>
         <div class="col-actions">
           <button class="primary" id="col-reveal">${text('Compare ideas','Yorumları karşılaştır')}</button>
-          <button id="col-save">${glyph('concept',17)}${text('Make an insight card','Çıkarım kartı oluştur')}</button>
+          <button id="col-save">${glyph('concept',17)}${text('Save to Galaxy','Galaksi’ye kaydet')}</button>
         </div>
         <div id="col-bridge" aria-live="polite"></div>
         <div id="col-feedback" aria-live="polite"></div>
         <div class="col-actions">
-          <button id="col-ai">${glyph('sparkles',17)}${text('New pair with AI','YZ ile yeni ikili')}</button>
+          <button id="col-ai">${glyph('sparkles',17)}${items?text('Ask AI about this pair','İkiliyi YZ’ye sor'):text('New pair with AI','YZ ile yeni ikili')}</button>
           <button id="col-coach">${text('AI feedback','YZ geri bildirimi')}</button>
           <button id="col-prev" ${!index&&!item.ai?'hidden':''}>← ${text('Back','Geri')}</button>
         </div>
@@ -353,18 +508,48 @@ const collisionPairs = [
         $('col-feedback').replaceChildren();
         if($('col-review')) $('col-tools').replaceChildren();
       };
-      $('col-next').onclick=()=>{index=(index+1)%pairs.length;draw()};
+      $('col-mine').onclick=()=>{
+        const before=item;
+        pick(null,items||[],()=>open(start,items,before));
+        close();
+      };
+      $('col-galaxy').onclick=()=>{
+        if(item.answer.trim() && !confirm(text('Leave your unsaved answer?','Kaydedilmemiş yanıtın silinsin mi?')))return;
+        modal.close();navigate('galaxy');
+      };
+      $('col-next').onclick=()=>{
+        index=(index+1)%(items?3:pairs.length);
+        if(items&&!rounds.has(index))rounds.set(index,personal(items,index));
+        draw();
+      };
       $('col-prev').onclick=()=>{
         if(item.ai) rounds.set(index,item.previous);else index=Math.max(0,index-1);
         draw();
       };
       $('col-save').onclick=()=>{
         abort();
-        const source=item.ai?text('Collision Engine · AI','Fikir Çarpışması · YZ'):label(p.a)+' × '+label(p.b);
-        // Excerpts can be private. Only the editable question and answer
-        // enter the card, along with the two public concept names or AI label.
+        const source=item.ai?text('Collision Engine · AI','Fikir Çarpışması · YZ'):p?label(p.a)+' × '+label(p.b):title();
+        const originRows=(item.items||[]).filter(row=>row.ref);
         modal.removeAttribute('aria-labelledby');
-        newConcept({source,depth:4,studyType:'insight'});
+        newConcept({source,depth:4,studyType:'insight',originRows,onSaved:card=>{
+          if(view!=='galaxy')navigate('galaxy',false);
+          if($('gx-pick')?.value!==card.id)galaxy(false,card.id);
+          $('gx-detail')?.querySelector('h3')?.focus();
+        }});
+        // A pending handoff must not reveal an earlier account's private
+        // text if this tab is restored or the reader signs out.
+        const editor=$('concept-form');
+        function forget(){
+          window.removeEventListener('neon-account-clear',discard);
+          window.removeEventListener('pagehide',discard);
+          modal.removeEventListener('close',forget);
+          if(editor.isConnected)editor.remove();
+        }
+        function discard(){if(editor.isConnected)modal.close();forget()}
+        window.addEventListener('neon-account-clear',discard);
+        window.addEventListener('pagehide',discard);
+        modal.addEventListener('close',forget);
+        $('concept-cancel').onclick=()=>{forget();open(start,items,item)};
         $('concept-question').value=item.question;
         $('concept-answer').value=item.answer;
         $('concept-answer').focus();
@@ -377,12 +562,14 @@ const collisionPairs = [
         abort();busy(false);
         message(text('Cancelled here. A request already sent may still count.','Burada iptal edildi. Gönderilmiş istek kotadan düşebilir.'));
       };
+      if(item.items&&!item.ai)$('col-reveal').textContent=text('Give me a hint','İpucu ver');
       if(item.revealed)reveal(false);
       feedback();
     }
     function reveal(scroll=true){
       $('col-reveal').textContent=item.revealed?text('Hide example','Örneği gizle'):text('Compare ideas','Yorumları karşılaştır');
-      $('col-bridge').innerHTML=item.revealed?`<div class="col-note"><small>${item.ai?text('One AI interpretation','Bir YZ yorumu'):text('One possible link','Olası bir bağlantı')}</small>
+      if(item.items&&!item.ai)$('col-reveal').textContent=item.revealed?text('Hide hint','İpucunu gizle'):text('Give me a hint','İpucu ver');
+      $('col-bridge').innerHTML=item.revealed?`<div class="col-note"><small>${item.ai?text('One AI interpretation','Bir YZ yorumu'):item.items?text('Try this','Bunu dene'):text('One possible link','Olası bir bağlantı')}</small>
         <p>${esc(item.bridge)}</p><strong>${esc(item.follow)}</strong></div>`:'';
       if(scroll && item.revealed)$('col-bridge').scrollIntoView({block:'nearest'});
     }
@@ -419,6 +606,7 @@ const collisionPairs = [
     }
     async function run(action,params,done){
       if(flight)return;
+      if(action==='review' && item.items&&!sources.valid(item.items,sources.current())){message(stale());return}
       const controller=new AbortController(), room=$('col-room');
       const pending=flight={controller,timer:setTimeout(()=>controller.abort(),25000)};
       const current=()=>flight===pending && room.isConnected && modal.open && language===lang;
@@ -443,6 +631,7 @@ const collisionPairs = [
       }
     }
     function access(review){
+      if(item.items&&!sources.valid(item.items,sources.current())){message(stale());return}
       if(review && !item.answer.trim()){ message(text('Write your answer first.','Önce yanıtını yaz.'));$('col-answer').focus();return }
       if(!articleAccount?.sessionTag() || !articleAccount.collision){
         message(text('Sign in through Library → Account for paid AI access. You can still use every daily pair.','Ücretli YZ erişimi için Kitaplık → Hesap bölümünden giriş yap. Günün tüm ikililerini kullanabilirsin.'));
@@ -458,10 +647,10 @@ const collisionPairs = [
 
     function tools(review){
       const root=$('col-tools');
-      const shelf=review?[]:savedTexts().filter(a=>a.language===lang&&a.body.trim());
+      const shelf=review||items?[]:[...sources.current().values()].filter(a=>a.kind==='article');
       const source=(side,letter)=>`<label class="field">${text('Excerpt','Alıntı')} ${letter}
-        <select id="col-${side}-pick"><option value="">${text('Edit the text below','Aşağıdaki metni düzenle')}</option>
-        ${shelf.map((a,i)=>`<option value="${i}">${esc(a.title)}</option>`).join('')}</select></label>
+        <select id="col-${side}-pick" ${items?'hidden':''}><option value="">${text('Edit the text below','Aşağıdaki metni düzenle')}</option>
+        ${shelf.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select></label>
         <textarea dir="auto" aria-label="${text('Text','Metin')} ${letter}" id="col-${side}" rows="4" maxlength="800" autocomplete="off"></textarea>`;
       const allowed=member.ready===true && member.remaining>0;
       const admin=member.role==='owner';
@@ -473,7 +662,7 @@ const collisionPairs = [
         ${allowed?`<p>${note}</p>
         ${review?`<div class="col-preview">${[item.left,item.right,item.question,item.answer].map(value=>`<p dir="auto">${esc(value)}</p>`).join('')}</div>
         <button id="col-review" class="primary">${text('Send for feedback','Yorum almak için gönder')}</button>`:
-        `<p>${text('Choose a saved article or write your own. Each excerpt can contain up to 800 characters.','Kayıtlı bir makale seç veya kendin yaz. Her alıntı en fazla 800 karakter olabilir.')}</p>
+        `<p>${items?text('Check both excerpts before sending.','İki alıntıyı da kontrol et.'):text('Choose a saved article or write your own. Each excerpt can contain up to 800 characters.','Kayıtlı bir makale seç veya kendin yaz. Her alıntı en fazla 800 karakter olabilir.')}</p>
           <div class="col-fields"><div>${source('left','A')}</div><div>${source('right','B')}</div></div>
           <button id="col-generate" class="primary">${text('Send both and create a question','İkisini gönder ve soru oluştur')}</button>`}`:
           `<p>${member.ready?failure({status:429}):failure({})}</p>`}
@@ -489,25 +678,30 @@ const collisionPairs = [
           $('col-feedback').scrollIntoView({block:'nearest'});
         });
       } else if(allowed){
-        if(!preview)preview={left:item.left,right:item.right};
+        if(!preview)preview={left:item.left,right:item.right,refs:item.items?.slice()||[null,null]};
         for(const side of ['left','right']){
           const pick=$('col-'+side+'-pick'), input=$('col-'+side);
           input.value=preview[side];
           pick.onchange=()=>{
             const article=shelf[pick.value];
-            if(article)preview[side]=input.value=article.body.trim().slice(0,800).replace(/[\uD800-\uDBFF]$/,'');
+            preview.refs[side==='left'?0:1]=article||null;
+            if(article)preview[side]=input.value=sources.windowAt(article.body);
           };
-          input.oninput=()=>{preview[side]=input.value;pick.value=''};
+          input.oninput=()=>{preview[side]=input.value};
         }
         $('col-generate').onclick=()=>{
           const left=$('col-left').value.trim(), right=$('col-right').value.trim();
           if(!left||!right||left===right){
             message(text('Choose two different excerpts.','İki farklı alıntı seç.'));return;
           }
+          const chosenRows=preview.refs.map((row,i)=>row?{...row,excerpt:i?right:left}:
+            {key:'custom-'+i,kind:'custom',name:sources.label('custom',lang),body:'',excerpt:i?right:left});
+          if(chosenRows[0].key===chosenRows[1].key){message(text('Choose two sources.','İki kaynak seç.'));return}
+          if(!sources.valid(chosenRows,sources.current())){message(stale());return}
           run('generate',{language:lang,left,right},data=>{
             if(!valid(data,'question','bridge','follow')||data.question.length>160)throw Error();
             member.remaining=data.remaining;
-            rounds.set(index,{...data,left,right,answer:'',ai:true,previous:item.previous||item});
+            rounds.set(index,{...data,left,right,items:chosenRows,answer:'',ai:true,previous:item.previous||item});
             preview=null;
             draw();
           });
@@ -545,5 +739,5 @@ const collisionPairs = [
     }
     draw();
   }
-  return {today,open};
+  return {today,open,pick,pair};
 })();

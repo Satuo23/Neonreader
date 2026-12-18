@@ -43,6 +43,30 @@ const LearningBackup = (() => {
       return value;
     }]));
   }
+  const annotation = oneOf('highlight','note','bookmark');
+  const cardOrigin = oneOf('concept','word');
+  // Keep pointers, never copies of personal material. A deck-only import
+  // can legitimately arrive before the articles or cards it references.
+  function origins(value, owner) {
+    if (!Array.isArray(value) || !value.length || value.length > 2) fail();
+    const seen = new Set();
+    return value.map(ref => {
+      if (!isObject(ref) || !uuid(ref.id) || ref.id.toLowerCase() === owner.toLowerCase()) fail();
+      const {kind,id,part} = ref;
+      const nested = annotation(kind);
+      if (kind !== 'article' && !nested && !cardOrigin(kind)) fail();
+      if (Object.keys(ref).length !== (nested ? 3 : 2) || (nested && !uuid(part))) fail();
+      const key = [cardOrigin(kind) ? 'card' : kind,id,part].join(':').toLowerCase();
+      if (seen.has(key)) fail();
+      seen.add(key);
+      return nested ? {kind,id,part} : {kind,id};
+    });
+  }
+  function fromArticle(card, articleId) {
+    return !!articleId && (card.articleId === articleId ||
+      (Array.isArray(card.origins) && card.origins.some(ref =>
+        ref?.id === articleId && (ref.kind === 'article' || annotation(ref.kind)))));
+  }
   const card = v => {
     const item = record(v, checked({id, term:str(160, true), answer:str(1500, true),
       due:time, updated:time, level:int(0, 6)}),
@@ -58,6 +82,10 @@ const LearningBackup = (() => {
     if (item.kind === 'concept') {
       if (!item.depth || !item.language) fail();
     } else if (item.depth || item.links || item.studyType) fail();
+    if (Object.hasOwn(v,'origins')) {
+      if (item.studyType !== 'insight') fail();
+      item.origins = origins(v.origins,item.id);
+    }
     return item;
   };
   const skill = v => record(v, checked({skill:oneOf('V','I','M','D'), correct:bool}));
@@ -367,7 +395,7 @@ const LearningBackup = (() => {
     }
     return true;
   }
-  return {keys, maxBytes, parse, exportData, preview, restore, saveOrganizer};
+  return {keys, maxBytes, parse, exportData, preview, restore, saveOrganizer, fromArticle};
 })();
 
 if (typeof module !== 'undefined') module.exports = LearningBackup;

@@ -68,3 +68,75 @@
   #col-room .col-actions>button{flex-grow:1}
   #col-room small{font-size:.65rem}
 }
+
+/* Pairing uses the same sheet in the library, Today and the Galaxy. */
+.col-nav,.cp-sub,#cp-ready,.col-attach {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+#col-room .col-nav {margin:0 0 12px}
+#col-room .col-nav button {color:var(--cyan);background:transparent;border:0;padding:7px 4px}
+#col-room .col-nav button:last-child {color:var(--muted)}
+#col-picker [hidden] {display:none!important}
+#col-picker :is(input,textarea,select) {
+  font:400 1rem/1.5 var(--ui);padding:8px 10px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);width:100%;min-width:0;border-radius:12px
+}
+.cp-slots {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.cp-slots>span {font:normal 1.3rem var(--story-type);color:var(--gold)}
+#col-picker .cp-slots button {
+  --tone:var(--cyan);display:grid;align-content:center;justify-content:stretch;gap:4px;height:100%;min-height:87px;
+  min-width:0;border-radius:15px;padding:13px;text-align:left;line-height:1.3;overflow-wrap:anywhere;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--tone) 12%,var(--surface)),var(--surface))
+}
+#col-picker #cp-second {--tone:var(--violet)}
+#col-picker .cp-slots button[aria-pressed=true] {border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
+.cp-slots button small {color:var(--tone);font-size:.74rem}
+.cp-slots button strong {
+  font:normal 1.25rem/1.15 var(--story-type);letter-spacing:-.02em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+#cp-preview details{margin:8px 0 0;border:none;padding:0 2px;background:none}
+#cp-preview summary {font-size:.85rem;color:var(--muted);padding:6px 0}
+#cp-preview textarea{resize:vertical}
+#cp-ready {margin:10px 0 15px;font-size:.85rem}
+#col-picker #col-start {gap:8px;border-radius:28px}
+#col-picker-status {flex:1 1 135px;color:var(--muted)}
+.cp-choices{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.cp-choices label {position:relative;min-width:0}
+#col-picker #col-search {padding-left:38px}
+.cp-choices label svg{position:absolute;top:50%;left:11px;transform:translateY(-50%);color:var(--muted)}
+.cp-sub {color:var(--muted);line-height:1.4}
+#col-picker #col-results button {
+  width:100%;display:grid;gap:4px;justify-content:stretch;padding:12px 14px;margin-bottom:8px;
+  text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-weight:500;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface)
+}
+#col-picker #col-results button:is(:hover,:focus-visible,[aria-pressed=true]){border-color:var(--cyan)}
+#col-results small{color:var(--cyan);font-size:.75rem}
+#col-results span,#col-picker .hint{font-size:.85rem;color:var(--muted)}
+#col-results em{font-size:.8rem;color:var(--gold);font-style:normal}
+#col-picker .hint{margin:14px 2px}
+.col-attach {align-items:flex-start;justify-content:flex-start;flex-wrap:nowrap;line-height:1.45}
+.col-attach span{display:grid;gap:4px;overflow-wrap:anywhere;font-size:.94rem}
+#concept-form .col-attach small:last-child{color:var(--muted)}
+.col-attach input{flex:none;accent-color:var(--cyan);width:18px;height:18px}
+@media(max-width:480px){
+  #col-picker .cp-slots button{padding:10px}
+  #col-picker .cp-slots strong {font-size:1.08rem}
+  #col-picker :is(#col-search,#col-kind){font-size:.86rem}
+  .cp-choices{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+  #col-picker #cp-ready button{padding-inline:10px;font-size:.84rem}
+  #col-room .col-nav {gap:3px}
+  #col-room .col-nav button{font-size:.8rem}
+}
+
+#col-picker #col-kind {white-space:nowrap;text-overflow:ellipsis}
+#col-picker #col-search {white-space:nowrap}
+@media(max-width:480px){
+  #col-picker .cp-choices {grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}
+  #col-picker #col-kind {padding-inline:8px}
+  #col-picker-status{flex:1 1 105px}
+  #col-picker #col-start{min-width:0;max-width:100%}
+}
+#gx-source [data-source-idea]{display:block;white-space:normal;text-align:left;overflow-wrap:anywhere}
+

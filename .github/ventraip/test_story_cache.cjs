@@ -13,8 +13,8 @@ const stories = new Map([first, ferry].map(url => [url, file(url.slice(scope.len
 const worker = file('sw.js').toString();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const html = bytes => new Response(bytes, {headers:{'Content-Type':'text/html; charset=utf-8'}});
-const old = 'neon-reader-v7.0-ferry-1';
-const current = 'neon-reader-v8.3-collision-1';
+const old = 'neon-reader-v8.3-collision-1';
+const current = 'neon-reader-v8.4-galaxy-1';
 const bookCache = 'neon-originals-1';
 
 function simulation() {
@@ -81,7 +81,8 @@ async function test() {
   assert(!sim.stores.has(old));
   assert(sim.stores.has('unrelated'));
   const shell=sim.stores.get(current);
-  assert.equal(shell.size,83);
+  assert.equal(shell.size,84);
+  assert(shell.has(scope+'collision-sources.js') && shell.has(scope+'galaxy.js'));
   assert(shell.has(scope+'collision.js') && shell.has(scope+'collision.css'));
   assert(shell.has(scope+'ferry.webp') && shell.has(scope+'originals-1.webp'));
   for (const key of shell.keys()) {

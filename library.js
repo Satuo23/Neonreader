@@ -61,6 +61,29 @@ function savedTexts() {
   return Words.list(libraryKey).filter(p => p && typeof p.body === 'string' && typeof p.title === 'string');
 }
 
+// Resolve the selected item in the picker. Keep its contents and any URL
+// out of data attributes, navigation history and the tab's address.
+function shelfGalaxyAction(ref, detail = '', open = () => Collision.pick(ref)) {
+  const label = text('Connect in Galaxy','Galakside bağla');
+  const button = articleButton(detail ? '' : label,open);
+  button.className = 'shelf-galaxy';
+  button.dataset.connect = ref.kind;
+  button.setAttribute('aria-haspopup','dialog');
+  button.insertAdjacentHTML('afterbegin',glyph('galaxy',18));
+  if (detail) {
+    button.title = label;
+    button.setAttribute('aria-label',label+' · '+detail);
+  }
+  return button;
+}
+
+function shelfGalaxyPart(content, ref, label) {
+  const row = document.createElement('div');
+  row.className = 'shelf-part';
+  row.append(content,shelfGalaxyAction(ref,label));
+  return row;
+}
+
 function practice(title,body,url) {
   read([text('Practice','Alıştırma'),title,body],null,NeonAccount.articleURL(url));
 }
@@ -167,6 +190,7 @@ function library(focus) {
     <div class="organizer-tools">
       <button id="search-library" aria-haspopup="dialog">${glyph('search',17)}${text('Search all','Tümünde ara')}</button>
       <button id="reading-queue" aria-haspopup="dialog">${glyph('book',17)}${text('Reading queue','Okuma sırası')}</button>
+      <button id="connect-library" aria-haspopup="dialog">${glyph('galaxy',18)}${text('Connect in Galaxy','Galakside bağla')}</button>
     </div>
     <div class="shelf-tools">
       <div class="shelf-search">${glyph('search',19)}
@@ -205,6 +229,7 @@ function library(focus) {
   const folders=shelfCollections(draw);
   $('search-library').onclick = () => openLibrarySearch();
   $('reading-queue').onclick = () => ReadingQueue.open(null,folders.filter.value);
+  $('connect-library').onclick = () => Collision.pick();
   shelf.addEventListener('refresh-library',()=>draw());
   const duration=$('shelf-time');
   duration.onchange=()=>draw();
@@ -611,8 +636,9 @@ function library(focus) {
       for (const h of [...item.highlights].sort((a,b)=>a.start-b.start)) {
         const quote = item.body.slice(h.start,h.end);
         const entry = node('div',null,'shelf-quote');
-        entry.append(node('blockquote',quote));
-        if (h.note) entry.append(node('p',h.note));
+        const ref = {id:item.id,part:h.id};
+        entry.append(shelfGalaxyPart(node('blockquote',quote),{...ref,kind:'highlight'},text('Highlight','Vurgu')));
+        if (h.note) entry.append(shelfGalaxyPart(node('p',h.note),{...ref,kind:'note'},text('Note','Not')));
         const actions = node('div',null,'shelf-actions');
         actions.append(
           idea(item,quote),
@@ -710,6 +736,7 @@ function library(focus) {
       actions.append(depth);
     }
     if (item.body) actions.append(study);
+    actions.append(shelfGalaxyAction({kind:'article',id:item.id}));
     row.append(actions);
     if (item.highlights?.length) row.append(highlightsPanel(item));
     const marks = articleMarks(item);

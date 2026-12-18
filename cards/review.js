@@ -3,6 +3,7 @@
 // The interface language and review filters are independent. Legacy cards can
 // lack a language, and always remain available in the mixed deck.
 const ReviewQueue = (() => {
+  const {fromArticle} = typeof module !== 'undefined' ? require('./backup') : LearningBackup;
   const intervals = [1, 3, 7, 14, 30, 60, 120];
   const kindOf = card => card.kind === 'concept' ? 'concept' : 'word';
 
@@ -29,7 +30,7 @@ const ReviewQueue = (() => {
 
   function select(cards, {lang, kind, card, article}, now) {
     const matching = cards.filter(c => (lang === 'all' || c.language === lang) &&
-      (kind === 'all' || kindOf(c) === kind) && (!article || c.articleId === article));
+      (kind === 'all' || kindOf(c) === kind) && (!article || fromArticle(c,article)));
     const sorted = [...matching].sort((a,b) => a.due - b.due);
     const due = sorted.filter(c => c.due <= now);
     // A link from the galaxy can prioritise a card, never bypass the schedule.

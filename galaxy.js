@@ -112,20 +112,35 @@ function galaxy(focus, selectedId) {
   const scheduled = text('Scheduled','Planlandı');
   const add = text('+ New concept','+ Yeni kavram');
   const title = text('Knowledge galaxy','Bilgi galaksisi');
+  const library=CollisionSources.current();
+  const ref=c=>({kind:'concept',id:c.id});
+  const picker=`<section id="gx-engine" class="gx-sky">
+    <div class="gx-cross" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div><small>${text('Collision Engine','Fikir Çarpışması')}</small>
+      <h3>${text('Where do your ideas meet?','Fikirlerin nerede buluşuyor?')}</h3>
+      <p>${text('Pair an article, note or card with another source. Save what you discover as a star.',
+         'Bir makaleyi, notu veya kartı başka bir kaynakla eşleştir. Bulduğun bağlantıyı yıldız olarak kaydet.')}</p></div>
+    <div><button class="primary" id="gx-collision">${glyph('galaxy',19)}${text('Pair my material','Kayıtlarımı eşleştir')}</button>
+      <button class="link" id="gx-daily">${text('Try today’s pair','Günün ikilisini dene')} →</button></div>
+  </section>`;
+  function connect(){
+    $('gx-collision').onclick=()=>Collision.pick();
+    $('gx-daily').onclick=()=>Collision.open();
+    $('gx-new').onclick=()=>newConcept({});
+  }
   if (!concepts.length) {
-    screen(title,`<div class="gx-sky gx-empty">
-      <div class="gx-glyph" aria-hidden="true">✧</div>
+    screen(title,picker+`<div class="gx-empty">
       <h3>${text('Start with one question','Bir soruyla başla')}</h3>
-      <p>${text('Save a concept in English to light up your first star. Link it to another idea as you read.',
-        'İlk yıldızın için Türkçe bir kavram kaydet. Okudukça diğer fikirlerle bağlantı kur.')}</p>
-      <div class="actions"><button id="gx-new" class="primary">${add}</button>
+      <p>${text('Your first insight will appear here. You can also start with a single idea.',
+        'İlk çıkarımın burada görünecek. Tek bir fikirle de başlayabilirsin.')}</p>
+      <div class="actions"><button id="gx-new">${add}</button>
       <button id="gx-library">${text('Open library','Kitaplığı aç')}</button></div>
     </div>`,focus);
     $('gx-library').onclick = () => navigate('library');
-    $('gx-new').onclick = () => newConcept({});
+    connect();
     return;
   }
-  screen(title,`<div class="between">
+  screen(title,picker+`<div class="between">
     <small>${concepts.length} ${text(concepts.length === 1 ? 'concept' : 'concepts','kavram')} · ${concepts.filter(dueNow).length} ${text('due','tekrar')} · ${connections} ${text(connections === 1 ? 'link' : 'links','bağlantı')}</small>
     <button id="gx-new">${add}</button></div>
     <div class="gx-tools"><button id="gx-universe">${glyph('galaxy',20)} ${text('Explore all stars','Tüm yıldızları keşfet')}</button>
@@ -133,6 +148,7 @@ function galaxy(focus, selectedId) {
     <div class="controls gx-filters">
       ${field('gx-filter',text('Show','Göster'),[['all',text('All','Tümü')],
         ['due',dueLabel],['solo',text('Unconnected','Bağlantısız')],
+        ['paired',text('Saved pairs','Kaydedilen ikililer')],
         ['cross',text('Across sources','Farklı kaynaklar')],...galaxyTypes()],'all')}
       <label class="field">${text('Explore a question','Bir soru seç')}<select id="gx-pick"></select></label>
     </div>
@@ -153,7 +169,7 @@ function galaxy(focus, selectedId) {
   const detail = $('gx-detail');
   const labels = new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'});
   const log = reviews();
-  $('gx-new').onclick = () => newConcept({});
+  connect();
 
   function edge(a,b) { return GalaxyModel.connection(byId.get(a), byId.get(b)); }
   function includes(a,b) {
@@ -167,7 +183,9 @@ function galaxy(focus, selectedId) {
   }
   function populate(id) {
     const matches = concepts.filter(c => filter.value === 'due' ? dueNow(c) :
-      filter.value === 'solo' ? !peers.get(c.id).size :
+      filter.value === 'paired' ? !!c.origins?.length :
+      filter.value === 'cross' && new Set(originRows(c).filter(Boolean).map(row=>row.ref.id)).size>1 ? true :
+      filter.value === 'solo' ? !peers.get(c.id).size && !originRows(c).some(Boolean) :
       filter.value === 'all' || [...peers.get(c.id)].some(peer => includes(c.id,peer)));
     pick.replaceChildren(...matches.map(c => new Option(c.term,c.id)));
     pick.disabled = !matches.length;
@@ -184,7 +202,8 @@ function galaxy(focus, selectedId) {
     pick.onchange = () => show(byId.get(pick.value));
     sky.onclick = event => {
       const star = event.target.closest('button');
-      if (star) show(byId.get(star.value),true);
+      if (star?.dataset.origin) showSource(library.get(star.dataset.origin));
+      else if (star && byId.has(star.value)) show(byId.get(star.value),true);
     };
     show(matches.find(c => c.id === id) || matches[0]);
   }
@@ -193,12 +212,49 @@ function galaxy(focus, selectedId) {
   $('gx-universe').onclick = () => fullUniverse(concepts,peers,explore);
   if ($('gx-path')) $('gx-path').onclick = () => trace(byId.get(pick.value) || concepts[0]);
 
+  function originRows(card){
+    return (card.origins||[]).map(r=>library.get(CollisionSources.key(r)));
+  }
+  function showSource(row){
+    const latest=row && CollisionSources.current().get(row.key);
+    if(!latest){
+      status.textContent=text('Source no longer available.','Kaynak artık mevcut değil.');return;
+    }
+    if(latest.kind==='concept' && byId.has(latest.ref.id)){explore(latest.ref.id);return}
+    const article=latest.kind==='word'?null:savedTexts().find(a=>a.id===latest.ref.id && a.language===language);
+    const linked=concepts.filter(c=>c.id!==pick.value && (article ?
+      LearningBackup.fromArticle(c,article.id) : c.origins?.some(ref=>CollisionSources.key(ref)===latest.key)));
+    Studio.sheet(CollisionSources.label(latest.kind,language),`<div id="gx-source">
+      <h3 dir="auto">${esc(latest.origin||latest.name)}</h3>
+      <p dir="auto">${esc(CollisionSources.windowAt(latest.body))}</p>
+      <div class="actions">
+        <button id="gx-source-pair" class="primary">${text('Pair with another source','Başka bir kaynakla eşleştir')}</button>
+        ${article?.body.trim()?`<button id="gx-read-source">${text('Read article','Makaleyi oku')}</button>`:''}
+      </div>
+      ${linked.length?`<h4>${text('Other ideas from this source','Bu kaynaktan başka fikirler')}</h4>
+        ${linked.map((c,i)=>`<button class="link" data-source-idea="${i}">${esc(c.term)}</button>`).join('')}`:''}
+      </div>`);
+    for(const b of $('gx-source').querySelectorAll('[data-source-idea]')){
+      b.onclick=()=>{modal.close();explore(linked[b.dataset.sourceIdea].id)};
+    }
+    $('gx-source-pair').onclick=()=>Collision.pick(latest.ref);
+    if($('gx-read-source'))$('gx-read-source').onclick=()=>{modal.close();openArticle(article,latest.position)};
+  }
   function draw(matches,active) {
     const direct = new Set([...peers.get(active.id)].filter(id => includes(active.id,id)));
-    const points = GalaxyModel.stars(matches,active,new Map([[active.id,direct]]));
+    // Source markers are displayed alongside this insight. They have no
+    // review state and never enter the concept graph or its path algorithm.
+    const origins=originRows(active).filter(row=>row && row.kind!=='concept')
+      .map(row=>({id:row.key,term:row.name,row}));
+    const visible=new Set([...direct,...origins.map(o=>o.id)]);
+    const points = GalaxyModel.stars([...origins,...matches],active,new Map([[active.id,visible]]));
     const lines = [], types = new Set();
     points.forEach(({card,x,y},i) => {
       for (const p of points.slice(i+1)) {
+        if(card.row || p.card.row){
+          if(i===0)lines.push(`<path d="M ${x} ${y} L ${p.x} ${p.y}" class="gx-from gx-direct"/>`);
+          continue;
+        }
         if (!peers.get(card.id).has(p.card.id) || !includes(card.id,p.card.id)) continue;
         const {type} = edge(card.id,p.card.id);
         types.add(type);
@@ -211,6 +267,7 @@ function galaxy(focus, selectedId) {
     sky.innerHTML = `<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${lines.join('')}</svg>`;
     $('gx-legend').innerHTML = [...types].map(type =>
       `<span class="gx-kind gx-${type}">${galaxyLabel(type)}</span>`).join('');
+    if(origins.length)$('gx-legend').insertAdjacentHTML('beforeend',`<span class="gx-kind gx-from">${text('Source','Kaynak')}</span>`);
     for (const {card,x,y} of points) {
       const button = document.createElement('button');
       button.className = dueNow(card) ? 'gx-due' : '';
@@ -224,6 +281,12 @@ function galaxy(focus, selectedId) {
       button.setAttribute('aria-label',relation+card.term+' · '+(dueNow(card) ? dueLabel : scheduled));
       const label = document.createElement('span');
       label.textContent = card.term;
+      if(card.row){
+        button.className='gx-source-star';
+        button.dataset.origin=card.row.key;
+        button.removeAttribute('aria-pressed');
+        button.setAttribute('aria-label',CollisionSources.label(card.row.kind,language)+' · '+card.term);
+      }
       button.append(label);
       sky.append(button);
     }
@@ -246,6 +309,8 @@ function galaxy(focus, selectedId) {
           url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(card.source || text('Original article','Özgün makale'))} ↗</a>` :
           card.source ? `<p class="hint">${esc(card.source)}</p>` : ''}
       </details>
+      <div id="gx-origins"></div>
+      <button id="gx-pair-star">${glyph('sparkles',17)} ${text('Pair this idea','Bu fikri eşleştir')}</button>
       <h4>${text('Connected questions','Bağlantılı sorular')} · ${related.size}</h4>
       <div id="gx-related"></div>
       ${choices.length ? `<form id="gx-connect">
@@ -253,6 +318,25 @@ function galaxy(focus, selectedId) {
         <button type="button" id="gx-preview">${text('Compare','Karşılaştır')}</button>
         <button class="primary">${text('Link','Bağla')}</button></form>` : ''}
       <button id="gx-build" class="link">${text('+ Add a linked idea','+ Bağlantılı fikir ekle')}</button>`;
+    const attached=originRows(card);
+    if(attached.length) {
+      const originHost=$('gx-origins');
+      originHost.innerHTML=`<small>${text('From your material','Kayıtlarından')}</small>`;
+      for(const row of attached){
+        const b=document.createElement('button');
+        b.className='gx-origin';
+        if(row){
+          b.innerHTML=`<small>${esc(CollisionSources.label(row.kind,language))}</small><span dir="auto">${esc(CollisionSources.trim(row.name,84))}</span>`;
+          b.onclick=()=>showSource(row);
+        }else{
+          b.disabled=true;
+          b.classList.add('is-missing');
+          b.textContent=text('Source no longer available','Kaynak artık mevcut değil');
+        }
+        originHost.append(b);
+      }
+    }
+    $('gx-pair-star').onclick=()=>Collision.pick(ref(card));
     universeSuggestions(detail,card,concepts,related,change,other=>compare(card, other));
     if (choices.length) $('gx-preview').onclick=()=>compare(card,byId.get($('gx-other').value));
     $('gx-build').onclick = () => newConcept({source:card.source,sourceURL:card.sourceURL,
@@ -334,6 +418,7 @@ function galaxy(focus, selectedId) {
     }
     Studio.sheet(text('Compare ideas','Fikirleri karşılaştır'),`<form id="gx-compare">
       <div id="gx-pair"></div>
+      <button type="button" id="gx-collide-both">${glyph('sparkles',18)}${text('Explore this pair in Collision Engine','İkiliyi Fikir Çarpışması’nda incele')}</button>
       <div class="gx-relation-row">
         ${field('gx-type',text('First idea → Second idea','İlk fikir → İkinci fikir'),galaxyTypes(),existing?.type || 'related')}
         <button id="gx-swap" type="button">⇄ ${text('Swap','Yer değiştir')}</button>
@@ -341,6 +426,7 @@ function galaxy(focus, selectedId) {
       <p class="hint" id="gx-prompt" aria-live="polite"></p>
       <button class="primary">${existing ? text('Save changes','Değişiklikleri kaydet') : text('Save connection','Bağlantıyı kaydet')}</button>
     </form>`);
+    $('gx-collide-both').onclick=()=>Collision.pair(ref(from),ref(to));
     const row = $('gx-pair');
     const kind = $('gx-type');
     function prompt() {

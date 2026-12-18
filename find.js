@@ -29,13 +29,13 @@ const LibraryFind = (() => {
 
   function index(articles, cards, folders = {}) {
     const rows = [];
-    function add(item, kind, title, detail, context, position) {
+    function add(item, kind, title, detail, context, position, part) {
       const fields = [title,detail,context].map(value => {
         const raw = string(value);
         return {raw,key:fold(raw)};
       });
       const lang = ['en','tr'].includes(item.language) ? item.language : '';
-      rows.push({item, kind, fields, position, lang});
+      rows.push({item, kind, fields, position, part, lang});
     }
     for (const item of articles) {
       if (!item || typeof item.title !== 'string' || typeof item.body !== 'string') continue;
@@ -51,11 +51,11 @@ const LibraryFind = (() => {
             h.start < 0 || h.end <= h.start || h.end > item.body.length) continue;
         const quote = item.body.slice(h.start,h.end);
         const note = string(h.note).trim();
-        add(item, note ? 'note' : 'highlight', note || quote, note ? quote : '', item.title, h.start);
+        add(item, note ? 'note' : 'highlight', note || quote, note ? quote : '', item.title, h.start, h.id);
       }
       for (const b of Array.isArray(item.bookmarks) ? item.bookmarks : []) {
         if (!Number.isInteger(b?.position) || b.position < 0 || b.position >= item.body.length) continue;
-        add(item, 'bookmark', b.label, item.body.slice(b.position,b.position+120), item.title, b.position);
+        add(item, 'bookmark', b.label, item.body.slice(b.position,b.position+120), item.title, b.position, b.id);
       }
     }
     for (const item of cards) {
@@ -169,7 +169,7 @@ function openLibrarySearch() {
     if (label) el.textContent = label;
     return el;
   };
-  function activate(hit,trigger) {
+  function activate(hit,trigger,ref) {
     const {row,jump} = hit;
     const card = row.kind === 'concept' || row.kind === 'word';
     const item = (card ? deck() : savedTexts()).find(a=>a.id===row.item.id);
@@ -180,6 +180,7 @@ function openLibrarySearch() {
       input.focus();
       return;
     }
+    if (ref) return Collision.pick(ref);
     if (row.kind === 'word' || (row.kind === 'concept' && !row.lang)) {
       tools.hidden=status.hidden=list.hidden=true;
       word.hidden=false;
@@ -274,10 +275,19 @@ function openLibrarySearch() {
         button.append(body);
         button.insertAdjacentHTML('beforeend',glyph('next',16));
         button.onclick=()=>activate(hit,button);
-        list.append(button);
+        const line=node('div');
+        line.className='find-line';
+        line.append(button);
+        if (row.lang===language && row.item.id && (row.position===undefined || row.part)) {
+          const ref={kind:row.kind==='link'?'article':row.kind,id:row.item.id};
+          if (row.part) ref.part=row.part;
+          const detail=kindName[row.kind]+' · '+row.fields[0].raw.slice(0,80);
+          line.append(shelfGalaxyAction(ref,detail,()=>activate(hit,button,ref)));
+        }
+        list.append(line);
         rendered++;
       }
-      if(start) list.children[start].focus();
+      if(start) list.children[start].querySelector('.find-result').focus();
       if(rendered<n){
         const more=node('button',text('More results','Daha fazla sonuç'));
         more.className='find-more';
@@ -298,8 +308,13 @@ function openLibrarySearch() {
   list.onkeydown=e=>{
     if(!['ArrowDown','ArrowUp'].includes(e.key)) return;
     e.preventDefault();
-    if(e.key==='ArrowUp') (e.target.previousElementSibling || input).focus();
-    else e.target.nextElementSibling?.focus();
+    // Arrow keys move between results. Tab reaches a row's Galaxy action.
+    const line=e.target.closest('.find-line,.find-more');
+    if (!line) return;
+    const up=e.key==='ArrowUp';
+    const target=up?line.previousElementSibling:line.nextElementSibling;
+    if (target) (target.querySelector('.find-result') || target).focus();
+    else if (up) input.focus();
   };
   // Release the in-memory results and the query as soon as the sheet closes.
   modal.addEventListener('close',()=>{

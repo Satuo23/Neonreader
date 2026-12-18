@@ -1,12 +1,46 @@
-# Neon Reader 8.3
+# Neon Reader 8.4
 
-## Reading
+## Pair material in Galaxy
 
-Today → Collision Engine opens one of 24 bilingual pairs. Topics and recent
-readings influence the order on this device. Comparing answers needs no
-connection. Make an insight card opens the existing editor. The question and
-answer stay editable, and only Save idea adds the card to the learning deck.
-The original article excerpts are excluded from the card.
+Start at Galaxy → Pair my material, select an existing star → Pair this idea,
+or choose Connect in Galaxy from Library, Search or Article study. In Today,
+open Collision Engine → Pair my material. Choose a source for each slot.
+A search inside a long article starts near the match. Check or edit each
+excerpt before exploring a link. Another angle changes the question and
+keeps a separate answer for each angle while you stay in the activity.
+
+The picker reads saved material in the active language. It includes local
+articles, link titles, highlights, notes, bookmarks, concept cards, insights
+and vocabulary. You can also paste text or choose a Reader passage. Select
+a note separately from its quote. Link-only items contribute their title.
+The picker never fetches their URL. Drafts and the separate account shelf
+are excluded. Save an account article to this device to include it.
+
+Everyone can compare ideas offline. The daily selection of 24 bilingual
+pairs remains available. AI uses the existing restricted 8.3 service.
+Questions, hints and word overlap on the device are prompts for reflection.
+Readers decide what connection is meaningful.
+
+## Saving and revisiting
+
+Save to Galaxy opens an editable insight. Review the question and answer,
+then press Save idea. A single star enters the normal review queue. Gold
+diamonds show the sources of the selected insight. Selecting a diamond
+opens the source and other insights from it. A concept paired with another
+concept links the new insight to both original stars. The original review
+schedules stay unchanged.
+
+With source links selected, a card carries up to two typed IDs in the v1
+backup extension `origins`. Both articles can surface the same card in
+Article study. Pasted text and Reader passages have no permanent references.
+Source bodies are not duplicated in the new card. A saved question or answer
+can still include words or a title from your selection. Review it before
+saving, especially when sync is enabled.
+
+If a source changes during editing, reopen it or switch off source links
+to keep only the new insight. Missing sources leave the saved question and
+answer intact. Older builds may omit the new fields during export and sync,
+so use the updated reader and Chrome package together.
 
 ## Access and costs
 
@@ -42,6 +76,8 @@ Run from the release root with PHP CLI and PDO SQLite, Python Playwright
 with Chromium, and Node.js 20 or later. Set `CHROMIUM_PATH` if needed.
 
 ```sh
+node --test .github/ventraip/test_origins.cjs
+python3 -B .github/ventraip/test_personal.py
 php .github/ventraip/test_collision.php
 python3 -B .github/ventraip/test_collision.py
 node .github/ventraip/test_story_cache.cjs

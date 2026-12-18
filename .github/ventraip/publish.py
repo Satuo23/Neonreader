@@ -53,10 +53,11 @@ def package():
     required = set(PRIORITY) | {'originals-1.html', 'originals-1.webp', 'memory-ferry.html',
                                 'ferry.webp', 'studio.css', 'studio.js', 'library.js',
                                 'onboarding.js', 'help.js', 'app.js', 'account-api.js',
-                                'collision.js', 'collision.css'}
-    require(len(files) == 93 and required <= files.keys(), 'Incomplete public package.')
+                                'collision.js', 'collision.css', 'collision-sources.js',
+                                'galaxy.js', 'galaxy.css', 'cards/backup.js', 'cards/review.js'}
+    require(len(files) == 94 and required <= files.keys(), 'Incomplete public package.')
     require(b'https://neon.23transfer.com' in files['account-config.js'], 'Wrong account host.')
-    print('PASS 93 approved public files verified. No private service or database files included.')
+    print('PASS 94 approved public files verified. No private service or database files included.')
     return files
 
 

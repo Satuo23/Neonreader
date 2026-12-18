@@ -1,9 +1,10 @@
 'use strict';
 
 const ArticleStudy = (() => {
+  const {fromArticle} = typeof module !== 'undefined' ? require('./cards/backup') : LearningBackup;
   function select(cards, article, now) {
     const matching = cards.filter(card => card.kind === 'concept' &&
-      card.articleId === article.id && card.language === article.language);
+      card.language === article.language && fromArticle(card,article.id));
     return {
       insights:matching.filter(card => card.studyType === 'insight'),
       questions:matching.filter(card => card.studyType !== 'insight'),
@@ -30,6 +31,7 @@ function openArticleStudy({source, sourceURL, articleId, context = ''}) {
   }
 
   function render(focus = true) {
+    const canConnect = article.id && typeof Collision !== 'undefined' && typeof Collision.pick === 'function';
     const {insights, questions, due} = article.id ?
       ArticleStudy.select(deck(),article,Date.now()) : {insights:[],questions:[],due:0};
     const review = './cards/index.html?lang='+article.language+'&kind=concept&article='+encodeURIComponent(article.id || '');
@@ -46,6 +48,7 @@ function openArticleStudy({source, sourceURL, articleId, context = ''}) {
         <div class="actions">
           <button id="article-question" class="primary">${text('Add a question','Soru ekle')}</button>
           <button id="article-insight">${text('Add a key insight','Önemli çıkarım ekle')}</button>
+          ${canConnect ? `<button id="article-connect" aria-haspopup="dialog">${text('Connect in Galaxy','Galaksi’de bağla')}</button>` : ''}
           ${due ? `<a href="${esc(review)}">${text('Review due cards','Zamanı gelen kartları tekrarla')} · ${due}</a>` : ''}
           <button id="article-study-back">${text('Back to library','Kitaplığa dön')}</button>
         </div>
@@ -59,6 +62,7 @@ function openArticleStudy({source, sourceURL, articleId, context = ''}) {
     $('article-study-back').onclick = () => navigate('library');
     $('article-question').onclick = () => add('question');
     $('article-insight').onclick = () => add('insight');
+    if (canConnect) $('article-connect').onclick = () => Collision.pick({kind:'article',id:article.id});
     if (!focus) $('article-question').focus({preventScroll:true});
   }
   render();

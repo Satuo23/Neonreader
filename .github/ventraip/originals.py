@@ -1,4 +1,4 @@
-"""Bounded upgrade from the verified Neon Reader 7 release to Collision 8.3."""
+"""Bounded upgrade from the verified Neon Reader 8.3 release to Galaxy 8.4."""
 from hashlib import sha256
 from http.client import HTTPSConnection, HTTPException
 from io import BytesIO
@@ -10,33 +10,44 @@ import sys
 import time
 import publish as p
 
-# Publish the signed-in API and its client before linking to them. Replace
-# the worker last, after all assets it will cache have been verified.
-marker = 'account.php'  # This existing bridge is only read, never written.
+# Both private-service entry points are read-only. Install new dependencies
+# before linking them, then update the worker last so its full shell is ready.
+markers = ('account.php','collision.php')
 prior = {
-    'collision.php': None,
-    'collision.css': None,
-    'collision.js': None,
-    'account-api.js': 'a27870287299cb59d556203dde26b1df2d187db56fba361694f0a6d9990bcee7',
-    'studio.js': 'bc868336aeb48466ab85b9b2d964271b4802b06f98159b7c830da32e7c9e9454',
-    'help.js': '98fab4e663c26473f0a30d164fd9872d24312f4bc092b7a19beff79c67ab8d6d',
-    'onboarding.js': 'e9d5d86ad3b44abc12b261bd0ff87195b8c0ada7f1741c8320c699067dee9f4a',
-    'help.html': 'cf55355e13fdb1ead53801bec3b47cb78ae33b467e4937177e39799967d061a3',
-    'welcome.html': '0363e7b1f6af3e340fb2a6be74f76b3da54853f33046e743939a71744cc05a84',
-    'index.html': 'f099517b83dd1a0775f5fcc9e751b956e8868e0eb7fb2f7d7e8addf1e21c8091',
-    'sw.js': '2c75a147f9273a8d4b8c5cad7406c0fdbbd989df993193bb64181b0a00e18f8a',
+    'collision-sources.js': None,
+    'collision.css': '2ef8d2ffb7cf64295ae2657cc07b9d7cde12ae6cc7db79267a6dbe7609335a5a',
+    'galaxy.css': 'a1d4486b8ac797df4f31d52b423d543c3b578219cf6f936527c647217fce929b',
+    'library.css': '43d3b5ca1c99d8f71b27c48722eb2d44e3cece5edf992110a7481b440ceb36c7',
+    'find.css': '948d2dfd98b5522bf06f69c3f622cce5bdb86a34ce0b647d6b5d470b3d884683',
+    'cards/backup.js': 'bfa428cffd6883749d7de4e6c3c86cfe1af93b971a7d2ce26a45f713d0d517fa',
+    'cards/review.js': '7ee2a9d4e39f1624ce70e56cf27c73dc2cebd900781cb29cbaf4a80b18869106',
+    'collision.js': '1d9663b4372e35f415d2055e985887fa265517a58776e959ef77ce3be1679cda',
+    'concepts.js': '52b76688fb4fc45f94673907b74484810416a25fe60fac887b61d1b7f1586bb9',
+    'article-study.js': 'cc58fd82546355b5b1093b744e7a97c3962bd1e52602d77d0cf1e57689d632d9',
+    'library.js': '2a657dc319f5a464a03da08ac219d223fa830e6bf35467598484b477de8bad42',
+    'annotations.js': '487dba4cfa60036e9c572a4618343f87526e342876798850f7ec6c8069bd4a60',
+    'find.js': 'af11c796adad7271bb2a74b2a34818a2d9b7f5573833b72c3be836b12c4f5ebf',
+    'universe.js': '82b8327e56701ae03af691305331c69505b0f6d06baf5ad4c21e796a56b561ae',
+    'galaxy.js': '9ac8cfe9e892c921f0bd00bc010bfed2fbefa2e88c36491f7b320bbf8c0f3ebc',
+    'neon-reader-chrome.zip': 'de130d9da5365abe4abdaf8e052798c2c522f98dc0a03d5a498dfba86b94b33c',
+    'help.js': '745e3d5ca65225d363aac18ed72f98af9a5efe0b14a74ade335b52b2eb94d3a5',
+    'onboarding.js': '39f16f6af6f43f62a8950eef8ab040b70870de3c00adb79d3323fba5e722630a',
+    'help.html': '4d4b20d663e93d04f1e97dd60eb942fa7abf86a2f39119d34620942056618f7a',
+    'welcome.html': '286cdaf1ea50f2126640464994b2f4b7639ac5c2e163ce626f65c4d568ec7f4c',
+    'index.html': '457d18e6307575a7231bdc12b44549f62e91e68a5a555f5770c4220b7bc21952',
+    'sw.js': 'a95736e0d4549a8332c4ed7411383d4626bebf02bc08c5e0b0ddcb34226886e0',
 }
 
 def check(ok):
     p.require(ok, 'Check failed')
 
 def check_scope(files):
-    # Anything outside the transfer list must be identical to release 7.
+    # Anything outside the transfer list must be identical to release 8.3.
     # This prevents silently skipping a changed asset when upgrading the PWA.
     unchanged=''.join(sha256(files[n]).hexdigest()+'  '+n+'\n'
                       for n in sorted(files.keys()-prior.keys()))
     check(sha256(unchanged.encode('ascii')).hexdigest()==
-          '2d8fa91468c0e4e8a7a673738f89691bf8718bc1d77b745549b12901b8de80db')
+          '9c4caa1e7e8a7650e887e58040d359bded9b98c32d25cac9e0a5003c2a44761c')
 
 
 def connect():
@@ -60,12 +71,21 @@ def connect():
         raise
 
 def current(ftp,name):
-    check(name in prior or name==marker)
+    check(name in prior or name in markers)
     entries=p.list_types(ftp)
-    check(all(n==name or n.lower()!=name for n in entries))
-    if name not in entries:
+    leaf=name
+    if '/' in name:
+        # Only the two reviewed card codecs may live below the site root.
+        # Reject any directory alias or link before reading or replacing them.
+        check(name in ('cards/backup.js','cards/review.js'))
+        check(entries.get('cards')=='dir')
+        check(all(n=='cards' or n.lower()!='cards' for n in entries))
+        entries=p.list_types(ftp,'cards')
+        leaf=name.split('/')[1]
+    check(all(n==leaf or n.lower()!=leaf for n in entries))
+    if leaf not in entries:
         return None
-    check(entries[name]=='file')
+    check(entries[leaf]=='file')
     out=BytesIO()
     def consume(data):
         check(out.tell()+len(data)<=4*1024**2)
@@ -74,7 +94,7 @@ def current(ftp,name):
     return out.getvalue()
 
 def stage(ftp,data):
-    temp='.neon-collision-'+secrets.token_hex(18)+'.part'
+    temp='.neon-galaxy-'+secrets.token_hex(18)+'.part'
     try:
         ftp.storbinary('STOR '+temp,BytesIO(data))
         p.verify_remote(ftp,temp,data,'Invalid transfer')
@@ -132,7 +152,9 @@ def deploy(files):
     print('Checking verified FTPS and isolated Neon Reader directory')
     ftp=connect()
     try:
-        check(current(ftp,marker)==files[marker])
+        for marker in markers:
+            check(current(ftp,marker)==files[marker])
+        probe_gateway()
         for name,base in prior.items():
             data=current(ftp,name)
             if data==files[name]: continue
@@ -152,13 +174,9 @@ def deploy(files):
                 attempted.append(name)
                 ftp.rename(temps[name],name)
                 del temps[name]
-            if name=='collision.php':
-                check(current(ftp,name)==files[name])
-                probe_gateway()
-            else:
-                web(name,files[name])
+            web(name,files[name])
         web('',files['index.html'])
-        print('PASS Collision, reader and offline worker verified')
+        print('PASS Galaxy, Collision and offline worker verified')
     except Exception:
         if attempted:
             print('Restoring the verified pre-release files')

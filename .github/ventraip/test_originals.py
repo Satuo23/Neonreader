@@ -10,17 +10,19 @@ import originals as release
 import publish as p
 from test_publish import Server
 
-class CollisionTests(unittest.TestCase):
+class GalaxyTests(unittest.TestCase):
     def setUp(self):
         s=self.s=Server()
         s.work=s.target
         s.secure=True
-        self.files={name:(name+' updated').encode() for name in [*release.prior,'account.php']}
+        self.files={name:(name+' updated').encode() for name in [*release.prior,*release.markers]}
         self.key=lambda name:s.target+'/'+name
         s.entries[self.key('memory-ferry.html')]=b'keep episode two'
         s.entries[self.key('.htaccess')]=b'preserve this'
         s.entries[self.key('originals-1.html')]=b'keep episode one'
-        s.entries[self.key('account.php')]=self.files['account.php']
+        s.entries[self.key('cards')]=None
+        for name in release.markers:
+            s.entries[self.key(name)]=self.files[name]
         self.enterContext(patch.dict(release.prior,{}))
         for name,h in release.prior.items():
             if h is not None:
@@ -38,7 +40,7 @@ class CollisionTests(unittest.TestCase):
         s.rename=move
         delete_temp=s.delete
         def remove(name):
-            if name in ('collision.php','collision.css','collision.js'):
+            if name=='collision-sources.js':
                 self.assertNotIn(self.key(name),self.before)
                 self.assertEqual(s.entries.pop(self.key(name)),self.files[name])
             else: delete_temp(name)
@@ -55,9 +57,11 @@ class CollisionTests(unittest.TestCase):
         expected=self.before.copy()
         expected.update({self.key(n):value for n,value in self.files.items()})
         self.assertEqual(self.s.entries,expected)
-        self.assertEqual(self.moves, ['collision.php','collision.css','collision.js',
-                                      'account-api.js','studio.js','help.js','onboarding.js',
-                                      'help.html','welcome.html','index.html','sw.js'])
+        self.assertEqual(self.moves, [
+            'collision-sources.js','collision.css','galaxy.css','library.css','find.css',
+            'cards/backup.js','cards/review.js','collision.js','concepts.js','article-study.js',
+            'library.js','annotations.js','find.js','universe.js','galaxy.js','neon-reader-chrome.zip',
+            'help.js','onboarding.js','help.html','welcome.html','index.html','sw.js'])
         self.probe.assert_called_once()
         self.assertNotIn('collision.php',[call.args[0] for call in self.web.call_args_list])
         self.assertEqual(self.web.call_args_list[-2].args[0],'sw.js')
@@ -71,8 +75,10 @@ class CollisionTests(unittest.TestCase):
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertEqual(self.s.entries,self.before)
-        self.assertEqual(self.moves[-8:], ['sw.js','index.html','welcome.html','help.html',
-                                           'onboarding.js','help.js','studio.js','account-api.js'])
+        # A new helper is removed. The earlier JS, nested card files and ZIP
+        # are restored in the opposite order to installation.
+        self.assertEqual(self.moves[len(release.prior):],
+                         [name for name in reversed(release.prior) if release.prior[name]])
 
     def test_reject_changes_outside_scope(self):
         files=p.package()
@@ -80,15 +86,32 @@ class CollisionTests(unittest.TestCase):
         files['app.js']+=b'// unplanned change'
         with self.assertRaises(p.Stop): release.check_scope(files)
 
-    def test_reject_wrong_account_bridge(self):
-        self.s.entries[self.key('account.php')]=b'unexpected bridge'
-        with self.assertRaises(p.Stop): release.deploy(self.files)
+    def test_reject_unexpected_private_service(self):
+        for marker in release.markers:
+            self.s.entries=self.before.copy()
+            self.s.entries[self.key(marker)]=b'unexpected bridge'
+            with self.assertRaises(p.Stop): release.deploy(self.files)
+            self.assertFalse(self.s.writes)
+
+    def test_cards_parent_and_exact_names(self):
+        for path,entry in [('cards',b'not a folder'),('Cards',None),
+                           ('cards/Backup.js',b'alias'),('cards/review.js',None)]:
+            with self.subTest(path=path):
+                self.s.entries=self.before.copy()
+                self.s.entries[self.key(path)]=entry
+                with self.assertRaises(p.Stop): release.deploy(self.files)
+                self.assertFalse(self.s.writes)
+
+    def test_unlisted_paths_are_never_read(self):
+        for path in ['cards/index.html','cards/../account.php','config.php','.htaccess','cards']:
+            with self.assertRaises(p.Stop): release.current(self.s,path)
         self.assertFalse(self.s.writes)
 
     def test_reject_open_gateway_before_assets(self):
         self.probe.side_effect=p.Stop()
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.assertEqual(self.moves,['collision.php'])
+        self.assertFalse(self.moves)
+        self.assertFalse(self.s.writes)
         self.assertEqual(self.s.entries,self.before)
         self.web.assert_not_called()
 
@@ -118,11 +141,11 @@ class CollisionTests(unittest.TestCase):
     def test_change_during_rollback_is_preserved(self):
         def fail(name,data):
             if name=='index.html':
-                self.s.entries[self.key('studio.js')]=b'external edit'
+                self.s.entries[self.key('cards/review.js')]=b'external edit'
                 raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.before[self.key('studio.js')]=b'external edit'
+        self.before[self.key('cards/review.js')]=b'external edit'
         self.assertEqual(self.s.entries,self.before)
 
     def test_corrupt_transfer_does_not_activate(self):
@@ -138,7 +161,7 @@ class CollisionTests(unittest.TestCase):
         self.assertEqual(self.s.entries,self.before)
 
     def test_conflict(self):
-        self.s.entries[self.key('studio.js')]=b'external edit'
+        self.s.entries[self.key('cards/review.js')]=b'external edit'
         with self.assertRaises(p.Stop): release.deploy(self.files)
         self.assertFalse(self.s.writes)
 

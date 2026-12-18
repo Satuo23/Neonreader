@@ -175,6 +175,8 @@ class PublishTests(unittest.TestCase):
     def test_complete_deploy_and_resume(self):
         p.run('publish')
         self.assertEqual(self.srv.writes[-1], 'index.html')
+        for dependency in ('collision-sources.js', 'galaxy.js', 'cards/review.js', 'cards/backup.js'):
+            self.assertLess(self.srv.writes.index(dependency), self.srv.writes.index('sw.js'))
         for name, data in p.package().items():
             self.assertEqual(self.srv.entries[self.srv.target+'/'+name], data)
         for key, value in self.before.items():

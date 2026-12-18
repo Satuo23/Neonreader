@@ -234,3 +234,54 @@
   #gx-pair { grid-template-columns:minmax(0,1fr) }
   .gx-relation-row button { flex:1 1 auto }
 }
+
+/* Sources are contextual markers. Only study cards belong to the review queue. */
+#gx-engine {
+  display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:22px;
+  align-items:center;padding:clamp(16px,3vw,26px);margin:18px 0 22px;
+  border-radius:20px;overflow-wrap:anywhere
+}
+#gx-engine::after{display:none}
+#gx-engine small,#gx-origins>small {
+  color:var(--cyan);font-size:.72rem;text-transform:uppercase;letter-spacing:.125em;font-weight:800
+}
+#gx-engine h3 {font:normal clamp(1.6rem,3vw,2.35rem)/1.15 var(--story-type);letter-spacing:-.04em;margin:6px 0}
+#gx-engine p {max-width:50ch;font-size:.91rem;color:var(--muted);margin:0}
+#gx-engine>div:last-child{display:grid;gap:4px;justify-items:center}
+#gx-engine button,#gx-pair-star,#gx-collide-both{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:34px;min-height:44px;white-space:normal}
+#gx-engine .link{color:var(--muted);font-size:.85rem}
+#gx-pair-star,#gx-collide-both{color:var(--cyan);margin-block:12px;background:var(--surface);font-size:.88rem}
+.gx-cross{width:112px;aspect-ratio:1;position:relative;align-self:center;color:var(--cyan);
+  background:radial-gradient(circle,#fff 0 1px,#ffdc98 2px,#ffc57738 8px,transparent 28%)}
+.gx-cross i{position:absolute;inset:31% -2%;transform:rotate(-34deg);border-radius:50%;
+  border:1px solid color-mix(in srgb,currentColor 65%,transparent);box-shadow:0 0 14px color-mix(in srgb,currentColor 18%,transparent)}
+.gx-cross i:nth-child(2){transform:rotate(37deg);color:var(--violet)}
+.gx-cross i:nth-child(3){transform:rotate(94deg);color:var(--gold);inset:30% 7%;opacity:.65}
+.gx-cross i::before{content:'';position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
+  width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 7px 2px currentColor}
+.gx-cross i:nth-child(2)::before {left:100%}
+.gx-cross::after{content:'';position:absolute;inset:37%;background:var(--gold);
+  clip-path:polygon(50% 0,59% 40%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 40%)}
+.gx-from{--edge-color:var(--gold);--edge-style:2 5}
+#gx-map button.gx-source-star {color:var(--gold)}
+#gx-map .gx-source-star::before {border-radius:4px;transform:rotate(45deg)}
+#gx-origins:not(:empty) {display:grid;gap:6px;margin-top:14px}
+#gx-origins button.gx-origin {
+  display:grid;justify-content:stretch;gap:3px;text-align:left;white-space:normal;overflow-wrap:anywhere;
+  background:var(--surface);border-radius:12px;font-size:.9rem;line-height:1.35;padding:10px 13px
+}
+.gx-origin small {color:var(--gold)}
+#gx-source p {white-space:pre-wrap}
+@media(max-width:830px){
+  #gx-engine{grid-template-columns:minmax(0,1fr) 75px;gap:12px 8px}
+  #gx-engine .gx-cross{grid-column:2;grid-row:1;width:72px}
+  #gx-engine>div:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 13px}
+  #gx-engine button{font-size:.85rem}
+}
+@media(max-width:450px){
+  #gx-engine {grid-template-columns:minmax(0,1fr) 58px}
+  #gx-engine .gx-cross{width:62px;align-self:start;margin-top:15px}
+  #gx-engine p{margin-right:-66px;margin-top:12px}
+  #gx-engine h3{font-size:1.45rem}
+  #gx-engine>div:last-child button{flex:1 0 auto;font-size:.83rem}
+}

@@ -378,7 +378,7 @@ function articleMarks(item) {
       button.dir='auto';
       button.textContent = place.label;
       button.onclick = ()=>openArticle(item,place.position);
-      details.append(button);
+      details.append(shelfGalaxyPart(button,{kind:'bookmark',id:item.id,part:place.id},place.label));
     }
   };
   return details;

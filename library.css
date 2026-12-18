@@ -157,6 +157,30 @@
 .shelf-quote + .shelf-quote { border-top:1px solid var(--line) }
 .shelf-quote blockquote, .shelf-quote p { white-space:pre-wrap }
 .shelf-quote blockquote { line-height:1.5 }
+#connect-library, #connect-library svg, button.shelf-galaxy { color:var(--violet) }
+button.shelf-galaxy, #connect-library {
+  background:color-mix(in srgb,var(--violet) 6%,var(--surface));
+  border-color:color-mix(in srgb,var(--violet) 26%,var(--line));
+}
+button.shelf-galaxy[aria-label] {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  padding:0;
+  border-radius:50%;
+}
+.shelf-part {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 44px;
+  align-items:center;
+  gap:10px;
+  margin:.5rem 0;
+}
+.shelf-quote .shelf-part :is(blockquote,p) {
+  margin:.3rem 0;
+  overflow-wrap:anywhere;
+}
 .share-notice {
   color:var(--cyan);
   padding:.7rem 1rem;

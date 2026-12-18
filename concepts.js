@@ -88,6 +88,15 @@ const ConceptCards = (() => {
         card.relations = {[linkedId]:input.relation};
       }
     }
+    if (input.origins?.length) {
+      if (studyType !== 'insight') return {error:'invalid'};
+      card.origins=input.origins;
+      // All new edges belong to the insight, preserving the source cards
+      // and their schedules even when they already have 12 outgoing links.
+      const links=new Set(card.links||[]);
+      for(const ref of input.origins) if(ref.kind==='concept') links.add(ref.id);
+      if(links.size)card.links=[...links];
+    }
     if (source) card.source = source;
     if (context) card.context = excerpt(context,1600);
     if (sourceURL) {
@@ -104,12 +113,13 @@ function conceptStage(depth) {
   return ConceptCards.stages(language)[depth - 1]?.[0] || '';
 }
 
-function newConcept({source = '', sourceURL, articleId, context = '', depth = 1, linkedId, builtIn = false, studyType, onSaved} = {}) {
+function newConcept({source = '', sourceURL, articleId, context = '', depth = 1, linkedId, builtIn = false, studyType, originRows = [], onSaved} = {}) {
   const lang = language;
   const insight = studyType === 'insight';
   const fromBank = builtIn || (!articleId && banks[lang].some(p => p[1] === source && p[2] === context));
   const stages = ConceptCards.stages(lang, source, fromBank);
-  const candidates = deck().filter(card => ConceptCards.canLink(card,lang));
+  const candidates = deck().filter(card => ConceptCards.canLink(card,lang) &&
+    !originRows.some(row=>row.ref.kind==='concept' && row.ref.id===card.id));
   modal.onclose = null;
   modal.innerHTML = `<form id="concept-form" aria-labelledby="concept-title">
     <div class="concept-head"><h2 id="concept-title">${insight ? text('Add a key insight','Önemli çıkarım ekle') : text('Create an idea card','Fikir kartı oluştur')}</h2>
@@ -132,7 +142,14 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
       <select id="concept-link"><option value="">${text('No connection','Bağlantı yok')}</option></select>
     </label>
     ${field('concept-relation',text('This new idea → selected idea','Yeni fikir → seçili fikir'),galaxyTypes(),'related')}
-    <p id="concept-feedback" role="alert"></p>
+    ${originRows.length ? `<label class="col-attach">
+      <input id="concept-origins" type="checkbox" checked>
+      <span>${text('Keep source links in Galaxy','Kaynakları Galaksi’de bağla')}
+        <small>${originRows.map(row=>esc(CollisionSources.trim(row.name,52))).join(' × ')}</small>
+        <small>${text('The question, answer and references follow your card backup and sync settings.',
+          'Soru, yanıt ve kaynak bağlantıları kart yedekleme ve eşitleme ayarlarına tabidir.')}</small>
+      </span></label>`:''}
+    <p id="concept-feedback"  role="alert"></p>
     <div class="actions">
       <button class="primary" id="concept-submit">${text('Save idea','Fikri kaydet')}</button>
       <button type="button" id="concept-cancel">${text('Cancel','Vazgeç')}</button>
@@ -192,6 +209,14 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
     function commit() {
       if (!modal.open || !form.isConnected) return;
       const cards = JSON.parse(localStorage.getItem(Words.deckKey) ?? '[]');
+      if (originRows.length && $('concept-origins').checked) {
+        if (language!==lang || !CollisionSources.valid(originRows,CollisionSources.current(cards))) {
+          feedback.textContent=text('A source changed or was removed. Reopen the pair or uncheck source links to save only this insight.',
+            'Bir kaynak değişti veya kaldırıldı. İkiliyi yeniden aç ya da yalnızca çıkarımı kaydetmek için kaynak bağlantılarını kaldır.');
+          return;
+        }
+        input.origins=originRows.map(row=>row.ref);
+      }
       const {card, error} = ConceptCards.prepare(input,cards);
       if (error) {
         feedback.textContent = {
@@ -211,7 +236,7 @@ function newConcept({source = '', sourceURL, articleId, context = '', depth = 1,
       message.textContent = text('Idea saved · First review in 24 hours','Fikir kaydedildi · İlk tekrar 24 saat sonra');
       setTimeout(() => message.remove(), 3800);
       window.dispatchEvent(new CustomEvent('concept-saved',{detail:card}));
-      onSaved?.();
+      onSaved?.(card);
     }
     try {
       if (navigator.locks) await navigator.locks.request(Words.deckKey,commit);

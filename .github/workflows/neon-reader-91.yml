@@ -1,0 +1,117 @@
+name: Release Neon Reader 9.1 True Stories
+on:
+  push:
+    branches: [ventraip-release]
+    paths: ['.github/workflows/neon-reader-91.yml']
+permissions: {}
+concurrency:
+  group: neonreader-ventra-release
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.repository == 'Satuo23/Neonreader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify the release and test rollback without credentials
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/Satuo23/Neonreader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "08514eeea7f2ae825f3cef4973158c95a071a99fb5c916e87972fa37614130b9  .github/ventraip/site.sha256" | sha256sum --check -
+          sha256sum --check --quiet .github/ventraip/site.sha256
+          for file in *.js cards/*.js; do node --check "$file"; done
+          php -l collision.php
+          php .github/ventraip/test_collision.php
+          node --test .github/ventraip/test_origins.cjs .github/ventraip/test_trail_sources.cjs .github/ventraip/test_story_data.cjs
+          node .github/ventraip/test_depth.cjs
+          node .github/ventraip/test_story_cache.cjs
+          python3 -B .github/ventraip/test_publish.py
+          python3 -B .github/ventraip/test_originals.py
+      - name: Install and verify True Stories on neon.23transfer.com
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: python3 -uB .github/ventraip/originals.py
+  mobile:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Test Rabbit Holes on the live website with throwaway offline data
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/Satuo23/Neonreader.git "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m venv "$RUNNER_TEMP/pw"
+          "$RUNNER_TEMP/pw/bin/python" -m pip install -q playwright==1.56.0
+          "$RUNNER_TEMP/pw/bin/python" -Bu - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(channel="chrome")
+              ctx = browser.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True, reduced_motion='reduce')
+              page = ctx.new_page()
+              page.set_default_timeout(15000)
+              errors = []
+              page.on('pageerror',lambda err: errors.append(type(err).__name__))
+              page.goto('https://neon.23transfer.com/index.html',timeout=90000)
+              page.wait_for_function("navigator.serviceWorker.controller?.state === 'activated'",timeout=120000)
+              assert page.evaluate("async()=> (await (await caches.open('neon-reader-v9.1-stories-1')).keys()).length") == 90
+              print("PASS live 9.1 offline install on a fresh mobile Chrome profile")
+              ctx.set_offline(True)
+              assert page.reload().from_service_worker
+              expect(page.locator('#nav [data-view]')).to_have_text(['Discover','Read','Remember','Galaxy'])
+              assert page.evaluate("TrailData.en.length===44 && TrailData.tr.length===44")
+              page.click('[data-view=library]')
+              page.click('#save-article')
+              page.fill('#title','A visit to Parkes')
+              page.fill('#body','The Parkes radio telescope in Australia heard signals at lunchtime. My test article.')
+              page.click('#paste .paste-submit .primary')
+              page.click('[data-view=train]')
+              page.click('#rh-start')
+              expect(page.locator('#rh-title')).to_have_text(page.evaluate('TrailData.en[24].title'))
+              expect(page.locator('.rh-guess')).to_have_count(2)
+              expect(page.locator('#rh-match')).to_be_hidden()
+              page.click('[data-guess="1"]')
+              expect(page.locator('#rh-payoff')).to_be_visible()
+              expect(page.locator('#rh-source')).to_have_attribute('href',page.evaluate('TrailData.en[24].source.url'))
+              expect(page.locator('[data-door]:visible')).to_have_count(3)
+              print("PASS English prediction, reveal and citation")
+              heading=page.inner_text('#rh-title')
+              page.click('[data-door="1"]')
+              expect(page.locator('#rh-title')).not_to_have_text(heading)
+              page.click('#rh-back')
+              expect(page.locator('#rh-title')).to_have_text(heading)
+              page.click('#rh-match')
+              expect(page.locator('#rh-body')).to_contain_text('My test article.')
+              page.click('#rh-save')
+              page.fill('#concept-answer','It may be the company that makes the evening worthwhile.')
+              page.click('#concept-submit')
+              expect(page.locator('#gx-pick')).to_be_visible()
+              expect(page.locator('#gx-map .gx-source-star')).to_have_count(1)
+              page.click('[data-view=remember]')
+              expect(page.locator('.rh-recall')).to_be_visible()
+              assert page.reload().from_service_worker
+              page.click('#rh-resume')
+              expect(page.locator('#rh-body')).to_contain_text('My test article.')
+              print("PASS offline personal article, automatic match, three doors, Galaxy source, Remember and resume")
+              page.click('#rh-exit')
+              page.select_option('#language','tr')
+              expect(page.locator('#rh-resume')).to_have_count(0)
+              page.click('#rh-start')
+              expect(page.locator('#rh-title')).to_have_text(page.evaluate('TrailData.tr[24].title'))
+              page.click('#rh-skip')
+              expect(page.locator('#rh-payoff')).to_be_visible()
+              page.click('[data-door="2"]')
+              expect(page.locator('#rh-title')).to_have_text(page.evaluate('TrailData.tr[39].title'))
+              assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+              assert not errors
+              print("PASS Turkish trail, language separation and mobile layout")
+              ctx.close()
+              browser.close()
+          PY

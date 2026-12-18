@@ -13,8 +13,8 @@ const stories = new Map([first, ferry].map(url => [url, file(url.slice(scope.len
 const worker = file('sw.js').toString();
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const html = bytes => new Response(bytes, {headers:{'Content-Type':'text/html; charset=utf-8'}});
-const old = 'neon-reader-v8.4-galaxy-1';
-const current = 'neon-reader-v9.0-trails-1';
+const old = 'neon-reader-v9.0-trails-1';
+const current = 'neon-reader-v9.1-stories-1';
 const bookCache = 'neon-originals-1';
 
 function simulation() {
@@ -77,14 +77,20 @@ async function verify(response,url) {
 
 async function test() {
   const interrupted=simulation();
-  interrupted.state.unavailable=scope+'trail-sources.js';
+  const previous=interrupted.stores.get(old);
+  previous.set(scope+'index.html',html('9.0 offline homepage'));
+  interrupted.state.unavailable=scope+'trail-stories.js';
   await assert.rejects(interrupted.upgrade(),/missing dependency/);
   assert(interrupted.stores.has(old));
+  assert.equal(await interrupted.stores.get(old).get(scope+'index.html').clone().text(),'9.0 offline homepage');
   assert.equal(interrupted.stores.get(current).size,0);
   interrupted.state.unavailable=null;
   await interrupted.upgrade();
   assert(!interrupted.stores.has(old));
-  console.log('PASS interrupted Rabbit Holes install keeps 8.4 available until a complete retry');
+  interrupted.state.offline=true;
+  assert.equal(await (await interrupted.visit(scope+'trail-stories.js',{mode:'no-cors'})).text(),'shell');
+  assert.equal(interrupted.requests.length,0);
+  console.log('PASS interrupted True Stories install keeps 9.0 available until a complete retry');
 
   const sim=simulation();
   sim.stores.set(bookCache,new Map([[first,html(stories.get(first))]]));
@@ -92,8 +98,8 @@ async function test() {
   assert(!sim.stores.has(old));
   assert(sim.stores.has('unrelated'));
   const shell=sim.stores.get(current);
-  assert.equal(shell.size,89);
-  for (const name of ['trail.js','trail.css','trail-data.js','trail-sources.js','portal.webp']) {
+  assert.equal(shell.size,90);
+  for (const name of ['trail.js','trail.css','trail-stories.js','trail-data.js','trail-sources.js','portal.webp']) {
     assert(shell.has(scope+name));
     const res=await sim.visit(scope+name,{mode:'no-cors'});
     assert.equal(await res.text(),'shell');
@@ -121,7 +127,7 @@ async function test() {
 
   const {state,stores,requests,visit,message,start}=simulation();
   for (const url of [scope+'account.php?session=private',scope+'collision.php',scope+'collision.php?action=status',
-                     scope+'private.json',ferry+'?lang=tr&share_text=private',
+                     scope+'private.json','https://publisher.invalid/trail-stories.js','https://publisher.invalid/source',ferry+'?lang=tr&share_text=private',
                      ferry+'?lang=en&lang=tr',ferry+'?lang=de','https://other.invalid/memory-ferry.html']) {
     assert.equal(visit(url),undefined);
     assert.equal(message(url,'cache-memory-ferry'),undefined);

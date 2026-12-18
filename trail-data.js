@@ -351,5 +351,16 @@ Senin için en önemli soru “Buradan ne zaman geçebilirim?” olsaydı nasıl
   const localise = i => rows.map(([topic, doors, en, bodyEn, tr, bodyTr]) => ({
     topic: topic[i], title: i ? tr : en, body: i ? bodyTr : bodyEn, doors: [...doors]
   }));
-  return { en: localise(0), tr: localise(1) };
+  function edition(lang,i) {
+    const originals=localise(i);
+    if(typeof TrueStories==='undefined')return originals;
+    // Old bookmark IDs stay put. Offer crossovers into the new collection.
+    for(const [id,next] of [[19,31],[10,36],[7,25],[23,43],[3,30]])originals[id].doors[2]=next;
+    return originals.concat(TrueStories.map(s=>{
+      const edition=s[lang];
+      return {...edition,key:s.key,correct:s.correct,source:s.source,
+        doors:[...s.doors],body:edition.hook+'\n\n'+edition.payoff};
+    }));
+  }
+  return { en: edition('en',0), tr: edition('tr',1) };
 })();

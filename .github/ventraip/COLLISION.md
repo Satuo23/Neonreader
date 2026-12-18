@@ -1,9 +1,9 @@
-# Neon Reader 9.0
+# Neon Reader 9.1
 
 ## Follow a question
 
 Open **Discover → Follow the rabbit** to explore in English or Turkish.
-Read a passage and choose from three directions. Go back a step to take
+Choose a prediction or skip straight to the reveal. Read the evidence and follow any of three related questions. Go back a step to take
 another turn. Tap **Rabbit hole** beside a saved article in **Read**, or
 open **Discover → From your library → Explore all**. Search for a phrase
 in a long article to start near the matching passage.
@@ -28,7 +28,7 @@ things in different sources. Open the passage to decide whether it fits.
 Rabbit Holes works offline after installation and does not call an AI service.
 
 The browser keeps the latest trail in each language using references and
-positions for up to 40 steps. These trails stay out of backup and sync.
+positions for up to 40 steps. A true story also records whether the reveal is open. Predictions stay out of storage. These trails stay out of backup and sync.
 Choose **Continue trail** in Discover to resume. Clearing the trail
 leaves the library and cards intact. To keep a discovery, choose **Save to
 Galaxy**. Check the question and answer for personal information before
@@ -39,7 +39,8 @@ saving. Saved cards follow your existing backup and sync settings.
 Run these checks from the release root with the tools listed below.
 
 ```sh
-node --test .github/ventraip/test_trail_sources.cjs
+node --test .github/ventraip/test_trail_sources.cjs .github/ventraip/test_story_data.cjs
+python3 -B .github/ventraip/test_real_stories.py
 python3 -B .github/ventraip/test_trails.py
 ```
 

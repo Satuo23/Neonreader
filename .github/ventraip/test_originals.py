@@ -60,11 +60,13 @@ class RabbitHolesTests(unittest.TestCase):
         self.assertEqual(self.moves, list(release.prior))
         self.assertEqual(self.moves[-2:], ['index.html','sw.js'])
         self.assertEqual({n for n,h in release.prior.items() if h is None},
-                         {'trail.js','trail-data.js','trail-sources.js','trail.css','portal.webp'})
+                         {'trail-stories.js'})
         for name in ['account.php','collision.php','account-api.js','account-config.js','.htaccess']:
             self.assertNotIn(name,self.moves)
-        for name in ['trail-data.js','trail-sources.js','trail.css','portal.webp']:
-            self.assertLess(self.moves.index(name),self.moves.index('trail.js'))
+        self.assertEqual(self.moves[0], 'trail-stories.js')
+        for name in ('trail-data.js', 'trail.css', 'trail-sources.js'):
+            if name in self.moves:
+                self.assertLess(self.moves.index(name),self.moves.index('trail.js'))
         self.probe.assert_called_once()
         self.assertNotIn('collision.php',[call.args[0] for call in self.web.call_args_list])
         self.assertEqual(self.web.call_args_list[-2].args[0],'sw.js')
@@ -125,13 +127,13 @@ class RabbitHolesTests(unittest.TestCase):
 
 
     def test_resume_preserves_a_verified_prior_step(self):
-        self.s.entries[self.key('trail.css')]=self.files['trail.css']
+        self.s.entries[self.key('trail-stories.js')]=self.files['trail-stories.js']
         before=self.s.entries.copy()
         def fail(name,data):
             if name=='index.html': raise p.Stop()
         self.web.side_effect=fail
         with self.assertRaises(p.Stop): release.deploy(self.files)
-        self.assertNotIn('trail.css',self.moves)
+        self.assertNotIn('trail-stories.js',self.moves)
         self.assertNotIn('sw.js',self.moves)
         self.assertEqual(self.s.entries,before)
 

@@ -1,4 +1,4 @@
-"""Bounded upgrade from the verified Neon Reader 8.4 release to Rabbit Holes 9.0."""
+"""Bounded upgrade from the verified Neon Reader 9.0 release to True Stories 9.1."""
 from hashlib import sha256
 from http.client import HTTPSConnection, HTTPException
 from io import BytesIO
@@ -14,39 +14,28 @@ import publish as p
 # before linking them, then update the worker last so its full shell is ready.
 markers = ('account.php','collision.php')
 prior = {
-    'portal.webp': None,
-    'trail.css': None,
-    'trail-sources.js': None,
-    'trail-data.js': None,
-    'trail.js': None,
-    'cards/interface.css': '5252c7c3aadc74a525e896f4c8722149009db11b2f9ffc30c5de1ae8c4329c47',
-    'cards/interface.js': '93506172a22cbf1fa22ba124dfae7295af45bc547052ebdf394996f8ebc17c46',
-    'collision.js': 'b73c741968483787b10a957f07ab8e441f4ec4e330a4ae23553471664d945674',
-    'concepts.js': 'be4a69273e2ce16438d0748a24ba2c9c7e4e2b17048d4cb24fc90ac108d36fc0',
-    'help.html': '968f2771673a5258dc17d09b0486517d9126c6b981e6f5587d166309d0338061',
-    'help.js': 'fa4feb377ee12d451f37b4e0ed24ba703430517fec1534e75554bea3664fd130',
-    'library.js': 'cf181e32c774d5dba89976063bdfd90f2bf92795db1ff95b33a5bf8ca435f3e5',
-    'neon-reader-chrome.zip': '53b01c9b4aad1d20b4a2de30afdcbac178d874a8781bf709a76e9bb3c31786ea',
-    'onboarding.js': '1344c34e602c0bcbe2690a7f1a83e95fbb7de6774283133b7fbf93579e63bbdd',
-    'read-later.js': '582b1f1f8cb0f167f66fbe75c944f7625932782adcad3a4c4292594e27d70187',
-    'reader.js': '111cd6f03cb59252237efa3321402b16fcd162bdfce992088226daad39423840',
-    'studio.js': '316ebbe360561dcc01018a7468286913092ad97478b2a42d79b4fd9552f8e88d',
-    'welcome.html': '8e96c3adf5ff137469a12d72a25c4ad72c734c9df28b910e880996c3b9ec8bc5',
-    'app.js': '00254934759ce103b06d299ff4e28dfd3f3c7995a12d78d2ca1d9f322a039c82',
-    'index.html': '68249a9832d4c8d4f019255107bd1f47f29ecabdab241d7560840f23db0b70c6',
-    'sw.js': '33fa75e11577d952076e7c03679d1e9cf19fc804388ec75ef3e562fce9924879',
+    'trail-stories.js': None,
+    'help.html': '676b130b5fc2a5e115d17e17065304065408db5facda74191161b287bd9319c0',
+    'help.js': 'e07285b562171b172576b993cbf6c4bae1ac309655a0fbbc4f7c9c0b8cf11500',
+    'onboarding.js': '0084e0bef88540333b82cb5f545becf311702d50444640cfbc030ae2eb2b624b',
+    'trail.css': '54c22784d29d70b28f3c891fff6b742be3949a56866fa4558733f028c72be6e5',
+    'welcome.html': '553fa556480fa1f1d6347d4fb7b8de4df780f075b89b42b227497c3e1977d47f',
+    'trail-data.js': '78fa55c53231580a265f5e022fadbd87b5205c97002bcc6aea3216526ead0ef6',
+    'trail.js': '4e9a86121ca1325c6b412f9850f847d7390e1b9953114551dbdb25301c4e3dfd',
+    'index.html': '2884be4e6b82bb7815dc45a0f28f37bd5ceb75c8e58e44bb78db41bc326fef08',
+    'sw.js': 'f45ab157971e897256442677d5a2cc04e9158944848a40a6eba423384bcd29b8',
 }
 
 def check(ok):
     p.require(ok, 'Check failed')
 
 def check_scope(files):
-    # Anything outside the transfer list must be identical to release 8.4.
+    # Anything outside the transfer list must be identical to release 9.0.
     # This prevents silently skipping a changed asset when upgrading the PWA.
     unchanged=''.join(sha256(files[n]).hexdigest()+'  '+n+'\n'
                       for n in sorted(files.keys()-prior.keys()))
     check(sha256(unchanged.encode('ascii')).hexdigest()==
-          '333216ef45814e6f21213f39b31d0dcc693ccea3fc074efa5749dfb10151a466')
+          '002c81061c9b6a67ea3d3d985ba3787097e8de6e3362397672f33b433af71988')
 
 
 def connect():
@@ -177,7 +166,7 @@ def deploy(files):
                 del temps[name]
             web(name,files[name])
         web('',files['index.html'])
-        print('PASS Rabbit Holes, navigation and offline worker verified')
+        print('PASS True Stories, Rabbit Holes and offline worker verified')
     except Exception:
         if attempted:
             print('Restoring the verified pre-release files')

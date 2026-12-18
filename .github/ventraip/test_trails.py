@@ -58,6 +58,14 @@ def tab(page, view):
     fits(page)
 
 
+def open_story(page, index):
+    page.click('#rh-all')
+    item = page.locator(f'[data-story="{index}"]')
+    if index < 24 and not item.is_visible():
+        page.click('#rh-all-classic')
+    item.click()
+
+
 def curated(browser):
     with reader(browser) as page:
         expect(page.locator('#nav [data-view]')).to_have_text(['Discover', 'Read', 'Remember', 'Galaxy'])
@@ -69,7 +77,7 @@ def curated(browser):
         expect(page.locator('#rh-start')).to_be_visible()
 
         data = page.evaluate('TrailData')
-        assert len(data['en']) == len(data['tr']) >= 20
+        assert len(data['en']) == len(data['tr']) == 44
         for lang in ('en', 'tr'):
             nodes = data[lang]
             seen, pending = set(), [0]
@@ -85,7 +93,8 @@ def curated(browser):
                 pending.extend(node['doors'])
             assert len(seen) == len(nodes), f'Unreachable {lang} trails'
             page.select_option('#language', lang)
-            page.locator('#rh-start').press('Enter')
+            # Test the classic path by ID. The home page now features a new mystery.
+            open_story(page, 0)
             title, body = page.locator('#rh-title'), page.locator('#rh-body')
             expect(title).to_have_text(nodes[0]['title'])
             expect(body).to_contain_text(nodes[0]['body'].splitlines()[0])
@@ -228,7 +237,7 @@ def connections(browser):
         assert SIGNATURE in page.evaluate('savedTexts()[0].body'), 'The fixture needs an inline URL'
         expect(page.locator('#shelf')).to_contain_text(title)
         tab(page, 'train')
-        page.click('#rh-start')
+        open_story(page, 0)
         expect(page.locator('#rh-match')).to_contain_text(title)
         page.click('#rh-match')
         expect(page.locator('#rh-body')).to_contain_text(passage)

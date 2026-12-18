@@ -18,8 +18,8 @@
     faq: [
       [
         'How do I start with Neon Rabbit Holes?', 'Neon Rabbit Holes’a nasıl başlarım?',
-        'In Discover, choose Follow the rabbit. Read the passage and pick one of three paths. Open Read for your library and reading practice. Remember brings together cards, the skill tree and progress. In Galaxy, open a star to revisit an idea you saved.',
-        'Keşfet bölümünde Tavşanı takip et’e dokun. Metni oku ve üç yoldan birini seç. Kitaplığın ve okuma alıştırmaların Oku bölümünde. Kartlarını, beceri ağını ve ilerlemeni Hatırla bölümünde bulabilirsin. Kaydettiğin bir fikre dönmek için Galaksi’de bir yıldız seç.'
+        'In Discover, pick one of 20 new true stories or revisit the original 24 questions. For a true story, make a prediction or reveal the evidence straight away. Then choose a path to keep exploring. The stories work offline. To visit the source, tap its link while online.',
+        'Keşfet bölümünde 20 yeni gerçek hikâyeden birini seç ya da ilk 24 soruya dön. Hikâyede önce bir tahminde bulunabilir veya hemen kanıtlara bakabilirsin. Sonra bir yol seçip keşfe devam et. Hikâyeleri çevrimdışı okuyabilirsin. Kaynağın sitesini açmak için internete bağlıyken bağlantıya dokun.'
       ],
       [
         'How do I read offline?', 'Çevrimdışı nasıl okuyabilirim?',
@@ -135,8 +135,8 @@
       ],
       [
         'Neon Rabbit Holes', 'Neon Rabbit Holes',
-        'The reader looks for shared words on this device. It skips drafts and items saved only in your account. Exploring a trail never fetches saved links or sends text to AI. To resume, this browser keeps references and reading positions for your latest trail in each language. These trails stay out of backup and sync. If you save an idea in Galaxy, the card follows your usual backup and sync settings. Check it for private details before saving.',
-        'Okuyucu ortak sözcükleri bu cihazda arar. Taslakları ve yalnızca hesabında bulunan kayıtları atlar. Keşif sırasında kayıtlı bağlantılar açılmaz ve yapay zekâya metin gönderilmez. Kaldığın yerden devam edebilmen için tarayıcı her dildeki son keşfinin kayıt kimliklerini ve okuma konumlarını saklar. Keşif geçmişi yedeklenmez veya eşitlenmez. Galaksi’ye bir fikir kaydedersen kartın için mevcut yedekleme ve eşitleme ayarların geçerli olur. Kaydetmeden önce kişisel bilgileri kontrol et.'
+        'The reader matches words on this device, skipping drafts and items stored only in your account. Exploring a trail never opens saved links automatically or sends text to AI. For your latest trail in each language, this browser stores item IDs, reading positions and whether you revealed the evidence. Your predictions are never saved. Trails stay out of backups and sync. Ideas you save to Galaxy follow your usual backup and sync settings. Check for private details before saving.',
+        'Okuyucu bu cihazda ortak sözcükleri arar. Taslakları ve yalnızca hesabında bulunan kayıtları atlar. Keşif sırasında kayıtlı bağlantılar kendiliğinden açılmaz ve yapay zekâya metin gönderilmez. Bu tarayıcı her dildeki son keşfin için kayıt kimliklerini, okuma konumlarını ve kanıtlara bakıp bakmadığını saklar. Tahminlerin asla kaydedilmez. Keşif geçmişin yedeklenmez veya eşitlenmez. Galaksi’ye kaydettiğin fikirler için kartların yedekleme ve eşitleme ayarları geçerlidir. Kaydetmeden önce kişisel bilgileri kontrol et.'
       ],
       [
         'Public links and Android shares', 'Herkese açık bağlantılar ve Android paylaşımları',

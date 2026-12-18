@@ -1,7 +1,7 @@
 'use strict';
 
 // Rabbit Holes use only local material. A bookmark contains typed pointers
-// and character positions, never titles, selected passages or search terms.
+// and positions plus reveal state, never guesses, titles or search terms.
 const Trails = (() => {
   const stories = () => TrailData[language];
   const trim = (v,n=86) => CollisionSources.trim(v,n);
@@ -13,17 +13,23 @@ const Trails = (() => {
   const stepOf = (row,offset=0) => ({key:row.key,offset});
   const same = (a,b) => a.key ? a.key===b.key && a.offset===b.offset && a.lens===b.lens : a.id===b.id;
   const glyphs = ['brain','clock','chart','cpu','palette','leaf'];
-  const topicIcon = i => glyphs[Math.floor(i/4)%glyphs.length];
+  const firstStory=24;
+  const hasStories=typeof TrueStories!=='undefined' && TrueStories.length>0;
+  const series=i=>i<firstStory?Math.floor(i/4):[6,0,2,5][Math.floor((i-firstStory)/5)];
+  const topicIcon=i=>glyphs[series(i)]||'telescope';
   const chevron = () => glyph('next',17);
   const arrow = '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
   const rabbit = '<svg width="24" height="24" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 24H9c-6 0-6-9 1-11C8 10 4 3 6 2s6 5 8 9c1-6 5-10 6-9s0 8-2 11c2 1 5 3 5 6 0 2-1 3-4 3z"/><path d="M11 24c4-4-2-7-4-3m-2 1c-4 2-5-4-1-4"/><circle cx="19" cy="17" r="1" fill="currentColor" stroke="none"/></svg>';
-  let route=[], sessionLang, from='train', feature=0, shuffle=0;
+  let route=[], sessionLang, from='train', feature=hasStories?firstStory:0, shuffle=0;
   const maxSteps=40;
   function resolve(list,source) {
     if(!Array.isArray(list))return [];
     const out=[];
     for(const step of list.slice(-maxSteps)){
-      if(Number.isInteger(step?.id) && stories()[step.id])out.push({id:step.id});
+      if(Number.isInteger(step?.id) && stories()[step.id]){
+        const id=step.id;
+        out.push(stories()[id].source && step.seen===true?{id,seen:true}:{id});
+      }
       else if(typeof step?.key==='string' && source.rows.has(step.key)){
         const row=source.rows.get(step.key);
         const offset=Number.isSafeInteger(step.offset) && step.offset>=0 && step.offset<row.body.length ? step.offset : 0;
@@ -142,7 +148,7 @@ const Trails = (() => {
   // Miniature landscapes share the portal's circular horizon. All artwork
   // is local. The article titles beside it remain real, selectable text.
   function scene(i) {
-    const color=['#a89af7','#ffb580','#ff9696','#93bef5','#df9de9','#65dfce'][Math.floor(i/4)%6];
+    const color=['#a89af7','#ffb580','#ff9696','#93bef5','#df9de9','#65dfce','#91bcff'][series(i)];
     const k=`land-${i}`;
     return `<svg class="rh-scene" aria-hidden="true" viewBox="0 0 120 120">
       <defs><linearGradient id="${k}" x2="0" y2="1"><stop stop-color="#162348"/><stop offset=".72" stop-color="${color}"/></linearGradient>
@@ -160,6 +166,14 @@ const Trails = (() => {
   function discover(){
     const source=TrailSources.build();
     const last=resolve(Words.load(libraryKeyFor()),source);
+    // Use only this language's existing trail to keep the next feature fresh.
+    if(hasStories){
+      const finished=new Set(last.filter(step=>step.seen).map(step=>step.id));
+      const latest=last.slice().reverse().find(step=>step.seen);
+      feature=latest?latest.id:firstStory;
+      for(let n=0;n<TrueStories.length && finished.has(feature);n++)
+        feature=firstStory+(feature-firstStory+7)%TrueStories.length;
+    }
     const tail=last.at(-1), recent=source.search().filter(r=>!['note','highlight'].includes(r.row.kind));
     const articleIndex=recent.findIndex(item=>item.row.kind==='article');
     if(articleIndex>0)recent.unshift(...recent.splice(articleIndex,1));
@@ -171,7 +185,8 @@ const Trails = (() => {
         <div class="rh-hero-content">
           <div class="rh-label">${rabbit} ${brand()}</div>
           <h1 tabindex="-1" id="rh-hero-title" aria-live="polite"></h1>
-          <div class="rh-meta"><span id="rh-topic"></span><i></i>${text('1 min read','1 dk okuma')}<i></i>${text('3 paths','3 yol')}</div>
+          ${hasStories?'<p id="rh-teaser"></p>':''}
+          <div class="rh-meta"><span id="rh-topic"></span><i></i>${text('1 min read','1 dk okuma')}<i></i>${hasStories?text('True story','Gerçek öykü'):text('3 paths','3 yol')}</div>
           <div class="rh-hero-actions"><button id="rh-start">${text('Follow the rabbit','Tavşanı takip et')} ${arrow}</button>
             <button id="rh-shuffle" aria-label="${text('Show another question','Başka bir soru göster')}" title="${text('Show another question','Başka bir soru göster')}"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-3.5m4-5C15 8 16 6 19 6h2m-3-3 3 3-3 3"/></svg></button>
           </div>
@@ -195,19 +210,39 @@ const Trails = (() => {
       <div id="rh-extras"></div>`;
     function show(){
       $('rh-hero-title').textContent=question(feature);
+      if(hasStories)$('rh-teaser').textContent=stories()[feature].teaser;
       $('rh-topic').textContent=stories()[feature].topic;
-      const picks=[4,20,16,8,12,1].map(i=>(i+shuffle)%stories().length).filter(i=>i!==feature).slice(0,3);
+      const picks=hasStories ? [5,12,15].map(delta=>firstStory+(feature-firstStory+delta)%TrueStories.length) :
+        [4,20,16,8,12,1].map(i=>(i+shuffle)%stories().length).filter(i=>i!==feature).slice(0,3);
       $('rh-options').innerHTML=picks.map(i=>`<button data-pick="${i}">${scene(i)}
         <span><small>${esc(stories()[i].topic)}</small><strong>${esc(question(i))}</strong></span></button>`).join('');
     }
     show();
     $('rh-start').onclick=()=>visit([{id:feature}]);
-    $('rh-shuffle').onclick=()=>{shuffle++;feature=(feature+7)%stories().length;show()};
+    $('rh-shuffle').onclick=()=>{shuffle++;feature=hasStories?firstStory+(feature-firstStory+7)%TrueStories.length:(feature+7)%stories().length;show()};
     $('rh-options').onclick=e=>{
       const node=e.target.closest('[data-pick]');if(node)visit([{id:Number(node.dataset.pick)}]);
     };
     $('rh-all').onclick=()=>{
-      Studio.sheet(text('All rabbit holes','Tüm keşifler'),`<div class="rh-catalog">${stories().map((s,i)=>`<button data-story="${i}">${glyph(topicIcon(i))}<span><small>${esc(s.topic)}</small>${esc(s.title)}</span>${chevron()}</button>`).join('')}</div>`);
+      const tabs=hasStories?`<div class="rh-shelves">
+        <button id="rh-all-true">${text('True stories','Gerçek öyküler')} · ${TrueStories.length}</button>
+        <button id="rh-all-classic">${text('Classics','Klasikler')} · ${firstStory}</button></div>`:'';
+      Studio.sheet(text('All rabbit holes','Tüm keşifler'),tabs+'<div class="rh-catalog"></div>');
+      const catalog=modal.querySelector('.rh-catalog');
+      function shelf(real){
+        if(hasStories){
+          $('rh-all-true').setAttribute('aria-pressed',String(real));
+          $('rh-all-classic').setAttribute('aria-pressed',String(!real));
+        }
+        catalog.innerHTML=stories().map((s,i)=>!!s.source===real?
+          `<button data-story="${i}">${glyph(topicIcon(i))}<span><small>${esc(s.topic)}</small>${esc(s.title)}</span>${chevron()}</button>`:'').join('');
+        catalog.scrollTop=0;
+      }
+      if(hasStories){
+        $('rh-all-true').onclick=()=>shelf(true);
+        $('rh-all-classic').onclick=()=>shelf(false);
+      }
+      shelf(hasStories);
       modal.querySelector('.rh-catalog').onclick=e=>{
         const el=e.target.closest('[data-story]');if(el)visit([{id:Number(el.dataset.story)}]);
       };
@@ -307,7 +342,25 @@ const Trails = (() => {
     $('concept-question').value=trim(title,160);
     $('concept-answer').focus({preventScroll:true});
   }
-  function render(focus) {
+  function storyPanel(story,seen,guess){
+    if(!seen)return `<div id="rh-predict" role="group" aria-label="${text('Make a prediction','Tahmin et')}">
+      ${story.choices.map((option,i)=>`<button class="rh-guess" data-guess="${i}"><i aria-hidden="true">${i?'B':'A'}</i><span>${esc(option)}</span></button>`).join('')}
+      <button id="rh-skip">${text('Just tell me','Cevabı göster')} ${chevron()}</button>
+    </div>`;
+    const lead=guess==null?text('What happened','Ne oldu?'):guess===story.correct?
+      text('You called it','Bildin'):text('A twist','Beklenmedik sonuç');
+    const sources=[story.source,story.source.extra].filter(Boolean);
+    return `<section id="rh-payoff" tabindex="-1" aria-labelledby="rh-answer">
+      <div class="rh-tag">${lead}</div>
+      <h2 id="rh-answer">${esc(story.choices[story.correct])}</h2>
+      ${story.payoff.split(/\n\n/).map(p=>`<p>${esc(p)}</p>`).join('')}
+      <div class="rh-references">
+        <small>${text('Read the source online','Kaynağı çevrimiçi oku')}</small>
+        ${sources.map((ref,i)=>`<a ${i?'':'id="rh-source"'} class="rh-reference" href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(ref.label)} <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></a>`).join('')}
+      </div>
+    </section>`;
+  }
+  function render(focus,guess=null) {
     const source=TrailSources.build();
     route=resolve(sessionLang===language?route:Words.load(libraryKeyFor()),source);
     sessionLang=language;
@@ -322,6 +375,7 @@ const Trails = (() => {
     const lens=angle(step,snippet);
     const title=lens?lens[0]:story?story.title:originName(row);
     const body=story?story.body:snippet.text;
+    const pending=story?.source && !step.seen;
     // Avoid echoing the word or question twice. The excerpt stays unchanged
     // in the underlying record and in the on-device matching index.
     const displayBody=story || lens ? body : row.kind==='link' ? '' :
@@ -330,8 +384,8 @@ const Trails = (() => {
     const topic=story?story.topic:titleFor(row);
     const doors=paths(step,snippet,source);
     const excluded=new Set(route.filter(s=>s.key).map(s=>source.rows.get(s.key).ref.id));
-    const match=source.match(title+' '+body,excluded)[0];
-    const labels=text(['Go deeper','Change perspective','Connect the unexpected'],['Derinleş','Bakış açını değiştir','Beklenmedik bir bağ kur']);
+    const match=!pending && source.match(title+' '+body,excluded)[0];
+    const labels=story?.bridges||text(['Go deeper','Change perspective','Connect the unexpected'],['Derinleş','Bakış açını değiştir','Beklenmedik bir bağ kur']);
     const refs=[...new Set(route.slice(-2).reverse().map(s=>s.key).filter(Boolean))];
     const raw=refs.length?CollisionSources.current():null;
     const origins=refs.map(k=>raw.get(k)).filter(Boolean).map(r=>({...r,displayName:source.rows.get(r.key).name}));
@@ -346,26 +400,39 @@ const Trails = (() => {
         <button id="rh-exit">${text('Exit','Çık')} <span aria-hidden="true">×</span></button>
       </div>
       <article class="rh-read">
-        <div class="rh-tag">${glyph(row?'book':topicIcon(step.id),17)} ${esc(topic)}</div>
+        <div class="rh-tag">${glyph(row?'book':topicIcon(step.id),17)} ${esc(topic)}${story?.source?' · '+text('True story','Gerçek öykü'):''}</div>
         <h1 tabindex="-1" id="rh-title" dir="auto">${esc(title)}</h1>
-        <div id="rh-body" dir="auto">${(story?body.split(/\n\n/):displayBody?[displayBody]:[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+        <div id="rh-body" dir="auto">${(story?.source?[story.hook]:story?body.split(/\n\n/):displayBody?[displayBody]:[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+        ${story?.source?storyPanel(story,step.seen,guess):''}
         ${lens?`<p class="rh-lens">${esc(lens[1])}</p>`:''}
         ${note?`<p class="hint">${note}</p>`:''}
-        <div class="rh-utilities">
+        <div class="rh-utilities" ${pending?'hidden':''}>
           <button id="rh-save">${glyph('galaxy',18)}${text('Save to Galaxy','Galaksi’ye kaydet')}</button>
           ${article?`<button id="rh-read">${glyph('book',17)}${text('Open article','Makaleyi aç')}</button>`:''}
           ${row?`<button id="rh-pair">${glyph('link',17)}${text('Pair sources','Kaynakları eşleştir')}</button>`:''}
         </div>
         ${match?`<button id="rh-match"><i>${glyph('library',22)}</i><span><small>${text('From your library','Kitaplığından')} · ${esc(titleFor(match.row))}</small><strong dir="auto">${esc(trim(originName(match.row),84))}</strong><span>${esc(shared(match.words))}</span></span>${arrow}</button>`:''}
       </article>
-      <section class="rh-choices"><h2>${text('Where next?','Sırada ne var?')}</h2>
+      <section class="rh-choices" ${pending?'hidden':''}><h2>${text('Where next?','Sırada ne var?')}</h2>
         <div>${doors.map((d,i)=>`<button data-door="${i}">
-          <small>${glyph(['telescope','compass','galaxy'][i],19)} ${labels[i]}</small>
+          <small>${glyph(['telescope','compass','galaxy'][i],19)} ${esc(labels[i])}</small>
           <strong>${esc(d.title)}</strong>
           <span>${esc(trim(d.hint,70))} ${arrow}</span></button>`).join('')}</div>
       </section>
       <div class="rh-end"><button id="rh-pick-another">${glyph('library',17)}${text('Choose from my library','Kitaplığımdan seç')}</button>
       ${!saved?`<p role="status">${text('Storage unavailable. You can continue in this tab.','Kayıt yapılamadı. Bu sekmede devam edebilirsin.')}</p>`:''}</div>`,false);
+    if(pending){
+      // Only remember that this stop was opened. A prediction never leaves this render.
+      const reveal=value=>{
+        step.seen=true;
+        render(false,value);
+        const payoff=$('rh-payoff');
+        payoff.focus({preventScroll:true});
+        payoff.scrollIntoView({block:'start'});
+      };
+      panel.querySelectorAll('.rh-guess').forEach(el=>el.onclick=()=>reveal(Number(el.dataset.guess)));
+      $('rh-skip').onclick=()=>reveal(null);
+    }
     const previous=()=>{if(route.length>1)move(route.slice(0,-1))};
     $('rh-back').onclick=previous;
     $('rh-exit').onclick=()=>navigate(from);

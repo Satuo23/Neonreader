@@ -1,4 +1,4 @@
-name: Neon Reader 8.3 · Verify private storage and complete first activation
+name: Neon Reader 8.3 · Bind owner with existing expiry storage
 on:
   push:
     branches: [ventraip-release]
@@ -72,10 +72,9 @@ jobs:
               $q->execute([$hash]);
               $owner=(int)$q->fetchColumn();
               need($owner>0,'owner');
-              $phase='table';
-              $db->exec('CREATE TABLE IF NOT EXISTS nr_ai_access (owner_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,expires INT UNSIGNED NOT NULL,FOREIGN KEY(owner_id) REFERENCES nr_users(id) ON DELETE CASCADE) ENGINE=InnoDB');
-              $phase='verifytable';
-              $db->query('SELECT owner_id,expires FROM nr_ai_access LIMIT 0');
+              $phase='verifyexpiry';
+              $db->query('SELECT bucket,hits,expires FROM nr_limits LIMIT 0');
+              $db->query('SELECT digest,owner_id,expires FROM nr_sessions LIMIT 0');
               $cfg=['owner_id'=>$owner,'address_hash'=>$hash,'api_key'=>$values['api_key'],'enabled'=>true];
               $phase='config';
               $nonce=random_bytes(24);
